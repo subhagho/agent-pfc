@@ -1,0 +1,284 @@
+"""Memory entries and what they carry."""
+
+import dataclasses
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+
+from agent_pfc.core.common.entries import (
+    Entry,
+    EntryKind,
+    EntryStatus,
+    NamedEntity,
+    ProjectId,
+    Provenance,
+    Source,
+)
+from agent_pfc.core.common.failures import Failure, FailureKind
+
+TEXT = "Do not use SQLite for orders."
+SQLITE = NamedEntity(text="SQLite", start=11, end=17)
+RETIRED_AT = "2026-11-27T12:00:00+05:30"
+
+SOURCE: dict[str, Any] = {
+    "agent": "claude-code",
+    "session_id": "s-1",
+    "file": "/logs/s-1.jsonl",
+    "position": 3,
+    "spoken_at": "2026-11-26T09:30:00Z",
+}
+PROVENANCE: dict[str, Any] = {"extraction_model": "gemma", "embedding_model": "qwen"}
+
+
+def make(**changes: Any) -> Entry:
+    values: dict[str, Any] = {
+        "id": "e-1",
+        "project": ProjectId("p-1"),
+        "kind": EntryKind.INSTRUCTION,
+        "text": TEXT,
+        "entities": (SQLITE,),
+        "sources": (Source(**SOURCE),),
+        "provenance": Provenance(**PROVENANCE),
+        "status": EntryStatus.ACTIVE,
+    }
+    return Entry(**(values | changes))
+
+
+def assert_invalid(field: str, action: Callable[[], object]) -> None:
+    with pytest.raises(Failure) as raised:
+        action()
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert raised.value.message.startswith(f"{field} "), raised.value.message
+
+
+def test_entry_kind_and_status_values_equal_the_contract() -> None:
+    assert [kind.value for kind in EntryKind] == ["instruction", "data_point"]
+    assert [status.value for status in EntryStatus] == ["active", "retired"]
+
+
+@pytest.mark.parametrize("kind", [None, ""])
+def test_empty_kind_is_rejected_naming_kind(kind: object) -> None:
+    assert_invalid("kind", lambda: make(kind=kind))
+
+
+@pytest.mark.parametrize("project", [None, ""])
+def test_empty_project_is_rejected_naming_project(project: object) -> None:
+    assert_invalid("project", lambda: make(project=project))
+
+
+def test_empty_project_identifier_is_rejected_naming_project() -> None:
+    assert_invalid("project", lambda: make(project=ProjectId(" ")))
+
+
+def test_missing_kind_or_project_is_reported_before_other_faults() -> None:
+    assert_invalid("kind", lambda: make(kind=None, id="", text=""))
+    assert_invalid("project", lambda: make(project=None, id="", text=""))
+
+
+def test_text_with_negation_scope_and_spaces_is_kept_exactly() -> None:
+    text = "  Never use SQLite for orders unless a test needs it.  "
+    entry = make(text=text, entities=())
+    assert entry.text == text
+
+
+def test_source_has_only_agent_session_file_position_and_time() -> None:
+    names = [field.name for field in dataclasses.fields(Source)]
+    assert names == ["agent", "session_id", "file", "position", "spoken_at"]
+    assert [field.name for field in dataclasses.fields(Entry)] == [
+        "id",
+        "project",
+        "kind",
+        "text",
+        "entities",
+        "sources",
+        "provenance",
+        "status",
+        "retired_at",
+        "replaced_by",
+    ]
+
+
+def test_text_of_501_characters_is_rejected_and_500_accepted() -> None:
+    assert len(make(text="x" * 500, entities=()).text) == 500
+    assert_invalid("text", lambda: make(text="x" * 501, entities=()))
+
+
+@pytest.mark.parametrize(
+    "entity",
+    [
+        NamedEntity(text="SQLite", start=10, end=16),
+        NamedEntity(text="sqlite", start=11, end=17),
+        NamedEntity(text="orders..", start=22, end=30),
+        NamedEntity(text="SQLite", start=100, end=106),
+    ],
+)
+def test_entity_that_differs_from_the_text_is_rejected(entity: NamedEntity) -> None:
+    assert_invalid("entities", lambda: make(entities=(SQLITE, entity)))
+
+
+def test_tags_after_non_latin_text_and_repeated_names_are_accepted() -> None:
+    text = "डेटा 🚀 Redis, not Redis Cluster"
+    first, second = text.index("Redis"), text.rindex("Redis")
+    entities = tuple(
+        NamedEntity(text="Redis", start=start, end=start + 5)
+        for start in (first, second)
+    )
+    assert make(text=text, entities=entities).entities == entities
+    assert make(entities=()).entities == ()
+
+
+@pytest.mark.parametrize("replaced_by", [None, "e-2"])
+def test_retire_changes_the_same_entry_and_records_the_time(
+    replaced_by: str | None,
+) -> None:
+    entry = make()
+    held = entry
+    before = dataclasses.asdict(entry)
+    entry.retire(RETIRED_AT, replaced_by)
+    assert held is entry
+    assert dataclasses.asdict(entry) == before | {
+        "status": EntryStatus.RETIRED,
+        "retired_at": RETIRED_AT,
+        "replaced_by": replaced_by,
+    }
+
+
+@pytest.mark.parametrize("replaced_by", [None, "e-3"])
+def test_retiring_a_retired_entry_fails_and_changes_nothing(
+    replaced_by: str | None,
+) -> None:
+    entry = make()
+    entry.retire(RETIRED_AT, "e-2")
+    before = dataclasses.asdict(entry)
+    assert_invalid("status", lambda: entry.retire("2026-11-28T00:00:00Z", replaced_by))
+    assert dataclasses.asdict(entry) == before
+
+
+@pytest.mark.parametrize(
+    ("field", "retired_at", "replaced_by"),
+    [
+        ("retired_at", "2026-11-27T12:00:00", None),
+        ("retired_at", "", "e-2"),
+        ("retired_at", None, None),
+        ("replaced_by", RETIRED_AT, " "),
+        ("replaced_by", RETIRED_AT, "e-1"),
+        ("replaced_by", RETIRED_AT, 2),
+    ],
+)
+def test_retire_with_an_invalid_value_leaves_the_entry_active(
+    field: str, retired_at: Any, replaced_by: Any
+) -> None:
+    entry = make()
+    assert_invalid(field, lambda: entry.retire(retired_at, replaced_by))
+    assert entry == make()
+    assert entry.status is EntryStatus.ACTIVE
+
+
+def test_retire_without_a_time_is_a_programming_error() -> None:
+    entry = make()
+    with pytest.raises(TypeError):
+        entry.retire()  # type: ignore[call-arg]
+    assert entry == make()
+
+
+def test_retired_entry_needs_a_time_and_active_entry_has_none() -> None:
+    retired = EntryStatus.RETIRED
+    for replaced_by in (None, "e-2"):
+        entry = make(status=retired, retired_at=RETIRED_AT, replaced_by=replaced_by)
+        assert entry.status is retired
+    assert_invalid("retired_at", lambda: make(status=retired))
+    assert_invalid("retired_at", lambda: make(status=retired, replaced_by="e-2"))
+    assert_invalid("retired_at", lambda: make(status=retired, retired_at="today"))
+    assert_invalid(
+        "replaced_by",
+        lambda: make(status=retired, retired_at=RETIRED_AT, replaced_by="e-1"),
+    )
+    assert_invalid("retired_at", lambda: make(retired_at=RETIRED_AT))
+    assert_invalid("replaced_by", lambda: make(replaced_by="e-2"))
+
+
+def test_assigning_a_field_of_an_entry_directly_is_rejected() -> None:
+    entry = make()
+    for field in dataclasses.fields(Entry):
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            setattr(entry, field.name, None)
+    assert entry == make()
+
+
+def test_entries_compare_by_value_and_are_not_hashable() -> None:
+    first, second = make(), make()
+    assert first is not second and first == second
+    assert first != make(id="e-2")
+    second.retire(RETIRED_AT)
+    assert first != second
+    with pytest.raises(TypeError):
+        hash(first)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("id", " "),
+        ("id", 1),
+        ("kind", "instruction"),
+        ("project", "p-1"),
+        ("text", " "),
+        ("text", None),
+        ("entities", [SQLITE]),
+        ("entities", ("SQLite",)),
+        ("sources", []),
+        ("sources", [Source(**SOURCE)]),
+        ("sources", ("s-1",)),
+        ("sources", ()),
+        ("provenance", None),
+        ("status", "active"),
+    ],
+)
+def test_wrong_entry_values_are_rejected_naming_the_field(
+    field: str, value: object
+) -> None:
+    assert_invalid(field, lambda: make(**{field: value}))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("agent", ""),
+        ("session_id", None),
+        ("file", " "),
+        ("position", -1),
+        ("position", True),
+        ("spoken_at", "2026-11-26T09:30:00"),
+    ],
+)
+def test_invalid_source_values_are_rejected_naming_the_field(
+    field: str, value: object
+) -> None:
+    assert_invalid(field, lambda: Source(**(SOURCE | {field: value})))
+
+
+@pytest.mark.parametrize("field", ["extraction_model", "embedding_model"])
+def test_invalid_provenance_values_are_rejected_naming_the_field(field: str) -> None:
+    assert_invalid(field, lambda: Provenance(**(PROVENANCE | {field: ""})))
+
+
+@pytest.mark.parametrize(
+    ("field", "values"),
+    [
+        ("entities.text", {"text": " ", "start": 0, "end": 1}),
+        ("entities.start", {"text": "Go", "start": -1, "end": 1}),
+        ("entities.end", {"text": "Go", "start": 0, "end": True}),
+        ("entities.end", {"text": "Go", "start": 0, "end": 3}),
+    ],
+)
+def test_invalid_entity_values_are_rejected_naming_the_field(
+    field: str, values: dict[str, Any]
+) -> None:
+    assert_invalid(field, lambda: NamedEntity(**values))
+
+
+def test_project_identifiers_compare_by_value_and_are_hashable() -> None:
+    assert ProjectId("p-1") == ProjectId("p-1")
+    assert len({ProjectId("p-1"), ProjectId("p-1"), ProjectId("p-2")}) == 2
+    assert_invalid("project", lambda: ProjectId(None))  # type: ignore[arg-type]
