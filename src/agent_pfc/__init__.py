@@ -1,1 +1,1 @@
-"""agent-pfc: an action memory for coding agents."""
+"""agent-pfc: a memory of instructions and data points for coding agents."""

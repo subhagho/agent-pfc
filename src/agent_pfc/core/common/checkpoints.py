@@ -1,0 +1,29 @@
+"""How far each session has been processed."""
+
+from dataclasses import dataclass
+
+from agent_pfc.core.utils.validation import (
+    require_offset_time,
+    require_position,
+    require_text,
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Checkpoint:
+    """Where to proceed from in one session of one agent."""
+
+    agent: str
+    session_id: str
+    file: str
+    position: int
+    last_message_id: str
+    last_message_at: str
+
+    def __post_init__(self) -> None:
+        require_text("agent", self.agent)
+        require_text("session_id", self.session_id)
+        require_text("file", self.file)
+        require_position("position", self.position)
+        require_text("last_message_id", self.last_message_id)
+        require_offset_time("last_message_at", self.last_message_at)
