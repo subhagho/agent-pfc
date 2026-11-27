@@ -1,0 +1,42 @@
+"""The checks definitions, settings and requests apply to their values.
+
+Each returns the accepted value unchanged, or raises an invalid_input Failure
+naming the field. The message never repeats the value.
+"""
+
+from datetime import datetime
+
+from agent_pfc.core.common.failures import Failure, FailureKind
+
+
+def require_text(field: str, value: object) -> str:
+    """A string with something other than whitespace in it."""
+    if not isinstance(value, str) or not value.strip():
+        raise _invalid(f"{field} must be text that is not blank")
+    return value
+
+
+def require_position(field: str, value: object) -> int:
+    """A whole number, zero or more."""
+    # bool is a subclass of int.
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise _invalid(f"{field} must be a whole number, zero or more")
+    return value
+
+
+def require_offset_time(field: str, value: object) -> str:
+    """An ISO 8601 time that states its offset from UTC."""
+    message = f"{field} must be an ISO 8601 time with a UTC offset"
+    if not isinstance(value, str):
+        raise _invalid(message)
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as error:
+        raise _invalid(message) from error
+    if parsed.utcoffset() is None:
+        raise _invalid(message)
+    return value
+
+
+def _invalid(message: str) -> Failure:
+    return Failure(FailureKind.INVALID_INPUT, message)
