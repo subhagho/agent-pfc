@@ -57,6 +57,13 @@
         "choice": "The caller passes the user as an input to the memory server API; agent-pfc treats it as a given identifier and does not derive it. insrc already derives the user from the operating system or git and passes it.",
         "rationale": "Project owner's decision on 2026-11-29: the caller already knows the user.",
         "resolvedAt": "2026-11-29T10:01:13.541Z"
+      },
+      "qdafc13c1": {
+        "question": "What are the default result count limit and score threshold?",
+        "status": "resolved",
+        "choice": "Default to at most 20 results with the score threshold off. Both are configurable.",
+        "rationale": "Project owner's decision on 2026-11-29: missing a relevant entry is worse than returning an extra one.",
+        "resolvedAt": "2026-11-29T10:02:47.717Z"
       }
     }
   },

@@ -233,6 +233,8 @@ Authors of the model runtime and store can build and replace them without changi
 
 - `qcfcaf1c8` — How is a user identified, for personal entries?
   - **resolved**: The caller passes the user as an input to the memory server API; agent-pfc treats it as a given identifier and does not derive it. insrc already derives the user from the operating system or git and passes it. — Project owner's decision on 2026-11-29: the caller already knows the user. _(2026-11-29T10:01:13.541Z)_
+- `qdafc13c1` — What are the default result count limit and score threshold?
+  - **resolved**: Default to at most 20 results with the score threshold off. Both are configurable. — Project owner's decision on 2026-11-29: missing a relevant entry is worse than returning an extra one. _(2026-11-29T10:02:47.717Z)_
 
 ## Citations
 
