@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1795948506738-8oiy72",
+    "runId": "wf-1795949521084-kdbfp7",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-11-29T10:36:08.387Z",
+    "createdAt": "2026-11-29T10:53:01.036Z",
     "epicCreatedAt": "2026-11-29T09:19:53.523Z",
     "attribution": {
       "outputs": [
@@ -15,7 +15,7 @@
         }
       ]
     },
-    "elapsedMs": 61411,
+    "elapsedMs": 59684,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "48baae126251975e",
@@ -27,9 +27,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "cbe583d9c5927ced88578334445e34cc675f8609c5c8dfa3a6fba279c9feb911",
-        "at": "2026-11-29T10:36:08.458Z",
+        "number": 2,
+        "contentHash": "83a3a2b2cf310ecf6bf860c1da826061137a965b3cd4b58f55f07ae56ffa2a01",
+        "at": "2026-11-29T10:53:01.119Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -38,27 +38,27 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-11-29T10:41:08.274Z"
+        "at": "2026-11-29T10:57:53.123Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "a302b2bbbca57232480cec124418bfeff04409b5"
+    "revision": 2,
+    "rangeBase": "39da9afb5a0caea7339086e11785cfd577dee2ad"
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "The existing core definitions gain scopes in four small steps: a relative-path check, copyable failures, scoped entries with retirements, and project and eligibility definitions. Each step leaves the whole test suite passing."
+      "prose": "The existing core definitions gain scopes in four small steps: a relative-path check, copyable failures, scoped entries with retirements, and project and eligibility definitions. Each step leaves the whole test suite and type check passing."
     },
     "tasks": [
       {
@@ -70,7 +70,7 @@
         "dependsOn": [],
         "acceptanceChecks": [
           "Relative paths are returned unchanged and every rejected form raises invalid_input naming the field without repeating the value.",
-          "The whole test suite, type check and lint pass."
+          "The whole test suite and type check pass."
         ],
         "derivedFrom": [
           "c1"
@@ -91,7 +91,7 @@
         "dependsOn": [],
         "acceptanceChecks": [
           "Each of the three round trips gives an equal kind, message and text and keeps an added note.",
-          "The whole test suite, type check and lint pass."
+          "The whole test suite and type check pass."
         ],
         "derivedFrom": [
           "c1"
@@ -121,7 +121,7 @@
           "No definition or test still uses a project field on an entry.",
           "Retirement behaves as before and leaves the scope unchanged.",
           "The 500-character limit, tag checks, source fields and unhashable value equality still hold.",
-          "The whole test suite, type check and lint pass."
+          "The whole test suite and type check pass."
         ],
         "derivedFrom": [
           "c1"
@@ -207,7 +207,7 @@
           "Eligibility includes exactly the keys the contract states, including the personal rules.",
           "The import test passes over the new module with no cycle and no table change.",
           "The checkpoint tests and the embedding tests pass without change.",
-          "The whole test suite, type check and lint pass."
+          "The whole test suite and type check pass."
         ],
         "derivedFrom": [
           "c1"
