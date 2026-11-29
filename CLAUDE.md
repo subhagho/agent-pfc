@@ -6,7 +6,7 @@ agent-pfc is a standalone Python project: the PFC, a **memory of instructions an
 
 Decided so far:
 
-- Memory holds short, normalized entries in LanceDB, as instructions or data points, scoped to one project.
+- Memory holds short, normalized entries in LanceDB, as instructions or data points. Each has a scope: global, project or module, and optionally personal.
 - The coding agent does not save entries. A separate worker process, started by a daemon on timed triggers, parses chat histories in moving windows, resuming each session from its checkpoint up to 5 minutes before the run.
 - A local HTTP memory server owns the store. Its indexer thread is the only writer.
 - Agents query the server through MCP, when they choose to. Memory must not be intrusive.

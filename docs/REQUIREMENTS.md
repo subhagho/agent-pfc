@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.6. 27 November 2026.
+Version 0.7. 29 November 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -37,14 +37,18 @@ Not in scope:
 |---|---|---|
 | E1 | Each entry is an **instruction** (how something must be done, including design decisions) or a **data point** (a fact about the project or its environment). The two are kept distinct. | Agreed |
 | E2 | Entries are short, normalized rules or facts, not verbose statements. An entry's text is at most 500 characters. | Agreed |
-| E3 | Memory is project centric: an entry belongs to the project whose history produced it. | Agreed |
+| E3 | Every entry has a scope: it reaches globally, to one project or to one module, and can also be personal to a user. | Agreed |
 | E4 | An entry keeps its scope, negation and conditions through normalization. | Agreed |
 | E5 | One entry holds one rule or fact. | Agreed |
 | E6 | An entry records its source (agent, session, session file, position and time) and the models that produced it. The original wording is not stored. | Agreed |
 | E7 | An entry is created only from what the user states or accepts. An agent's unaccepted proposal is not an entry. | Agreed |
-| E8 | A newer decision replaces the outdated entry. The old one is retired, and the time is recorded. An entry can also be retired with no replacement. A retired entry is not reactivated. | Agreed |
-| E9 | A rule already stored is not stored again. | Agreed |
+| E8 | A newer decision replaces the outdated entry of the same scope. The old one is retired, and the time is recorded. An entry can also be retired with no replacement. A retired entry is not reactivated. | Agreed |
+| E9 | A rule already stored in the same scope is not stored again. | Agreed |
 | E10 | A retired entry is moved to history, without its embedding or keyword index. It can be purged after a configured period; purging is off by default. | Agreed |
+| E11 | For now, a global entry applies to all registered repos. | Agreed |
+| E12 | A module is any directory of a project, identified as `project:relative/path`. A module entry also covers its subdirectories. | Agreed |
+| E13 | A scope's reasoning is one sentence of at most 200 characters. It does not quote the user and is not searched. | Proposed |
+| E14 | Entries of a module whose directory was renamed or removed are reported. | Proposed |
 
 E1: that design decisions count as instructions is agreed.
 
@@ -69,7 +73,9 @@ E1: that design decisions count as instructions is agreed.
 | C15 | Raw chat history stays on the user's machine. Only entries and source references reach the memory server. | Proposed |
 | C16 | The local model breaks each turn into simple directives and facts, one per entry, each keeping the condition or scope that applies to it. A turn is not stored whole as one entry. | Agreed |
 | C17 | A setting, off by default, turns on local archiving of Claude sessions, so that an entry's source can be looked up after the agent deletes its history. Remote archiving may follow. | Agreed |
-| C18 | The local model compares each new entry with similar stored entries, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. | Agreed |
+| C18 | The local model compares each new entry with similar stored entries of the same scope, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. When the user explicitly moves a rule to another scope, the old entry is retired and replaced at the new one. | Agreed |
+| C19 | The local model generates each entry's scope while classifying it. The reach is project unless stated otherwise, and the model may refine it. Its reasoning is stored with the scope. | Agreed |
+| C20 | Only histories of registered repos are parsed, which narrows C3. A repo registered again resumes from its checkpoints. | Proposed |
 
 ## 5. Querying
 
@@ -80,13 +86,28 @@ E1: that design decisions count as instructions is agreed.
 | Q3 | Retrieval works for generic queries about a decision, such as "display tabular output" or "decide transaction mode". | Agreed |
 | Q4 | Instructions and data points can both be queried. | Agreed |
 | Q5 | Agents access memory through MCP. | Agreed |
-| Q6 | A query returns only entries of the named project. | Proposed |
-| Q7 | Results are returned as stored, labelled as instruction or data point, with source and date. | Proposed |
+| Q6 | A query returns global entries, the project's entries, and the entries of the modules that contain the paths the agent sends, including their parent directories. Personal entries are included at those levels. | Agreed |
+| Q7 | Results are returned as stored, labelled as instruction or data point, with scope, scope reasoning, source, date and score. | Proposed |
 | Q8 | The agent may send related concerns with a query, for example "transaction consistency" for a sharding decision. | Proposed |
 | Q9 | The agent judges which results apply. Search is not expected to reject every irrelevant result. | Agreed |
 | Q10 | While normalizing an entry, the local model replaces each named entity with its official name, keeping versions, and tags it. Only tagged entities are keyword indexed. The calling agent is steered to use official names and to send them with its query. Names are matched loosely: missing a relevant entry is worse than returning an extra one. Exact matches rank first, and loose matches do not crowd out strong vector results. Generic queries rely on vector search. | Agreed |
+| Q11 | Memory retrieves by context and does not decide which of two conflicting rules wins. The consumer decides. | Agreed |
+| Q12 | Retrieved entries are ranked, and configurable count and score thresholds choose those returned. | Agreed |
+| Q13 | By default the count limit is on and the score threshold is off. A result says how many entries the limits cut. | Proposed |
+| Q14 | Scope does not affect ranking. | Proposed |
+| Q15 | Only registered repos can be queried. | Proposed |
 
-## 6. Service and storage
+## 6. Projects and registration
+
+| ID | Requirement | Status |
+|---|---|---|
+| P1 | An API registers and removes repos. When agent-pfc is tied to insrc, insrc's daemon calls it as projects are added or removed. | Agreed |
+| P2 | Registration takes a path and an optional repo ID. The repo ID identifies the project when present, and the path does otherwise. | Agreed |
+| P3 | Removing a repo keeps its entries but deactivates them: they are not returned or added to. Registering it again activates them. Global entries learned there stay active. | Agreed |
+| P4 | The API offers register, remove and list. It requires an absolute path to an existing directory outside system directories. A location belongs to the registered repo with the longest path containing it. | Proposed |
+| P5 | Checkouts sharing a repo ID share memory. Adding an ID to a repo registered by path keeps its memory. | Proposed |
+
+## 7. Service and storage
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -100,7 +121,7 @@ E1: that design decisions count as instructions is agreed.
 | V8 | A compaction job runs on a schedule. It moves retired entries to history, purges them when due and removes old table versions. The indexer thread does its writes. Until it runs, search skips retired entries. | Agreed |
 | V9 | The store accepts a new entry only as active and with an unused ID. Only a retirement changes an existing entry. | Agreed |
 
-## 7. Models and installation
+## 8. Models and installation
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -115,7 +136,7 @@ E1: that design decisions count as instructions is agreed.
 | M9 | Downloads are pinned to a revision and verified by checksum. A failure never substitutes another model. | Proposed |
 | M10 | Entries embedded by different embedding models are never mixed. Changing the model means re-embedding. | Proposed |
 
-## 8. Engineering constraints
+## 9. Engineering constraints
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -129,7 +150,7 @@ E1: that design decisions count as instructions is agreed.
 | N8 | Process lifecycle covers startup, shutdown, health checks and single-instance locking for the server, daemon and worker. | Proposed |
 | N9 | Shared code goes in `common` and `utils` packages, organized into modules by subject. | Agreed |
 
-## 9. Quality targets
+## 10. Quality targets
 
 None are agreed yet. Each needs a number before the module it governs is accepted.
 
@@ -142,7 +163,7 @@ None are agreed yet. Each needs a number before the module it governs is accepte
 
 Draft expected entries for measuring the parser are in `data/parser_eval/session_v1/expected.md`.
 
-## 10. What early tests showed
+## 11. What early tests showed
 
 Small, throwaway tests on one Apple M3 Pro. They are indications, not acceptance results.
 
@@ -155,18 +176,18 @@ Small, throwaway tests on one Apple M3 Pro. They are indications, not acceptance
 - The llama.cpp Python release checked had no ready-built package for Intel Macs or Windows ARM64.
 - Claude Code deletes old transcripts after 30 days by default, so they must be parsed before then.
 
-## 11. Open questions
+## 12. Open questions
 
 1. Should exceptions be linked to the general rules they limit, or only state their own scope?
 2. What window size and overlap should parsing use?
 3. How does each agent's history reach the daemon, and which agents come first?
-4. How is a project identified, so that the same project matches across machines?
-5. Are there preferences that apply to every project?
+4. How is a user identified, for personal entries?
+5. What are the default count limit and score threshold?
 6. Should trial decisions ("start with X") be stored differently from settled ones?
-7. What are the quality targets in section 9?
+7. What are the quality targets in section 10?
 8. How is the daemon, server and MCP side started and kept running on each platform?
 
-## 12. Modules to design
+## 13. Modules to design
 
 Proposed breakdown and order. Each gets its own design.
 
@@ -176,7 +197,7 @@ Module 1 comes first because the others build on it. Its contents are:
 
 | Part | Responsibility |
 |---|---|
-| Domain types | Entries, kinds, sources, projects and checkpoints |
+| Domain types | Entries, kinds, scopes, sources, projects and checkpoints |
 | Service contract | Request and response types of the memory server API, and its version |
 | HTTP client | The one client for the memory server, built on the service contract |
 | Configuration | Loading and validating settings, including model selection |
@@ -188,14 +209,14 @@ Module 1 comes first because the others build on it. Its contents are:
 
 | Order | Module | Covers |
 |---|---|---|
-| 1 | Core and base infrastructure | E1 to E9, V6, N1 to N6, N9 |
+| 1 | Core and base infrastructure | E1 to E9, E11 to E14, P2, V6, N1 to N6, N9 |
 | 2 | Model management | M1 to M4, M9 |
 | 3 | Model runtime | M5, M6 |
-| 4 | Store | V2, V3, V8, V9, E10, M10, Q10 |
+| 4 | Store | V2, V3, V8, V9, E10, M10, Q10 to Q14 |
 | 5 | Process lifecycle | N7, N8, C11 |
-| 6 | Memory server | V1, V3 to V7 |
+| 6 | Memory server | V1, V3 to V7, P1, P3 to P5, Q15 |
 | 7 | MCP adapter | Q1 to Q9 |
 | 8 | History readers | C3, C8, C9, C13 to C15, C17 |
-| 9 | Parser | C5, C6, C16, C18, E4, E5, E7 to E9 |
-| 10 | Daemon | C2, C4, C7, C10, C12 |
+| 9 | Parser | C5, C6, C16, C18, C19, E4, E5, E7 to E9, E13 |
+| 10 | Daemon | C2, C4, C7, C10, C12, C20 |
 | 11 | Installer | M6 to M8, S4 |
