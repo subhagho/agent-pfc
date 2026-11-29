@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-f448a6ed-5ec0-4312-b101-02b3572230a8",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T11:27:14.817Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "a1156599348cea72a084f0d9419dea640658e532d6689e461338aed2a633d8f9",
+        "at": "2026-11-29T11:27:14.817Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T11:36:54.088Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-48baae126251975e-1",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "amendment": {
+      "type": "sharedContract.fieldAdd",
+      "contractId": "sc4",
+      "field": {
+        "name": "logging",
+        "type": "{ directory: string; level: 'debug' | 'info' | 'warning' | 'error'; maxSizeMb: number; keepDays: number }",
+        "optional": false,
+        "purpose": "Where activity files are written, the lowest level recorded, the size at which a new file starts and how many days files are kept. Defaults: the log directory of the file locations, info, 10 and 7."
+      },
+      "breaking": false
+    },
+    "rationale": "The project owner decided on 2026-11-29 that logging is configured in the settings file. The approved settings contract has no place for it.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1795950699410-on9qr0",
+      "storyId": "s2",
+      "stepId": "s4"
+    },
+    "proposedAt": "2026-11-29T11:27:14.813Z"
+  },
+  "citations": []
+}
