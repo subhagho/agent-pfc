@@ -1,0 +1,794 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1795950699410-on9qr0",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T11:27:14.802Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 935156,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s2",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "hldEffectiveHash": "f82108d6a0facd6e06cbaa4a1de63a2af9c921adcc214d5cf9eec42842e97c3b",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Load settings, locate files and record activity",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "d99754d18a38e172d38ce15a4dd2e25941e27c91021d3359f79c90178e0852c4",
+        "at": "2026-11-29T11:27:14.889Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T11:36:36.747Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "This story lets every process find agent-pfc's files, load one checked set of settings and write activity records in one shape. Files live in .agent-pfc under the user's home folder and logs under the temporary folder, settings come from an optional TOML file with built-in defaults, and logging writes JSON lines through the standard library with python-json-logger."
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
+      "ownedContracts": [
+        {
+          "id": "sc3",
+          "name": "File locations",
+          "purpose": "Where configuration, data, models and logs live on the current platform.",
+          "interfaceSketch": "interface Locations { configFile: string; dataDir: string; modelDir: string; logDir: string }",
+          "ownedByStory": "s2",
+          "consumedByStories": [
+            "s4"
+          ],
+          "assumptions": []
+        },
+        {
+          "id": "sc4",
+          "name": "Settings",
+          "purpose": "Validated settings, including model choices, the server address, session archiving, retrieval limits and the compaction schedule.",
+          "interfaceSketch": "interface ModelChoice { source: string; file: string }\n// maxResults is 20 when not set. minScore is null, meaning no threshold, when not set.\ninterface RetrievalSettings { maxResults: number; minScore: number | null }\n// intervalMinutes: how often compaction runs; its default is set by the s2 design. purgeAfterDays is null, meaning never purged, when not set.\ninterface CompactionSettings { intervalMinutes: number; purgeAfterDays: number | null }\n// archiveSessions is false when not set.\ninterface Settings { embeddingModel: ModelChoice; extractionModel: ModelChoice; server: { host: string; port: number }; archiveSessions: boolean; retrieval: RetrievalSettings; compaction: CompactionSettings }",
+          "ownedByStory": "s2",
+          "consumedByStories": [
+            "s4"
+          ],
+          "assumptions": []
+        },
+        {
+          "id": "sc5",
+          "name": "Activity record",
+          "purpose": "One shape for what every process records.",
+          "interfaceSketch": "interface ActivityRecord { at: string; process: string; level: 'debug' | 'info' | 'warning' | 'error'; event: string; message: string }",
+          "ownedByStory": "s2",
+          "consumedByStories": [
+            "s4"
+          ],
+          "assumptions": []
+        }
+      ],
+      "consumedContracts": [
+        {
+          "id": "sc1",
+          "name": "Memory definitions, scope, checkpoints and failures",
+          "purpose": "One definition of entries and their scope and named entities, sources, retirements, session checkpoints and the failures modules raise.",
+          "interfaceSketch": "type EntryKind = 'instruction' | 'data_point'; type EntryStatus = 'active' | 'retired'; type Reach = 'global' | 'project' | 'module';\ninterface ProjectId { value: string }\n// project is present for reach project and module, modulePath only for module; neither for global. user present means personal.\n// modulePath is relative to the project root, uses '/', and has no empty, '.' or '..' part.\n// Two entries are in the same scope when their keys are equal.\ninterface ScopeKey { reach: Reach; project?: ProjectId; modulePath?: string; user?: string }\n// reason: why this scope was chosen; required.\ninterface Scope { key: ScopeKey; reason: string }\n// A reference to where an entry came from. The original wording is not stored.\ninterface Source { agent: string; sessionId: string; file: string; position: number; spokenAt: string }\ninterface Provenance { extractionModel: string; embeddingModel: string }\n// An official name in an entry's text. Valid only if text equals the entry text from start up to, not including, end.\ninterface NamedEntity { text: string; start: number; end: number }\n// text is normalized, uses official names and is at most 500 characters.\ninterface Entry { id: string; scope: Scope; kind: EntryKind; text: string; entities: NamedEntity[]; sources: Source[]; provenance: Provenance; status: EntryStatus; retiredAt?: string; replacedBy?: string; retire(retiredAt: string, replacedBy?: string): void }\n// retire changes this entry, once, recording the time its caller gives; nothing else about an entry changes. A retired entry is never reactivated.\n// Entries compare by value. An empty kind or scope is invalid input naming the field.\ninterface Retirement { entryId: string; retiredAt: string; replacedBy?: string }\ninterface Checkpoint { agent: string; sessionId: string; file: string; position: number; lastMessageId: string; lastMessageAt: string }\ntype FailureKind = 'invalid_input' | 'invalid_configuration' | 'unknown_project' | 'server_unreachable' | 'incompatible_version' | 'request_failed' | 'backend_failed';\n// A failure can be copied and passed between processes without losing its kind or message.\ninterface Failure { kind: FailureKind; message: string }",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": [
+            "c14"
+          ]
+        },
+        {
+          "id": "sc2",
+          "name": "Core layout and import table",
+          "purpose": "Which core packages exist and what each may import.",
+          "interfaceSketch": "interface ImportTable { [packagePath: string]: string[] }\n// 'core.common': ['core.utils']; 'core.utils': ['core.common']\n// 'core.locations', 'core.identity', 'core.cache.embedding': ['core.common','core.utils']\n// 'core.config': ['core.common','core.utils','core.locations']\n// 'core.activity': ['core.common','core.utils','core.locations','core.config']\n// 'core.client': ['core.common','core.utils','core.config','core.activity']\n// No cycle between modules.",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": []
+        },
+        {
+          "id": "sc10",
+          "name": "Definition checks",
+          "purpose": "One implementation of each check that definitions, settings and requests apply to their values.",
+          "interfaceSketch": "// Module core.utils.validation. Each check returns the accepted value or raises an invalid_input Failure naming the field.\ninterface Validation { requireText(field: string, value: unknown): string; requirePosition(field: string, value: unknown): number; requireOffsetTime(field: string, value: unknown): string; requireRelativePath(field: string, value: unknown): string }",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": []
+        }
+      ],
+      "boundary": {
+        "storyId": "s2",
+        "owns": [
+          "sc3",
+          "sc4",
+          "sc5"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc2"
+        ],
+        "internal": "Per-platform location rules, the configuration file format and its validation, including the compaction interval default, and how activity is written and rotated. Session archiving itself belongs to a later module."
+      },
+      "adjacentBoundaries": [
+        {
+          "storyId": "s1",
+          "owns": [
+            "sc1",
+            "sc11",
+            "sc2",
+            "sc10"
+          ],
+          "depends": [],
+          "internal": "How entries, scopes, named entities and projects are checked and represented in Python; the entries, projects, checkpoints and failures modules of core/common; the validation module of core/utils; changing the existing entry definitions to carry a scope; making failures copyable; and the import-direction test for nested packages and module cycles."
+        },
+        {
+          "storyId": "s3",
+          "owns": [
+            "sc6"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2"
+          ],
+          "internal": "How paths are made canonical on each platform, which project contains a location when registered paths are nested, what removing one of several registrations of a project does, and what registering an ID for a path already registered without one does. The last three touch requirements that are still proposed and are put to the project owner in this design."
+        },
+        {
+          "storyId": "s4",
+          "owns": [
+            "sc7"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2",
+            "sc3",
+            "sc4",
+            "sc5",
+            "sc6"
+          ],
+          "internal": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives, given that the project's entries are never returned."
+        },
+        {
+          "storyId": "s5",
+          "owns": [
+            "sc8",
+            "sc9"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2"
+          ],
+          "internal": "The move of the embedding protocol into core/common, of its checks into core/utils and of its cache into core/cache/embedding, and the exact method signatures of the interfaces. The local model's instructions belong to the parser design and the calling agent's steering to the MCP adapter design. The loose matching technique, the ranking, the meaning of a score, how projects and history are laid out and how compaction works are left to the store design, and starting compaction on schedule to the memory server design."
+        }
+      ],
+      "rolloutPhase": "Phase B: base infrastructure, identity and interfaces",
+      "nonFunctional": {
+        "performance": "No targets are agreed.",
+        "security": "The user is whatever the caller passes and is not authenticated, so personal entries are separated for relevance, not protected from other local callers. Access token and origin checks are designed with the memory server.",
+        "observability": "Every process records activity in the shape of sc5; the client records its calls through the activity package.",
+        "durability": "Updates are idempotent: the session checkpoint decides whether a change is applied, unchanged or out of sequence, and a checkpoint advances only with stored entries. Removing a repository deletes nothing. The store design must keep this true across a failure between writing entries and advancing the checkpoint."
+      }
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "Locations",
+          "signature": "@dataclass(frozen=True, kw_only=True) class Locations: config_file: Path; data_dir: Path; model_dir: Path; log_dir: Path\nlocate(home: PurePath, temp: PurePath) -> Locations\ncurrent_locations() -> Locations",
+          "parameters": [
+            {
+              "name": "home",
+              "type": "PurePath",
+              "purpose": "The user's home folder.",
+              "optional": false
+            },
+            {
+              "name": "temp",
+              "type": "PurePath",
+              "purpose": "The system's temporary folder.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Locations",
+            "meaning": "config.toml, data and models under home/.agent-pfc, and logs under temp/.agent-pfc/logs."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "current_locations cannot determine the home folder, or a folder it gets is not absolute."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The layout is the same on every platform; only the two starting folders differ.",
+            "Nothing is created or read.",
+            "locate keeps the path type it is given, so every platform's form can be checked on one platform."
+          ]
+        },
+        {
+          "name": "Settings",
+          "signature": "ModelChoice(source: str, file: str)\nServerSettings(host: str = '127.0.0.1', port: int = 7737)\nRetrievalSettings(max_results: int = 20, min_score: float | None = None)\nCompactionSettings(interval_minutes: int = 360, purge_after_days: int | None = None)\nLoggingSettings(directory: str, level: ActivityLevel = 'info', max_size_mb: int = 10, keep_days: int = 7)\nSettings(embedding_model: ModelChoice, extraction_model: ModelChoice, server: ServerSettings, archive_sessions: bool, retrieval: RetrievalSettings, compaction: CompactionSettings, logging: LoggingSettings)  # all frozen dataclasses",
+          "parameters": [
+            {
+              "name": "server.host",
+              "type": "str",
+              "purpose": "Any address; not restricted to this machine.",
+              "optional": true
+            },
+            {
+              "name": "server.port",
+              "type": "int",
+              "purpose": "1 to 65535.",
+              "optional": true
+            },
+            {
+              "name": "retrieval.max_results",
+              "type": "int",
+              "purpose": "At least 1.",
+              "optional": true
+            },
+            {
+              "name": "retrieval.min_score",
+              "type": "float | None",
+              "purpose": "A finite number, or none for no threshold.",
+              "optional": true
+            },
+            {
+              "name": "compaction.interval_minutes",
+              "type": "int",
+              "purpose": "At least 1.",
+              "optional": true
+            },
+            {
+              "name": "compaction.purge_after_days",
+              "type": "int | None",
+              "purpose": "At least 1, or none for never.",
+              "optional": true
+            },
+            {
+              "name": "logging.directory",
+              "type": "str",
+              "purpose": "An absolute path.",
+              "optional": false
+            },
+            {
+              "name": "logging.max_size_mb",
+              "type": "int",
+              "purpose": "At least 1.",
+              "optional": true
+            },
+            {
+              "name": "logging.keep_days",
+              "type": "int",
+              "purpose": "At least 1.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "Settings",
+            "meaning": "One checked, unchangeable set of settings."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "A value has the wrong type or is out of range. The message starts with the setting's dotted name and does not repeat the value."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "A boolean is not accepted as a number.",
+            "Models are only named; nothing is downloaded or checked."
+          ]
+        },
+        {
+          "name": "ModelChoice",
+          "signature": "load_settings(locations: Locations) -> Settings",
+          "parameters": [
+            {
+              "name": "locations",
+              "type": "Locations",
+              "purpose": "Names the settings file and the default log directory.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Settings",
+            "meaning": "The settings of the file, with a default for everything it leaves out, including both model choices."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The file exists and cannot be read, is not UTF-8 or valid TOML, has an unknown table or key, a table where a value belongs or the reverse, a model table without both source and file, or a value the settings definitions reject. The message names the file and, where there is one, the setting."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Recognised names are archive_sessions and the tables models.embedding, models.extraction, server, retrieval, compaction and logging.",
+            "A missing file gives the defaults and nothing is written.",
+            "Default embedding model: source Qwen/Qwen3-Embedding-0.6B-GGUF, file Qwen3-Embedding-0.6B-Q8_0.gguf. Default extraction model: source google/gemma-4-E2B-it-qat-q4_0-gguf, file gemma-4-E2B_q4_0-it.gguf.",
+            "No invalid value is ever replaced by a default."
+          ]
+        },
+        {
+          "name": "ActivityRecord",
+          "signature": "class ActivityLevel(StrEnum): DEBUG, INFO, WARNING, ERROR  # values are the lower-case names\n@dataclass(frozen=True, kw_only=True) class ActivityRecord: at: str; process: str; level: ActivityLevel; event: str; message: str\nstart_activity(process: str, settings: LoggingSettings) -> Activity\nActivity.record(level: ActivityLevel, event: str, message: str) -> None\nActivity.close() -> None",
+          "parameters": [
+            {
+              "name": "process",
+              "type": "str",
+              "purpose": "Names the process and its files: lower-case letters, digits and hyphens, starting with a letter.",
+              "optional": false
+            },
+            {
+              "name": "settings",
+              "type": "LoggingSettings",
+              "purpose": "Directory, level, size limit and days kept.",
+              "optional": false
+            },
+            {
+              "name": "event",
+              "type": "str",
+              "purpose": "A short fixed name for what happened.",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "purpose": "Words for a person. Callers never put conversation wording or entry text in it.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Activity",
+            "meaning": "The one way a process records activity until it closes it."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "start_activity is given a process name of another form."
+            }
+          ],
+          "preconditions": [
+            "A process starts activity once, before recording."
+          ],
+          "postconditions": [
+            "Each line of a file is one JSON object with exactly at, process, level, event and message; at is ISO 8601 with a UTC offset.",
+            "Messages other libraries log through the standard library are written in the same shape, with the logger's name as event and critical recorded as error.",
+            "An attached exception adds its type and the code locations it passed through to the message, but not its own text.",
+            "Files are named process-date-processid.jsonl, with a number added when the size limit starts another on the same date.",
+            "On starting and on each new date, files of the same process name dated more than keep_days days back are deleted.",
+            "A directory or file that cannot be written, or a log directory that is a link or belongs to another user, is reported once on standard error and the process carries on.",
+            "Nothing is written to standard output.",
+            "close removes only what start_activity added."
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "agent_pfc.core.common.locations, settings and activity",
+        "change": "new",
+        "details": "Three modules of shared definitions: Locations; the settings definitions and their defaults; ActivityLevel and ActivityRecord. Each checks itself and imports only common and utils.",
+        "callSites": [
+          "src/agent_pfc/core/common/failures.py",
+          "src/agent_pfc/core/utils/validation.py"
+        ]
+      },
+      {
+        "entity": "agent_pfc.core.locations",
+        "change": "new",
+        "details": "Package that works the locations out from the home and temporary folders.",
+        "callSites": [
+          "tests/test_architecture.py"
+        ]
+      },
+      {
+        "entity": "agent_pfc.core.config",
+        "change": "new",
+        "details": "Package that reads the TOML file with the standard library and builds Settings.",
+        "callSites": [
+          "tests/test_architecture.py"
+        ]
+      },
+      {
+        "entity": "agent_pfc.core.activity",
+        "change": "new",
+        "details": "Package that sets up logging for a process: the record format, the dated and size-limited files with cleanup, and the Activity object.",
+        "callSites": [
+          "tests/test_architecture.py"
+        ]
+      },
+      {
+        "entity": "Project dependencies",
+        "change": "field-modify",
+        "details": "Adds python-json-logger, version 3.2 or later, as a runtime dependency.",
+        "callSites": [
+          "pyproject.toml"
+        ]
+      },
+      {
+        "entity": "Import table",
+        "change": "invariant-change",
+        "details": "No code change: the table already allows the imports of the three new packages.",
+        "callSites": [
+          "tests/test_architecture.py"
+        ]
+      }
+    ],
+    "interactionWithShared": [
+      {
+        "contractId": "sc3",
+        "role": "implements",
+        "howDetails": "Locations is defined in common and worked out by the locations package."
+      },
+      {
+        "contractId": "sc4",
+        "role": "implements",
+        "howDetails": "The settings definitions carry the contract with snake_case names, plus the logging section proposed as an amendment, and the config package loads them."
+      },
+      {
+        "contractId": "sc5",
+        "role": "implements",
+        "howDetails": "ActivityRecord is defined in common and written by the activity package."
+      },
+      {
+        "contractId": "sc1",
+        "role": "consumes",
+        "howDetails": "Uses Failure with invalid_input in definitions and invalid_configuration in loading."
+      },
+      {
+        "contractId": "sc10",
+        "role": "consumes",
+        "howDetails": "Definitions use the text check; number ranges are checked by the settings definitions."
+      },
+      {
+        "contractId": "sc2",
+        "role": "consumes",
+        "howDetails": "The new packages follow the existing table."
+      }
+    ],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "The home folder cannot be determined, or a starting folder is not absolute.",
+          "detection": "current_locations catches the standard library's error and Locations tests each path is absolute.",
+          "response": "Failure with invalid_configuration, or invalid_input from the definition.",
+          "userImpact": "A process stops with a message instead of writing files in the wrong place.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The settings file exists but cannot be read or is not UTF-8.",
+          "detection": "The loader catches the operating system's and the decoding errors when reading it; only a missing file is treated as absent.",
+          "response": "Failure with invalid_configuration naming the file.",
+          "userImpact": "Settings the user wrote are never ignored.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The settings file is not valid TOML.",
+          "detection": "The standard library's parser raises a decoding error.",
+          "response": "Failure with invalid_configuration naming the file and the parser's line and column.",
+          "userImpact": "The user can find the mistake.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The file has an unknown table or key, or a table where a value belongs or the reverse.",
+          "detection": "The loader compares each table's names with the recognised ones and tests whether each is a table.",
+          "response": "Failure with invalid_configuration naming the file and the dotted setting.",
+          "userImpact": "A misspelt setting is reported instead of silently doing nothing.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A model table has a source without a file or the reverse.",
+          "detection": "The loader requires both keys whenever the table is present.",
+          "response": "Failure with invalid_configuration naming the file and the missing setting.",
+          "userImpact": "A chosen model is never mixed with half of the default.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A value has the wrong type or is out of range.",
+          "detection": "The settings definitions check type and range; the loader catches their failure and adds the file.",
+          "response": "Failure with invalid_configuration naming the file and the setting, without the value.",
+          "userImpact": "No invalid value takes effect or is replaced by a default.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A process name cannot be used in a file name.",
+          "detection": "start_activity matches the name against the allowed form.",
+          "response": "Failure with invalid_input naming process.",
+          "userImpact": "The mistake shows up when the process is first run.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The log directory cannot be created or a file cannot be opened or written.",
+          "detection": "The file handler catches the operating system's error.",
+          "response": "One message on standard error; the record is dropped and later records are tried again.",
+          "userImpact": "The process keeps working without logs.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The log directory is a link or belongs to another user.",
+          "detection": "Before opening files the handler inspects the directory, and the .agent-pfc folder above it when it is the default, for links and, where the platform records an owner, for ownership.",
+          "response": "One message on standard error and nothing is written there.",
+          "userImpact": "Another user of a shared temporary folder cannot capture or redirect logs.",
+          "recoverable": true
+        },
+        {
+          "scenario": "An old log file cannot be deleted.",
+          "detection": "The cleanup catches the operating system's error for each file.",
+          "response": "The file is left and cleanup continues.",
+          "userImpact": "An old file stays until a later cleanup.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A message or its arguments cannot be formatted.",
+          "detection": "The standard library's handler error path is reached.",
+          "response": "The standard library reports it on standard error and the process carries on.",
+          "userImpact": "One record is lost.",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "No settings file, or an empty one.",
+          "expected": "All defaults, including both models; nothing is written."
+        },
+        {
+          "input": "A table present with no keys, other than a model table.",
+          "expected": "Accepted with that table's defaults."
+        },
+        {
+          "input": "A whole number given for retrieval.min_score.",
+          "expected": "Accepted as a number."
+        },
+        {
+          "input": "A score threshold of zero or below.",
+          "expected": "Accepted; the meaning of a score belongs to the store."
+        },
+        {
+          "input": "compaction.purge_after_days of zero.",
+          "expected": "Rejected; leaving it out means never."
+        },
+        {
+          "input": "A host that is not an address of this machine.",
+          "expected": "Accepted; the server finds out when it binds."
+        },
+        {
+          "input": "A relative logging.directory, or one starting with ~.",
+          "expected": "Rejected, since it depends on the current directory or shell."
+        },
+        {
+          "input": "Two processes with the same name at once.",
+          "expected": "Each writes its own files, named with its process ID."
+        },
+        {
+          "input": "A record that crosses the size limit.",
+          "expected": "A new numbered file starts before it; a single record larger than the limit is written whole."
+        },
+        {
+          "input": "A process running past midnight.",
+          "expected": "The next record goes to a file with the new date and old files are cleaned up."
+        },
+        {
+          "input": "Files of other processes, or files with other names, in the log directory.",
+          "expected": "Cleanup does not touch them."
+        },
+        {
+          "input": "A message containing line breaks or non-Latin text.",
+          "expected": "Written as one JSON line."
+        },
+        {
+          "input": "A Windows system, which records no owner this way.",
+          "expected": "Only the link check applies."
+        },
+        {
+          "input": "A system that clears the temporary folder while a process runs.",
+          "expected": "The directory is created again at the next file opening."
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "The existing definitions, their tests and the import-direction table are unchanged.",
+          "source": "c14"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testFramework": "pytest",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Locations, settings and activity records accept valid values and reject invalid ones; the loader and logging behave as designed using temporary folders.",
+          "subjects": [
+            "Location layout for POSIX and Windows path types",
+            "Settings defaults, ranges and types",
+            "Loading a missing, empty, partial, full, unreadable and malformed settings file",
+            "Activity record fields and the JSON line written",
+            "Dated and size-limited files and cleanup",
+            "Unwritable, linked and foreign-owned log directories"
+          ],
+          "fixturesNeeded": [
+            "Temporary home and temporary folders",
+            "A controllable date for rotation and cleanup"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "Two separate processes record activity into one directory.",
+          "subjects": [
+            "Two processes writing at once"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "The definitions match the approved contract and the packages follow the import table.",
+          "subjects": [
+            "Field names of Locations, the settings definitions and ActivityRecord",
+            "The import table over the real source tree"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths",
+            "tests/test_locations.py: current locations use this platform's home and temporary folders"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_config.py: model choices in the file are returned, and the defaults when it names none"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_config.py: an unknown table or key fails naming the file and the setting",
+            "tests/test_config.py: a malformed file or value fails naming the file and the setting without the value",
+            "tests/test_settings.py: each setting rejects a wrong type or range naming the setting"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_activity.py: two processes write records of the same shape that name their process",
+            "tests/test_activity.py: each line has exactly the contract's fields"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_config.py: a file mentioning neither archiving nor purging leaves both off"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "tests/test_config.py: a count limit and a score threshold in the file are returned, with 20 and none by default"
+          ]
+        }
+      ]
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Self-checking definitions with a hand-written TOML loader",
+        "oneLineSummary": "Frozen dataclasses in common check themselves; the loader reads TOML with the standard library and maps each table to them; logging uses the standard library with a JSON formatter.",
+        "approach": "Locations, settings and the activity record are frozen dataclasses in core/common that check their values with the shared checks, like the existing definitions. core/locations works the locations out from a home and a temporary directory it is given, and core/config reads the TOML file, rejects unknown tables and keys, applies defaults and turns any failure into an invalid_configuration failure naming the file and the setting.\n\ncore/activity sets up the standard library's logging for one process: python-json-logger writes each record in the shared shape, and a small handler starts a new file each day or at a size limit. The user's decisions on locations, defaults and logging are built in.",
+        "pros": [
+          "Same style as the existing definitions and checks.",
+          "One new runtime dependency, the one the owner chose.",
+          "Unknown and malformed settings are reported with the exact setting name."
+        ],
+        "cons": [
+          "Each setting's reading and checking is written by hand.",
+          "A small file handler is needed, since the standard library has none that rotates by both day and size."
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a2",
+        "name": "Settings as validation-library models",
+        "oneLineSummary": "Settings are declared as models of a validation library that reads types, defaults and unknown keys from the declarations.",
+        "approach": "The settings definitions become models of a third-party validation library, which applies defaults, rejects unknown keys and reports type errors. The loader reads TOML and hands the result to the models, translating their errors into invalid_configuration failures.\n\nLocations and activity records are handled as in the first alternative.",
+        "pros": [
+          "Less hand-written checking code.",
+          "Type errors for several settings are collected at once."
+        ],
+        "cons": [
+          "A second new dependency nobody asked for.",
+          "Settings would be declared differently from every other shared definition.",
+          "Library error messages must be rewritten to name the setting and file consistently."
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Adds a dependency nobody asked for, declares settings unlike every other definition and bypasses the shared checks."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1"
+      ],
+      "findings": "s1 gives the shared failure type, with an invalid_configuration kind, and the definition checks, which settings and activity records reuse unchanged. Its import test already lists core.locations, core.config and core.activity with the imports this story needs, so no table change is expected. s2 touches none of the entry, scope or project definitions. The existing tests must keep passing. s1 was verified on macOS only, so platform behaviour is still unverified on Linux and Windows.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S001/TESTS.md",
+        "src/agent_pfc/core/common/failures.py",
+        "src/agent_pfc/core/utils/validation.py",
+        "tests/test_architecture.py",
+        "pyproject.toml"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "analyze-bundle",
+      "ref": "s1",
+      "quotedText": "No definitions for configuration, logging or file locations were found in the source search."
+    },
+    {
+      "id": "c14",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py:88"
+    }
+  ]
+}
