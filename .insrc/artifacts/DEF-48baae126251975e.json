@@ -1,0 +1,961 @@
+{
+  "meta": {
+    "workflow": "define",
+    "runId": "wf-1795943863737-i0phgy",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T09:19:53.523Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 129783,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "8722b8dc02f65d4ce4d34b942fc75b3586fec6b53dd3abca315c489ab177846d",
+        "at": "2026-11-29T09:19:53.536Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T09:29:53.058Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "questionResolutions": {
+      "qcfcaf1c8": {
+        "question": "How is a user identified, for personal entries?",
+        "status": "resolved",
+        "choice": "The caller passes the user as an input to the memory server API; agent-pfc treats it as a given identifier and does not derive it. insrc already derives the user from the operating system or git and passes it.",
+        "rationale": "Project owner's decision on 2026-11-29: the caller already knows the user.",
+        "resolvedAt": "2026-11-29T10:01:13.541Z"
+      }
+    }
+  },
+  "body": {
+    "title": "Core and base infrastructure with scopes",
+    "flavor": "new-capability",
+    "summary": {
+      "audience": "product",
+      "prose": "This Epic gives every later part of agent-pfc one shared vocabulary and one set of basics: what is remembered and how far each rule reaches, which repositories are known, how the memory server is asked for knowledge, and how settings, logs, errors and files are handled. Later modules can then be designed and tested one at a time against agreed boundaries."
+    },
+    "problem": "agent-pfc is made of several separately designed modules that run in more than one process and must agree on what a memory entry and its scope are, how a repository is registered and recognised as a project, what a session source and a checkpoint are, how a request to the memory server is expressed and versioned, how settings and files are found on Linux, macOS and Windows, and how failures are reported. Most of this does not exist: the code holds entry definitions that assume every entry belongs to one project, checkpoints, a shared failure type and definition checks, an embedding interface and its cache, and a test of import direction. Without an agreed shared foundation that matches the current requirements, each later module would define these for itself, the definitions would diverge, rules could be applied to the wrong repositories or directories, and the rule that every package has one responsibility with dependencies pointing one way could not be held.",
+    "nonGoals": [
+      {
+        "text": "Process startup, shutdown, health checks and single-instance locking.",
+        "rationale": "Process lifecycle is a separate module with its own design."
+      },
+      {
+        "text": "Access token and request origin checks.",
+        "rationale": "They are designed with the memory server and were left out of the core."
+      },
+      {
+        "text": "Shared test support such as fake models or an in-memory store.",
+        "rationale": "Left out of the core by the project owner."
+      },
+      {
+        "text": "Implementing model download, model runtime, store, memory server, MCP adapter, history readers, parser, daemon, installer or session archiving.",
+        "rationale": "Each belongs to a module designed after the core; the core holds only the shared definitions, settings, client and interfaces."
+      },
+      {
+        "text": "Deciding which of two conflicting rules wins.",
+        "rationale": "The project owner decided the consumer decides; memory retrieves and ranks."
+      },
+      {
+        "text": "Sharing entries between users or organization features.",
+        "rationale": "Not in the first version."
+      },
+      {
+        "text": "Changing insrc to call the registration API or to supply a repository ID.",
+        "rationale": "That change belongs to insrc and the project owner will make it later."
+      },
+      {
+        "text": "Storing the original wording of the messages an entry came from.",
+        "rationale": "The owner decided it grows the data without adding correctness."
+      },
+      {
+        "text": "A general-purpose reasoning engine or controls on destructive agent actions.",
+        "rationale": "Out of scope for the project; destructive actions belong in the agent harness."
+      }
+    ],
+    "assumptions": [
+      {
+        "text": "The shared failure type, definition checks, checkpoints, entry definitions and import-direction test already built are reused and changed where the requirements changed.",
+        "confidence": "med",
+        "source": "c14"
+      },
+      {
+        "text": "The embedding interface and cache that remain may be reused, moved or replaced as part of defining the model runtime interfaces.",
+        "confidence": "med",
+        "source": "c5"
+      },
+      {
+        "text": "A first set of platforms of macOS on Apple silicon, Linux x64 and ARM64, and Windows x64 guides file location behaviour; only macOS can be verified on the current machine.",
+        "confidence": "med",
+        "source": "c6"
+      },
+      {
+        "text": "A session history file is only appended to, so a position in it keeps referring to the same message.",
+        "confidence": "med",
+        "source": "c10"
+      },
+      {
+        "text": "The first version has a single local user, so every personal entry belongs to that user; how a user is identified is still open.",
+        "confidence": "low",
+        "source": "c15"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "type": "convention",
+        "text": "Separation of concerns and modularity apply to code and package structure, and a violation fails review.",
+        "source": "c1"
+      },
+      {
+        "id": "k2",
+        "type": "invariant",
+        "text": "The core is a set of single-responsibility packages that depends on no other module.",
+        "source": "c2"
+      },
+      {
+        "id": "k3",
+        "type": "invariant",
+        "text": "Dependencies point one way and domain definitions depend on nothing in the project outside the common and utils packages; the existing import-direction test enforces the declared table.",
+        "source": "c3"
+      },
+      {
+        "id": "k4",
+        "type": "contract",
+        "text": "The memory server HTTP API is versioned.",
+        "source": "c4"
+      },
+      {
+        "id": "k5",
+        "type": "contract",
+        "text": "Entries are instructions or data points, short and normalized with at most 500 characters of text, one rule or fact each, keeping scope, negation and conditions; the original wording is not stored.",
+        "source": "c7"
+      },
+      {
+        "id": "k6",
+        "type": "stakeholder",
+        "text": "agent-pfc is a standalone Python system supporting Linux, macOS and Windows, with no dependency on Ollama.",
+        "source": "c8"
+      },
+      {
+        "id": "k7",
+        "type": "convention",
+        "text": "Requirements marked Proposed are not treated as settled in design.",
+        "source": "c9"
+      },
+      {
+        "id": "k8",
+        "type": "stakeholder",
+        "text": "Shared code goes in common and utils packages, organized into modules by subject.",
+        "source": "c11"
+      },
+      {
+        "id": "k9",
+        "type": "contract",
+        "text": "Every entry has a scope that reaches globally, to one project or to one module, and can also be personal. A global entry applies to all registered repositories for now. A module is any directory of a project, identified as project and relative path, and covers its subdirectories. The reach is project unless stated otherwise, the local model may refine it, and its reasoning is stored with the scope.",
+        "source": "c12"
+      },
+      {
+        "id": "k10",
+        "type": "contract",
+        "text": "A repository is registered with a path and an optional repository ID; the ID identifies the project when present and the path does otherwise. Removing a repository keeps its entries but deactivates them, and registering it again activates them; global entries learned there stay active. The same API serves insrc's daemon.",
+        "source": "c13"
+      },
+      {
+        "id": "k11",
+        "type": "contract",
+        "text": "A newer decision replaces the outdated entry of the same scope, and a rule already stored in the same scope is not stored again. Only an explicit move of a rule retires it in one scope and replaces it in another.",
+        "source": "c16"
+      },
+      {
+        "id": "k12",
+        "type": "contract",
+        "text": "A retired entry is not reactivated; it is moved to history and can be purged after a configured period, and purging is off by default.",
+        "source": "c17"
+      },
+      {
+        "id": "k13",
+        "type": "contract",
+        "text": "A query returns global entries, the project's entries and the entries of modules containing the paths the agent sends, with their parent directories, including personal ones. Results are ranked and configurable count and score thresholds choose those returned; memory does not decide which conflicting rule wins.",
+        "source": "c18"
+      }
+    ],
+    "stories": [
+      {
+        "id": "s1",
+        "title": "Define memory entries, their scope and shared failures",
+        "userValue": "Every module author works with one definition of what is remembered, how far each rule reaches, and one way of reporting failures.",
+        "sizeEstimate": "M",
+        "existingCapabilityRefs": [
+          "c14"
+        ],
+        "functionalRequirements": [
+          {
+            "statement": "A memory entry is either an instruction or a data point and has exactly one scope."
+          },
+          {
+            "statement": "A scope reaches globally, to one project or to one module of a project, can be personal to a user, and carries the reasoning behind it."
+          },
+          {
+            "statement": "An entry carries its source reference (agent, session, session file, position and time), the named entities tagged in its text, its producing models and whether it is active or retired."
+          },
+          {
+            "statement": "Sources and session checkpoints have one shared definition."
+          },
+          {
+            "statement": "An entry can be retired, with or without a replacement, and is not reactivated."
+          },
+          {
+            "statement": "Failures raised across modules belong to shared, distinguishable kinds with a message a user can act on."
+          }
+        ],
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "an entry whose kind or scope is missing",
+            "when": "a module tries to create it",
+            "then": "it is rejected with a failure naming what is missing",
+            "operationalizes": [
+              "k5",
+              "k9"
+            ]
+          },
+          {
+            "id": "ac2",
+            "given": "a scope that lacks what its reach needs, names a project or module its reach does not allow, or has no reasoning",
+            "when": "a module tries to create it",
+            "then": "it is rejected with a failure naming what is wrong",
+            "operationalizes": [
+              "k9"
+            ]
+          },
+          {
+            "id": "ac3",
+            "given": "a module scope whose path is not a relative path within its project",
+            "when": "a module tries to create it",
+            "then": "it is rejected with a failure naming the path",
+            "operationalizes": [
+              "k9"
+            ]
+          },
+          {
+            "id": "ac4",
+            "given": "a personal scope with global, project or module reach",
+            "when": "it is held on an entry",
+            "then": "the entry keeps both its reach and the user it is personal to",
+            "operationalizes": [
+              "k9"
+            ]
+          },
+          {
+            "id": "ac5",
+            "given": "an active entry",
+            "when": "it is retired, with or without a replacement",
+            "then": "that same entry becomes retired, records when, remains available, is distinguishable from active ones and cannot be reactivated or retired again",
+            "operationalizes": [
+              "k12"
+            ]
+          },
+          {
+            "id": "ac6",
+            "given": "a rule with a negation and a condition",
+            "when": "it is held as an entry",
+            "then": "its text keeps both and the entry records the source it came from without the original wording",
+            "operationalizes": [
+              "k5"
+            ]
+          },
+          {
+            "id": "ac7",
+            "given": "an entry text longer than 500 characters",
+            "when": "a module tries to create the entry",
+            "then": "it is rejected with a failure naming the text",
+            "operationalizes": [
+              "k5"
+            ]
+          },
+          {
+            "id": "ac8",
+            "given": "a tagged name that does not match the entry text at its position",
+            "when": "a module tries to create the entry",
+            "then": "it is rejected with a failure naming the tagged names",
+            "operationalizes": [
+              "k5"
+            ]
+          },
+          {
+            "id": "ac9",
+            "given": "the shared domain definitions",
+            "when": "the import direction check runs",
+            "then": "they depend on nothing in the project outside the common and utils packages",
+            "operationalizes": [
+              "k2",
+              "k3",
+              "k8"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "title": "Load settings, locate files and record activity",
+        "userValue": "An operator can configure agent-pfc and find its files and logs the same way in every process on every supported platform.",
+        "sizeEstimate": "M",
+        "dependsOn": [
+          "s1"
+        ],
+        "functionalRequirements": [
+          {
+            "statement": "Configuration, data, models and logs have defined locations on Linux, macOS and Windows."
+          },
+          {
+            "statement": "Settings, including the embedding and extraction models, whether sessions are archived, the retrieval count and score thresholds, and how long retired entries are kept before purging, are loaded from configuration."
+          },
+          {
+            "statement": "Invalid settings are reported clearly and are never silently replaced."
+          },
+          {
+            "statement": "Every process records its activity in one consistent way."
+          }
+        ],
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "any supported platform",
+            "when": "a process asks where its configuration, data, models or logs belong",
+            "then": "it receives the location appropriate to that platform",
+            "operationalizes": [
+              "k6"
+            ]
+          },
+          {
+            "id": "ac2",
+            "given": "a configuration naming the embedding and extraction models",
+            "when": "settings are loaded",
+            "then": "those choices are available to the modules that need them",
+            "operationalizes": [
+              "k2"
+            ]
+          },
+          {
+            "id": "ac3",
+            "given": "a configuration with an unknown or malformed setting",
+            "when": "settings are loaded",
+            "then": "loading fails with a message naming the setting and the file",
+            "operationalizes": [
+              "k1"
+            ]
+          },
+          {
+            "id": "ac4",
+            "given": "two different processes",
+            "when": "each records an event",
+            "then": "both records have the same shape and identify the process that wrote them",
+            "operationalizes": [
+              "k1"
+            ]
+          },
+          {
+            "id": "ac5",
+            "given": "a configuration that mentions neither session archiving nor purging",
+            "when": "settings are loaded",
+            "then": "session archiving is off and purging of retired entries is off",
+            "operationalizes": [
+              "k12"
+            ]
+          },
+          {
+            "id": "ac6",
+            "given": "a configuration setting a result count limit or a score threshold",
+            "when": "settings are loaded",
+            "then": "those limits are available to the modules that retrieve entries",
+            "operationalizes": [
+              "k13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "title": "Register repositories and identify what a session or query concerns",
+        "userValue": "A coding agent receives the knowledge that applies to the repository and directories it is working in, even after the repository is removed and registered again.",
+        "sizeEstimate": "M",
+        "dependsOn": [
+          "s1"
+        ],
+        "functionalRequirements": [
+          {
+            "statement": "A repository is registered with a path and an optional repository ID, and can be removed."
+          },
+          {
+            "statement": "A registered repository is recognised as the same project by its ID when it has one and by its path otherwise."
+          },
+          {
+            "statement": "A session history and a query are assigned to a project and to its directories by one shared rule."
+          },
+          {
+            "statement": "A location whose project cannot be determined is reported rather than assigned to another project."
+          },
+          {
+            "statement": "The modules that apply to a set of paths are the directories containing them, including parent directories."
+          }
+        ],
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "a repository registered with an ID, then removed",
+            "when": "it is registered with the same ID from another path",
+            "then": "it is recognised as the same project and is active again",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac2",
+            "given": "a repository registered without an ID, then removed",
+            "when": "it is registered with the same path",
+            "then": "it is recognised as the same project and is active again",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac3",
+            "given": "a registered repository",
+            "when": "it is removed",
+            "then": "its project is marked inactive and what identifies it is kept",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac4",
+            "given": "a session and a query made from the same registered repository",
+            "when": "each is identified",
+            "then": "both resolve to the same project",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac5",
+            "given": "two unrelated repositories",
+            "when": "each is identified",
+            "then": "they resolve to different projects",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac6",
+            "given": "a location whose project cannot be determined",
+            "when": "it is identified",
+            "then": "the caller is told so and no entry is attributed to a guessed project",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac7",
+            "given": "a path inside a nested directory of a project",
+            "when": "the applicable modules are determined",
+            "then": "they are that directory's module and the modules of its parent directories, and no sibling or child directory",
+            "operationalizes": [
+              "k9",
+              "k13"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "title": "Ask the memory server through one versioned contract",
+        "userValue": "Authors of the MCP adapter, daemon, worker and registration callers use the memory server in one agreed way, and the server author knows exactly what to answer.",
+        "sizeEstimate": "L",
+        "dependsOn": [
+          "s1",
+          "s2",
+          "s3"
+        ],
+        "functionalRequirements": [
+          {
+            "statement": "Requests to the memory server and its answers have one versioned definition covering registering and removing repositories, querying and updating entries."
+          },
+          {
+            "statement": "One shared client is the way modules call the memory server."
+          },
+          {
+            "statement": "A server that is unreachable, answers with a failure or speaks an incompatible version is reported as such."
+          },
+          {
+            "statement": "Updates are idempotent: a session's checkpoint decides where processing proceeds from, and submitting again without new turns changes nothing."
+          },
+          {
+            "statement": "A query names the project and can name the paths its work touches and the entities it is about alongside its text."
+          },
+          {
+            "statement": "A query answer gives ranked entries with their scope and the reasoning behind it."
+          }
+        ],
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "a request that matches the contract",
+            "when": "it is sent through the shared client",
+            "then": "the caller receives an answer of the defined form",
+            "operationalizes": [
+              "k4"
+            ]
+          },
+          {
+            "id": "ac2",
+            "given": "a client and a server on incompatible contract versions",
+            "when": "the client calls the server",
+            "then": "the caller is told the versions are incompatible and no change is made",
+            "operationalizes": [
+              "k4"
+            ]
+          },
+          {
+            "id": "ac3",
+            "given": "a memory server that is not running",
+            "when": "a module calls it",
+            "then": "the caller receives a distinct unreachable failure",
+            "operationalizes": [
+              "k4"
+            ]
+          },
+          {
+            "id": "ac4",
+            "given": "a repository to register or remove",
+            "when": "a caller, such as insrc's daemon, sends it through the contract",
+            "then": "the path and any repository ID are carried and the answer says what changed",
+            "operationalizes": [
+              "k10"
+            ]
+          },
+          {
+            "id": "ac5",
+            "given": "a query that names a project and no paths",
+            "when": "it is expressed in the contract",
+            "then": "it is accepted and asks only for global and project entries",
+            "operationalizes": [
+              "k13"
+            ]
+          },
+          {
+            "id": "ac6",
+            "given": "an update that the contract's checkpoint shows was already applied",
+            "when": "it is submitted again",
+            "then": "the answer says nothing changed",
+            "operationalizes": [
+              "k4",
+              "k11"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "title": "Depend on models and storage through interfaces",
+        "userValue": "Authors of the model runtime and store can build and replace them without changing the modules that use them.",
+        "sizeEstimate": "M",
+        "dependsOn": [
+          "s1"
+        ],
+        "existingCapabilityRefs": [
+          "c5"
+        ],
+        "functionalRequirements": [
+          {
+            "statement": "Embedding text, extracting entries with their scope, comparing them and storing entries are each reached through a shared interface that names no specific product."
+          },
+          {
+            "statement": "Vectors produced by different embedding models are distinguishable."
+          },
+          {
+            "statement": "A new entry is compared only with entries of the same scope, except when the user explicitly moves a rule to another scope."
+          }
+        ],
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "a module that needs embeddings, extraction or storage",
+            "when": "it is built",
+            "then": "it depends only on the shared interface and not on a specific runtime or store",
+            "operationalizes": [
+              "k1",
+              "k3"
+            ]
+          },
+          {
+            "id": "ac2",
+            "given": "vectors from two different embedding models",
+            "when": "they are presented together through the interfaces",
+            "then": "the difference is detectable so they are not mixed",
+            "operationalizes": [
+              "k5"
+            ]
+          },
+          {
+            "id": "ac3",
+            "given": "a new entry and stored entries of several scopes",
+            "when": "it is compared for duplicates or replacement through the interfaces",
+            "then": "only entries of the same scope can be reported as duplicated or replaced, unless the rule is explicitly moved",
+            "operationalizes": [
+              "k11"
+            ]
+          },
+          {
+            "id": "ac4",
+            "given": "the core packages",
+            "when": "the import direction check runs",
+            "then": "none of them depends on a module outside the core",
+            "operationalizes": [
+              "k2",
+              "k3"
+            ]
+          }
+        ]
+      }
+    ],
+    "openQuestions": [
+      "How is a user identified, for personal entries?",
+      "What are the default result count limit and score threshold?"
+    ],
+    "functionalDefinition": {
+      "requirements": [
+        {
+          "id": "E2026112948baae12:FR001",
+          "statement": "The system has one definition of a memory entry that distinguishes instructions from data points and carries its scope, source reference, tagged named entities, producing models and active or retired state.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR002",
+          "statement": "The system has one definition of scope: global, project or module reach, optionally personal to a user, with the reasoning behind it.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR003",
+          "statement": "The system has one way to register, remove and recognise repositories, and decides consistently which project and which modules a session or a query concerns.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR004",
+          "statement": "The system has one versioned definition of what can be asked of the memory server, including registration, queries and updates, and what it answers.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR005",
+          "statement": "Every module that calls the memory server does so through one shared client.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR006",
+          "statement": "Settings, including which models are used, whether sessions are archived, retrieval limits and the purging of retired entries, are loaded from configuration and rejected with a clear message when invalid.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR007",
+          "statement": "Every process records its activity and reports failures in one consistent way.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR008",
+          "statement": "The system finds its configuration, data, models and logs in the appropriate place on Linux, macOS and Windows.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:FR009",
+          "statement": "Modules depend on the model runtime and the store only through interfaces, so each can be replaced.",
+          "scope": "doc"
+        },
+        {
+          "id": "E2026112948baae12:S001:FR001",
+          "statement": "A memory entry is either an instruction or a data point and has exactly one scope.",
+          "scope": "item",
+          "itemRef": "s1"
+        },
+        {
+          "id": "E2026112948baae12:S001:FR002",
+          "statement": "A scope reaches globally, to one project or to one module of a project, can be personal to a user, and carries the reasoning behind it.",
+          "scope": "item",
+          "itemRef": "s1"
+        },
+        {
+          "id": "E2026112948baae12:S001:FR003",
+          "statement": "An entry carries its source reference (agent, session, session file, position and time), the named entities tagged in its text, its producing models and whether it is active or retired.",
+          "scope": "item",
+          "itemRef": "s1"
+        },
+        {
+          "id": "E2026112948baae12:S001:FR004",
+          "statement": "Sources and session checkpoints have one shared definition.",
+          "scope": "item",
+          "itemRef": "s1"
+        },
+        {
+          "id": "E2026112948baae12:S001:FR005",
+          "statement": "An entry can be retired, with or without a replacement, and is not reactivated.",
+          "scope": "item",
+          "itemRef": "s1"
+        },
+        {
+          "id": "E2026112948baae12:S001:FR006",
+          "statement": "Failures raised across modules belong to shared, distinguishable kinds with a message a user can act on.",
+          "scope": "item",
+          "itemRef": "s1"
+        },
+        {
+          "id": "E2026112948baae12:S002:FR001",
+          "statement": "Configuration, data, models and logs have defined locations on Linux, macOS and Windows.",
+          "scope": "item",
+          "itemRef": "s2"
+        },
+        {
+          "id": "E2026112948baae12:S002:FR002",
+          "statement": "Settings, including the embedding and extraction models, whether sessions are archived, the retrieval count and score thresholds, and how long retired entries are kept before purging, are loaded from configuration.",
+          "scope": "item",
+          "itemRef": "s2"
+        },
+        {
+          "id": "E2026112948baae12:S002:FR003",
+          "statement": "Invalid settings are reported clearly and are never silently replaced.",
+          "scope": "item",
+          "itemRef": "s2"
+        },
+        {
+          "id": "E2026112948baae12:S002:FR004",
+          "statement": "Every process records its activity in one consistent way.",
+          "scope": "item",
+          "itemRef": "s2"
+        },
+        {
+          "id": "E2026112948baae12:S003:FR001",
+          "statement": "A repository is registered with a path and an optional repository ID, and can be removed.",
+          "scope": "item",
+          "itemRef": "s3"
+        },
+        {
+          "id": "E2026112948baae12:S003:FR002",
+          "statement": "A registered repository is recognised as the same project by its ID when it has one and by its path otherwise.",
+          "scope": "item",
+          "itemRef": "s3"
+        },
+        {
+          "id": "E2026112948baae12:S003:FR003",
+          "statement": "A session history and a query are assigned to a project and to its directories by one shared rule.",
+          "scope": "item",
+          "itemRef": "s3"
+        },
+        {
+          "id": "E2026112948baae12:S003:FR004",
+          "statement": "A location whose project cannot be determined is reported rather than assigned to another project.",
+          "scope": "item",
+          "itemRef": "s3"
+        },
+        {
+          "id": "E2026112948baae12:S003:FR005",
+          "statement": "The modules that apply to a set of paths are the directories containing them, including parent directories.",
+          "scope": "item",
+          "itemRef": "s3"
+        },
+        {
+          "id": "E2026112948baae12:S004:FR001",
+          "statement": "Requests to the memory server and its answers have one versioned definition covering registering and removing repositories, querying and updating entries.",
+          "scope": "item",
+          "itemRef": "s4"
+        },
+        {
+          "id": "E2026112948baae12:S004:FR002",
+          "statement": "One shared client is the way modules call the memory server.",
+          "scope": "item",
+          "itemRef": "s4"
+        },
+        {
+          "id": "E2026112948baae12:S004:FR003",
+          "statement": "A server that is unreachable, answers with a failure or speaks an incompatible version is reported as such.",
+          "scope": "item",
+          "itemRef": "s4"
+        },
+        {
+          "id": "E2026112948baae12:S004:FR004",
+          "statement": "Updates are idempotent: a session's checkpoint decides where processing proceeds from, and submitting again without new turns changes nothing.",
+          "scope": "item",
+          "itemRef": "s4"
+        },
+        {
+          "id": "E2026112948baae12:S004:FR005",
+          "statement": "A query names the project and can name the paths its work touches and the entities it is about alongside its text.",
+          "scope": "item",
+          "itemRef": "s4"
+        },
+        {
+          "id": "E2026112948baae12:S004:FR006",
+          "statement": "A query answer gives ranked entries with their scope and the reasoning behind it.",
+          "scope": "item",
+          "itemRef": "s4"
+        },
+        {
+          "id": "E2026112948baae12:S005:FR001",
+          "statement": "Embedding text, extracting entries with their scope, comparing them and storing entries are each reached through a shared interface that names no specific product.",
+          "scope": "item",
+          "itemRef": "s5"
+        },
+        {
+          "id": "E2026112948baae12:S005:FR002",
+          "statement": "Vectors produced by different embedding models are distinguishable.",
+          "scope": "item",
+          "itemRef": "s5"
+        },
+        {
+          "id": "E2026112948baae12:S005:FR003",
+          "statement": "A new entry is compared only with entries of the same scope, except when the user explicitly moves a rule to another scope.",
+          "scope": "item",
+          "itemRef": "s5"
+        }
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Separation of concerns and modularity are the prime directive, in code and in package structure."
+    },
+    {
+      "id": "c2",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "The core is a set of packages with one responsibility each. It depends on no other module."
+    },
+    {
+      "id": "c3",
+      "kind": "doc",
+      "ref": "CLAUDE.md",
+      "quotedText": "Dependencies point one way. Domain models depend on nothing in the project outside `common` and `utils`; the CLI only wires parts together."
+    },
+    {
+      "id": "c4",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "The HTTP API is versioned."
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/embeddings/protocol.py:26"
+    },
+    {
+      "id": "c6",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "First targets: macOS on Apple silicon, Linux x64 and ARM64, Windows x64."
+    },
+    {
+      "id": "c7",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Entries are short, normalized rules or facts, not verbose statements. An entry's text is at most 500 characters."
+    },
+    {
+      "id": "c8",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Support Linux, macOS and Windows."
+    },
+    {
+      "id": "c9",
+      "kind": "doc",
+      "ref": "CLAUDE.md",
+      "quotedText": "Do not design against a requirement marked Proposed as if it were settled."
+    },
+    {
+      "id": "c10",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "An entry records its source (agent, session, session file, position and time) and the models that produced it."
+    },
+    {
+      "id": "c11",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Shared code goes in `common` and `utils` packages, organized into modules by subject."
+    },
+    {
+      "id": "c12",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Every entry has a scope: it reaches globally, to one project or to one module, and can also be personal to a user."
+    },
+    {
+      "id": "c13",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Registration takes a path and an optional repo ID. The repo ID identifies the project when present, and the path does otherwise."
+    },
+    {
+      "id": "c14",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py:88"
+    },
+    {
+      "id": "c15",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "How is a user identified, for personal entries?"
+    },
+    {
+      "id": "c16",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "A newer decision replaces the outdated entry of the same scope."
+    },
+    {
+      "id": "c17",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "A retired entry is moved to history, without its embedding or keyword index. It can be purged after a configured period; purging is off by default."
+    },
+    {
+      "id": "c18",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md",
+      "quotedText": "Memory retrieves by context and does not decide which of two conflicting rules wins. The consumer decides."
+    }
+  ]
+}
