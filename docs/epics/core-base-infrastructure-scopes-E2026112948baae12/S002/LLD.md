@@ -6,7 +6,7 @@
 
 **Epic:** `core-base-infrastructure-scopes`
 **HLD base run:** `wf-1795946575257-si57if`
-**HLD effective hash:** `f82108d6a0fa...`
+**HLD effective hash:** `7346a32a52b3...`
 
 This story lets every process find agent-pfc's files, load one checked set of settings and write activity records in one shape. Files live in .agent-pfc under the user's home folder and logs under the temporary folder, settings come from an optional TOML file with built-in defaults, and logging writes JSON lines through the standard library with python-json-logger.
 
@@ -211,7 +211,7 @@ No code change: the table already allows the imports of the three new packages.
 | Contract | Role | How |
 | :--- | :--- | :--- |
 | `sc3` | implements | Locations is defined in common and worked out by the locations package. |
-| `sc4` | implements | The settings definitions carry the contract with snake_case names, plus the logging section proposed as an amendment, and the config package loads them. |
+| `sc4` | implements | The settings definitions carry the amended contract, including its logging section, with snake_case names, and the config package loads them. |
 | `sc5` | implements | ActivityRecord is defined in common and written by the activity package. |
 | `sc1` | consumes | Uses Failure with invalid_input in definitions and invalid_configuration in loading. |
 | `sc10` | consumes | Definitions use the text check; number ranges are checked by the settings definitions. |

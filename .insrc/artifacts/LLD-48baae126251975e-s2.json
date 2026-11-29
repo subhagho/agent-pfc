@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1795950699410-on9qr0",
+    "runId": "wf-1795952224178-utt981",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-11-29T11:27:14.802Z",
+    "createdAt": "2026-11-29T11:39:03.084Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 935156,
+    "elapsedMs": 118686,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-11-29T09:19:53.523Z",
@@ -22,16 +22,18 @@
     "epicSlug": "core-base-infrastructure-scopes",
     "storyId": "s2",
     "hldBaseRunId": "wf-1795946575257-si57if",
-    "hldEffectiveHash": "f82108d6a0facd6e06cbaa4a1de63a2af9c921adcc214d5cf9eec42842e97c3b",
-    "hldAmendmentsApplied": [],
+    "hldEffectiveHash": "7346a32a52b369816b514e90edd7322c65379d64edabfba79521cfa83555a352",
+    "hldAmendmentsApplied": [
+      "AMD-48baae126251975e-1"
+    ],
     "storyTitle": "Load settings, locate files and record activity",
     "authoredBy": "controller",
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "d99754d18a38e172d38ce15a4dd2e25941e27c91021d3359f79c90178e0852c4",
-        "at": "2026-11-29T11:27:14.889Z",
+        "number": 2,
+        "contentHash": "8c34fde6ddd333aef8c1cfb152fcd9a756f6fa42f6aae907b09376500a9afa0e",
+        "at": "2026-11-29T11:39:03.183Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,21 +42,21 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-11-29T11:36:36.747Z"
+        "at": "2026-11-29T11:40:31.511Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
-    }
+    },
+    "revision": 2
   },
   "body": {
     "summary": {
@@ -79,7 +81,7 @@
           "id": "sc4",
           "name": "Settings",
           "purpose": "Validated settings, including model choices, the server address, session archiving, retrieval limits and the compaction schedule.",
-          "interfaceSketch": "interface ModelChoice { source: string; file: string }\n// maxResults is 20 when not set. minScore is null, meaning no threshold, when not set.\ninterface RetrievalSettings { maxResults: number; minScore: number | null }\n// intervalMinutes: how often compaction runs; its default is set by the s2 design. purgeAfterDays is null, meaning never purged, when not set.\ninterface CompactionSettings { intervalMinutes: number; purgeAfterDays: number | null }\n// archiveSessions is false when not set.\ninterface Settings { embeddingModel: ModelChoice; extractionModel: ModelChoice; server: { host: string; port: number }; archiveSessions: boolean; retrieval: RetrievalSettings; compaction: CompactionSettings }",
+          "interfaceSketch": "interface ModelChoice { source: string; file: string }\n// maxResults is 20 when not set. minScore is null, meaning no threshold, when not set.\ninterface RetrievalSettings { maxResults: number; minScore: number | null }\n// intervalMinutes: how often compaction runs; its default is set by the s2 design. purgeAfterDays is null, meaning never purged, when not set.\ninterface CompactionSettings { intervalMinutes: number; purgeAfterDays: number | null }\n// archiveSessions is false when not set.\ninterface Settings { embeddingModel: ModelChoice; extractionModel: ModelChoice; server: { host: string; port: number }; archiveSessions: boolean; retrieval: RetrievalSettings; compaction: CompactionSettings }\n  // + logging: { directory: string; level: 'debug' | 'info' | 'warning' | 'error'; maxSizeMb: number; keepDays: number };  // Where activity files are written, the lowest level recorded, the size at which a new file starts and how many days files are kept. Defaults: the log directory of the file locations, info, 10 and 7. (amend:AMD-48baae126251975e-1)",
           "ownedByStory": "s2",
           "consumedByStories": [
             "s4"
@@ -479,7 +481,7 @@
       {
         "contractId": "sc4",
         "role": "implements",
-        "howDetails": "The settings definitions carry the contract with snake_case names, plus the logging section proposed as an amendment, and the config package loads them."
+        "howDetails": "The settings definitions carry the amended contract, including its logging section, with snake_case names, and the config package loads them."
       },
       {
         "contractId": "sc5",
