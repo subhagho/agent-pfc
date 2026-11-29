@@ -1,0 +1,512 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "wf-1795946575257-si57if",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T10:07:26.628Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 271125,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "a7a01bc062ff205b8b9bd5441be1e400c9df6e9c1012ef3a510ba2f58b9a90a1",
+        "at": "2026-11-29T10:07:26.744Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T10:28:49.750Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "Everything the later modules share lives under one core: shared definitions in common, shared functions in utils, and one package for each job. Every memory entry has a scope, and the memory server holds the one record of which repositories are registered, so it alone decides what applies to a query. The local model proposes entries with their scope, compares them only within a scope, and retired entries move to history on a schedule."
+    },
+    "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
+    "architectureShape": "Packages under agent_pfc/core and what each may import from the project. common: utils. utils: common. locations, identity and cache.embedding: common, utils. config: common, utils, locations. activity: common, utils, locations, config. client: common, utils, config, activity. common and utils may import each other as packages, never in a cycle between modules, and the import-direction test checks both rules. Modules of common are entries (with scope), projects, checkpoints and failures (s1), locations, settings and activity shapes (s2), server contract (s4), and embedding, extraction and storage interfaces (s5). utils begins with the validation module that the definitions use (s1). core and core.cache are namespaces with no code of their own. Nothing under core may import anything in the project outside core. Later modules sit beside core.\n\nThe existing embeddings package is dissolved: its protocol and fingerprint move to common's embedding module, its checks to utils, its error becomes the backend failure kind, and its disk cache moves to cache/embedding with unchanged behaviour.\n\nScope. An entry's scope is a key plus the reasoning behind it. The key holds the reach (global, project or module), the project and module path that reach needs, and the user when the entry is personal. Two entries are in the same scope when their keys are equal. The user is an identifier the caller passes in; nothing in the core derives it.\n\nProjects. Registration carries a path and an optional repository ID. A project has its own identifier, assigned when first registered, so entries never hold a path or a repository ID. Removing a repository marks the project inactive and keeps it. A caller asks the server which project a location belongs to, then names that project in queries and updates, with paths relative to it. The server turns the paths into the eligible modules.\n\nEntries hold normalized text of at most 500 characters and a source reference; the original wording is not stored. Adding a rule takes two model steps: the extractor turns a window into candidates, each with its scope, choosing only among the modules and the user it is given; the caller fetches similar entries of the same scope; the extractor then decides whether a candidate is new, a duplicate or a replacement. When the user explicitly moves a rule, the candidate names the scope it moves from, and entries of that scope may also be replaced.\n\nA query is answered from global entries, the project's entries and the entries of the eligible modules, with personal ones only for the user named. The store ranks them, and the configured count limit (20 unless set) and score threshold (off unless set) choose those returned. Nothing resolves conflicts between returned rules.\n\nA retired entry records when it was retired. The store takes new entries only as active with an unused identifier and never returns retired ones. A scheduled compaction, written by the single indexer thread, moves retired entries to history without their embedding or keyword index, purges those older than the configured period, which is off by default, and removes old table versions.",
+    "sharedContracts": [
+      {
+        "id": "sc1",
+        "name": "Memory definitions, scope, checkpoints and failures",
+        "purpose": "One definition of entries and their scope and named entities, sources, retirements, session checkpoints and the failures modules raise.",
+        "interfaceSketch": "type EntryKind = 'instruction' | 'data_point'; type EntryStatus = 'active' | 'retired'; type Reach = 'global' | 'project' | 'module';\ninterface ProjectId { value: string }\n// project is present for reach project and module, modulePath only for module; neither for global. user present means personal.\n// modulePath is relative to the project root, uses '/', and has no empty, '.' or '..' part.\n// Two entries are in the same scope when their keys are equal.\ninterface ScopeKey { reach: Reach; project?: ProjectId; modulePath?: string; user?: string }\n// reason: why this scope was chosen; required.\ninterface Scope { key: ScopeKey; reason: string }\n// A reference to where an entry came from. The original wording is not stored.\ninterface Source { agent: string; sessionId: string; file: string; position: number; spokenAt: string }\ninterface Provenance { extractionModel: string; embeddingModel: string }\n// An official name in an entry's text. Valid only if text equals the entry text from start up to, not including, end.\ninterface NamedEntity { text: string; start: number; end: number }\n// text is normalized, uses official names and is at most 500 characters.\ninterface Entry { id: string; scope: Scope; kind: EntryKind; text: string; entities: NamedEntity[]; sources: Source[]; provenance: Provenance; status: EntryStatus; retiredAt?: string; replacedBy?: string; retire(retiredAt: string, replacedBy?: string): void }\n// retire changes this entry, once, recording the time its caller gives; nothing else about an entry changes. A retired entry is never reactivated.\n// Entries compare by value. An empty kind or scope is invalid input naming the field.\ninterface Retirement { entryId: string; retiredAt: string; replacedBy?: string }\ninterface Checkpoint { agent: string; sessionId: string; file: string; position: number; lastMessageId: string; lastMessageAt: string }\ntype FailureKind = 'invalid_input' | 'invalid_configuration' | 'unknown_project' | 'server_unreachable' | 'incompatible_version' | 'request_failed' | 'backend_failed';\n// A failure can be copied and passed between processes without losing its kind or message.\ninterface Failure { kind: FailureKind; message: string }",
+        "ownedByStory": "s1",
+        "consumedByStories": [
+          "s2",
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "assumptions": [
+          "c14"
+        ]
+      },
+      {
+        "id": "sc11",
+        "name": "Project and eligibility definitions",
+        "purpose": "One shape for a registration, a project and the set of scopes that apply to a piece of work.",
+        "interfaceSketch": "// path is absolute. repoId is opaque text supplied by the caller.\ninterface Registration { path: string; repoId?: string }\n// id is assigned at first registration and never changes. registrations are those currently held; an inactive project keeps its last ones.\ninterface Project { id: ProjectId; registrations: Registration[]; active: boolean }\n// The scopes that apply to a piece of work. includes is true for a global key, for a project key of this project, and for a module key of this project whose modulePath is listed;\n// a personal key is included only when its user equals this user, so none is included when user is absent.\ninterface Eligibility { project: ProjectId; modules: string[]; user?: string; includes(key: ScopeKey): boolean }",
+        "ownedByStory": "s1",
+        "consumedByStories": [
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc2",
+        "name": "Core layout and import table",
+        "purpose": "Which core packages exist and what each may import.",
+        "interfaceSketch": "interface ImportTable { [packagePath: string]: string[] }\n// 'core.common': ['core.utils']; 'core.utils': ['core.common']\n// 'core.locations', 'core.identity', 'core.cache.embedding': ['core.common','core.utils']\n// 'core.config': ['core.common','core.utils','core.locations']\n// 'core.activity': ['core.common','core.utils','core.locations','core.config']\n// 'core.client': ['core.common','core.utils','core.config','core.activity']\n// No cycle between modules.",
+        "ownedByStory": "s1",
+        "consumedByStories": [
+          "s2",
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc10",
+        "name": "Definition checks",
+        "purpose": "One implementation of each check that definitions, settings and requests apply to their values.",
+        "interfaceSketch": "// Module core.utils.validation. Each check returns the accepted value or raises an invalid_input Failure naming the field.\ninterface Validation { requireText(field: string, value: unknown): string; requirePosition(field: string, value: unknown): number; requireOffsetTime(field: string, value: unknown): string; requireRelativePath(field: string, value: unknown): string }",
+        "ownedByStory": "s1",
+        "consumedByStories": [
+          "s2",
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc3",
+        "name": "File locations",
+        "purpose": "Where configuration, data, models and logs live on the current platform.",
+        "interfaceSketch": "interface Locations { configFile: string; dataDir: string; modelDir: string; logDir: string }",
+        "ownedByStory": "s2",
+        "consumedByStories": [
+          "s4"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc4",
+        "name": "Settings",
+        "purpose": "Validated settings, including model choices, the server address, session archiving, retrieval limits and the compaction schedule.",
+        "interfaceSketch": "interface ModelChoice { source: string; file: string }\n// maxResults is 20 when not set. minScore is null, meaning no threshold, when not set.\ninterface RetrievalSettings { maxResults: number; minScore: number | null }\n// intervalMinutes: how often compaction runs; its default is set by the s2 design. purgeAfterDays is null, meaning never purged, when not set.\ninterface CompactionSettings { intervalMinutes: number; purgeAfterDays: number | null }\n// archiveSessions is false when not set.\ninterface Settings { embeddingModel: ModelChoice; extractionModel: ModelChoice; server: { host: string; port: number }; archiveSessions: boolean; retrieval: RetrievalSettings; compaction: CompactionSettings }",
+        "ownedByStory": "s2",
+        "consumedByStories": [
+          "s4"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc5",
+        "name": "Activity record",
+        "purpose": "One shape for what every process records.",
+        "interfaceSketch": "interface ActivityRecord { at: string; process: string; level: 'debug' | 'info' | 'warning' | 'error'; event: string; message: string }",
+        "ownedByStory": "s2",
+        "consumedByStories": [
+          "s4"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc6",
+        "name": "Project identity rules",
+        "purpose": "The rules, free of input and output, that decide how registration and removal change projects, which project a location belongs to and which modules contain a set of paths.",
+        "interfaceSketch": "type RegisterOutcome = 'created' | 'reactivated' | 'unchanged';\ntype RemoveOutcome = 'removed' | 'unchanged';\ninterface Located { project: ProjectId; relativePath: string }\n// A registration matches a project by repoId when it has one, and by path otherwise. newId is used only when a project is created.\n// locate raises unknown_project when no active project contains the location; it never guesses. location and registered paths are given already made absolute and canonical by the caller.\n// modulesContaining returns, for every given path, the directories containing it up to but excluding the project root, without repeats; no sibling or child directory.\ninterface ProjectRules { register(known: Project[], registration: Registration, newId: ProjectId): { project: Project; outcome: RegisterOutcome }; remove(known: Project[], registration: Registration): { project: Project | null; outcome: RemoveOutcome }; locate(known: Project[], location: string): Located; modulesContaining(relativePaths: string[]): string[] }",
+        "ownedByStory": "s3",
+        "consumedByStories": [
+          "s4"
+        ],
+        "assumptions": []
+      },
+      {
+        "id": "sc7",
+        "name": "Memory server contract and client",
+        "purpose": "The versioned requests and answers of the memory server and the one way to send them, with idempotent updates.",
+        "interfaceSketch": "interface ContractVersion { major: number; minor: number }\ninterface RegisterRequest { version: ContractVersion; registration: Registration }\ninterface RegisterResponse { version: ContractVersion; project: Project; outcome: RegisterOutcome }\ninterface RemoveRequest { version: ContractVersion; registration: Registration }\ninterface RemoveResponse { version: ContractVersion; project: Project | null; outcome: RemoveOutcome }\ninterface ResolveRequest { version: ContractVersion; location: string }\ninterface ResolveResponse { version: ContractVersion; located: Located }\n// paths are relative to the project and may be empty, which makes only global and project entries eligible. user absent: no personal entries.\ninterface QueryRequest { version: ContractVersion; project: ProjectId; paths: string[]; user?: string; text: string; entities: string[]; kind?: EntryKind }\n// Results are in rank order, chosen by the server's retrieval settings, and never include retired entries. Each entry carries its scope, reason and sources.\ninterface QueryResult { entry: Entry; score: number }\ninterface QueryResponse { version: ContractVersion; results: QueryResult[] }\ninterface NamesRequest { version: ContractVersion; project: ProjectId }\ninterface NamesResponse { version: ContractVersion; names: string[] }\ninterface CheckpointRequest { version: ContractVersion; agent: string; sessionId: string }\ninterface CheckpointResponse { version: ContractVersion; checkpoint: Checkpoint | null }\n// project is the session's project. An added entry's scope is global or belongs to it.\ninterface UpdateRequest { version: ContractVersion; project: ProjectId; from: Checkpoint | null; to: Checkpoint; add: Entry[]; retire: Retirement[] }\ntype UpdateOutcome = 'applied' | 'unchanged' | 'out_of_sequence';\ninterface UpdateResponse { version: ContractVersion; outcome: UpdateOutcome; checkpoint: Checkpoint | null; added: string[]; retired: string[] }\n// Decided in this order against the stored checkpoint of the session:\n// 'unchanged'       to.position is at or before the stored position\n// 'applied'         from equals the stored checkpoint (both null for a new session); the stored checkpoint becomes to\n// 'out_of_sequence' anything else; nothing changes and the stored checkpoint is returned\n// An unknown project is unknown_project. An update for an inactive project changes nothing and is unknown_project.\n// An update that would apply but adds an entry that is not active, has a used id or belongs to another project is invalid_input and nothing changes.\n// Additions are applied before retirements.\ninterface MemoryClient { register(request: RegisterRequest): RegisterResponse; remove(request: RemoveRequest): RemoveResponse; resolve(request: ResolveRequest): ResolveResponse; query(request: QueryRequest): QueryResponse; names(request: NamesRequest): NamesResponse; checkpoint(request: CheckpointRequest): CheckpointResponse; update(request: UpdateRequest): UpdateResponse }",
+        "ownedByStory": "s4",
+        "consumedByStories": [],
+        "assumptions": []
+      },
+      {
+        "id": "sc8",
+        "name": "Embedding interface and cache",
+        "purpose": "Turning text into vectors that say which model produced them, with an optional disk cache offering the same interface.",
+        "interfaceSketch": "interface EncoderFingerprint { modelName: string; modelDigest: string; quantization: string; backendName: string; backendVersion: string; dimension: number; textConvention: string; dtype: string }\ninterface Embedder { fingerprint: EncoderFingerprint; encode(texts: string[]): number[][] }\ninterface CachedEmbedder extends Embedder { }",
+        "ownedByStory": "s5",
+        "consumedByStories": [],
+        "assumptions": [
+          "c5"
+        ]
+      },
+      {
+        "id": "sc9",
+        "name": "Extraction and storage interfaces",
+        "purpose": "Turning conversation messages into candidate entries with their scope, comparing them within a scope, and keeping, finding and compacting entries, projects and checkpoints, without naming a runtime or store.",
+        "interfaceSketch": "// text is the original wording, read while parsing and not stored.\ninterface Message { source: Source; role: 'user' | 'agent'; text: string }\n// What a scope may be chosen from: the session's project, the module paths the window worked in with their parents, and the user when known.\ninterface ScopeContext { project: ProjectId; modules: string[]; user?: string }\n// movedFrom is present only when the user explicitly moves an existing rule to this candidate's scope.\ninterface Candidate { kind: EntryKind; text: string; entities: NamedEntity[]; sources: Source[]; scope: Scope; movedFrom?: ScopeKey }\n// replaces: ids of entries in stored. replacesEarlier: positions in earlier. A duplicate names the one it duplicates.\ninterface Comparison { outcome: 'new' | 'duplicate' | 'replacement'; duplicateOf?: string; duplicateOfEarlier?: number; replaces: string[]; replacesEarlier: number[] }\ninterface Extractor { modelName: string; extract(window: Message[], knownNames: string[], context: ScopeContext): Candidate[]; compare(candidate: Candidate, stored: Entry[], earlier: Candidate[]): Comparison }\n// Each candidate holds one directive or fact, with the condition that applies to it; one message may give several.\n// Candidate text uses official names, keeping versions, and reuses a known name where it means the same thing.\n// A scope's reach is project unless the conversation gives grounds for another; its project, module and user come from the context; its reason says why.\n// Every implementation returns only entities that appear in the candidate text, with their positions, and no text over 500 characters.\n// The caller gives compare the similar active entries and earlier candidates of the candidate's scope, and also of movedFrom when present.\n// A duplicate is always of the candidate's own scope and is not added. Only entries of the candidate's scope or of movedFrom are replaced.\n// A moved rule already present at its destination is a duplicate, and the entries of movedFrom it names are still replaced.\n// A replaced earlier candidate not yet stored is added and retired in the same change, so history keeps it.\ninterface StoredVector { fingerprint: EncoderFingerprint; values: number[] }\ninterface Change { from: Checkpoint | null; to: Checkpoint; add: { entry: Entry; vector: StoredVector }[]; retire: Retirement[] }\ninterface ChangeResult { outcome: 'applied' | 'unchanged' | 'out_of_sequence'; checkpoint: Checkpoint | null }\ninterface CompactionResult { moved: number; purged: number }\ninterface ProjectStore { projects(): Project[]; saveProject(project: Project): void }\ninterface EntryStore { checkpoint(agent: string, sessionId: string): Checkpoint | null; apply(change: Change): ChangeResult; names(project: ProjectId): string[]; search(eligibility: Eligibility, vector: StoredVector, entities: string[], kind: EntryKind | null, limit: number, minScore: number | null): { entry: Entry; score: number }[]; similar(scope: ScopeKey, vector: StoredVector, entities: string[], limit: number): Entry[]; compact(now: string, purgeAfterDays: number | null): CompactionResult }\n// Guarantees required of every implementation:\n// after a failure at any point, submitting the same change again leaves no entry stored twice;\n// an added entry is accepted only if it is active and its id is used by no active or history entry;\n// only a retirement changes an existing entry; additions are applied before retirements;\n// search returns only entries the eligibility includes; similar returns only entries whose scope key equals the one given; neither returns a retired entry, whether or not compaction has run;\n// search returns at most limit results in rank order, none scoring under minScore when one is given;\n// compact moves retired entries to history without their vector or keyword index, removes from history those retired more than purgeAfterDays before now (none when null), and removes old table versions;\n// apply, saveProject and compact are called only by the single indexer thread;\n// only tagged entities are keyword indexed;\n// an entry whose tagged entity loosely matches a name in the query is a search candidate even if vector search would not have returned it;\n// missing a relevant entry is worse than returning an extra one;\n// exact name matches rank ahead of looser ones, and looser matches do not crowd out strong vector results.",
+        "ownedByStory": "s5",
+        "consumedByStories": [],
+        "assumptions": []
+      }
+    ],
+    "storyBoundaries": [
+      {
+        "storyId": "s1",
+        "owns": [
+          "sc1",
+          "sc11",
+          "sc2",
+          "sc10"
+        ],
+        "depends": [],
+        "internal": "How entries, scopes, named entities and projects are checked and represented in Python; the entries, projects, checkpoints and failures modules of core/common; the validation module of core/utils; changing the existing entry definitions to carry a scope; making failures copyable; and the import-direction test for nested packages and module cycles."
+      },
+      {
+        "storyId": "s2",
+        "owns": [
+          "sc3",
+          "sc4",
+          "sc5"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc2"
+        ],
+        "internal": "Per-platform location rules, the configuration file format and its validation, including the compaction interval default, and how activity is written and rotated. Session archiving itself belongs to a later module."
+      },
+      {
+        "storyId": "s3",
+        "owns": [
+          "sc6"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc11",
+          "sc2"
+        ],
+        "internal": "How paths are made canonical on each platform, which project contains a location when registered paths are nested, what removing one of several registrations of a project does, and what registering an ID for a path already registered without one does. The last three touch requirements that are still proposed and are put to the project owner in this design."
+      },
+      {
+        "storyId": "s4",
+        "owns": [
+          "sc7"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc11",
+          "sc2",
+          "sc3",
+          "sc4",
+          "sc5",
+          "sc6"
+        ],
+        "internal": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives, given that the project's entries are never returned."
+      },
+      {
+        "storyId": "s5",
+        "owns": [
+          "sc8",
+          "sc9"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc11",
+          "sc2"
+        ],
+        "internal": "The move of the embedding protocol into core/common, of its checks into core/utils and of its cache into core/cache/embedding, and the exact method signatures of the interfaces. The local model's instructions belong to the parser design and the calling agent's steering to the MCP adapter design. The loose matching technique, the ranking, the meaning of a score, how projects and history are laid out and how compaction works are left to the store design, and starting compaction on schedule to the memory server design."
+      }
+    ],
+    "nonFunctional": {
+      "performance": "No targets are agreed.",
+      "security": "The user is whatever the caller passes and is not authenticated, so personal entries are separated for relevance, not protected from other local callers. Access token and origin checks are designed with the memory server.",
+      "observability": "Every process records activity in the shape of sc5; the client records its calls through the activity package.",
+      "durability": "Updates are idempotent: the session checkpoint decides whether a change is applied, unchanged or out of sequence, and a checkpoint advances only with stored entries. Removing a repository deletes nothing. The store design must keep this true across a failure between writing entries and advancing the checkpoint."
+    },
+    "rolloutOverview": {
+      "phases": [
+        {
+          "name": "Phase A: definitions and layout",
+          "includesStories": [
+            "s1"
+          ],
+          "rationale": "Every other story uses the definitions, scope, project shapes, checks, failure kinds and import table.",
+          "backwardCompat": "The existing embedding tests keep passing; the import test still rejects unlisted packages. Entry definitions change shape; nothing outside the core uses them yet.",
+          "featureFlag": null
+        },
+        {
+          "name": "Phase B: base infrastructure, identity and interfaces",
+          "includesStories": [
+            "s2",
+            "s3",
+            "s5"
+          ],
+          "rationale": "Each depends only on the shared definitions, checks and layout.",
+          "backwardCompat": "The embedding protocol and cache move with unchanged behaviour and the cache tests keep passing.",
+          "featureFlag": null
+        },
+        {
+          "name": "Phase C: server contract and client",
+          "includesStories": [
+            "s4"
+          ],
+          "rationale": "The contract and client need settings, activity records and the project rules.",
+          "backwardCompat": "",
+          "featureFlag": null
+        }
+      ],
+      "orderingRationale": "s1 first because all stories depend on it; s2, s3 and s5 are independent of each other; s4 depends on s2 and s3 and lands last.",
+      "riskyBits": [
+        {
+          "area": "Scope chosen by the local model",
+          "why": "A rule given too wide a reach is returned in places it does not belong, and same-scope comparison then misses duplicates across scopes.",
+          "mitigation": "Project is the default, the model may only choose among the modules and user it is given, the reason is stored, and the parser test measures scope choices before the parser design is accepted."
+        },
+        {
+          "area": "Interrupted writes",
+          "why": "A failure between writing entries and advancing the checkpoint could store entries twice, and one during compaction could lose entries that should be kept.",
+          "mitigation": "sc9 requires that resubmitting adds nothing twice; the store design must show how updates and compaction survive interruption."
+        },
+        {
+          "area": "Project identity by path",
+          "why": "A repository without an ID that moves, or nested and duplicate registrations, can attach work to the wrong project or lose its memory.",
+          "mitigation": "The s3 design puts the still-proposed behaviours to the project owner, and a location is never assigned to a guessed project."
+        }
+      ]
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Server-held project registry with shared scope rules",
+        "oneLineSummary": "The memory server owns which repositories are registered; callers send a location and paths, and the server turns them into the eligible scopes using pure rules held in the core.",
+        "approach": "Core keeps the nested layout already chosen: shared definitions in core/common, shared functions in core/utils and one package per job. Scope, project and registration become shared definitions, and the rules that need no input or output, such as matching a repository to a project and listing the modules that contain a path, are pure functions in the identity package. The server contract carries registration, queries with location, paths and user, and updates whose entries carry a scope.\n\nThe registry is state of the memory server, kept through the storage interface and written only by its indexer thread. Callers do not keep their own copy: the MCP adapter and the parsing worker send what they know and are told the project, so registration, removal and eligibility are decided in one place.",
+        "pros": [
+          "One writer and one copy of the registry, so removal and reactivation take effect for every caller at once.",
+          "Eligibility is computed in one place, so a query and a parsed session cannot disagree about a project.",
+          "insrc's daemon needs only the registration requests."
+        ],
+        "cons": [
+          "The server must be running to learn a location's project.",
+          "The store interface and the server contract both grow registry operations."
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a2",
+        "name": "Registry file shared by callers",
+        "oneLineSummary": "Registrations are kept in a local file that every process reads, and callers work out the project and modules themselves before calling the server.",
+        "approach": "Core keeps the nested layout and adds a registry package that reads and writes a registration file in the data location. Each caller resolves a location to a project and its modules with the same shared code and sends only resolved identifiers.\n\nThe server filters by the identifiers it is given and treats removal as a change callers observe in the file.",
+        "pros": [
+          "A location can be resolved while the server is stopped.",
+          "The server contract carries fewer operations."
+        ],
+        "cons": [
+          "Several processes write or read one file, which needs locking on three operating systems.",
+          "A second store of truth sits beside the memory store, against the single-writer requirement.",
+          "Removal reaches entries only as reliably as each caller reads the file, and later remote use would need the file moved."
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Only partially meets repository removal and query eligibility, which depend on every caller, and cross-platform file locking."
+      },
+      {
+        "id": "a3",
+        "name": "A separate partition per project",
+        "oneLineSummary": "Each project's entries are held in their own partition, with another for global entries, and a query combines the partitions it needs.",
+        "approach": "Core keeps the nested layout, and the storage interface takes a partition for every operation. Registering creates or reopens a project's partition and removal closes it.\n\nA query searches the project partition and the global partition and merges the two ranked lists; module and personal selection filters inside them.",
+        "pros": [
+          "Deactivating a repository is closing its partition, with no filter on entries.",
+          "A project's data can be moved or dropped as one unit."
+        ],
+        "cons": [
+          "Ranked results from separate partitions must be merged, and their scores must be comparable.",
+          "Moving a rule between scopes crosses partitions and cannot be one change unless the store supports it.",
+          "The partitioning decision, which belongs to the store module, is fixed in the core interfaces."
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Moves and ranking cross partitions, and a store layout decision is fixed in the core."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [],
+    "erDefinition": {
+      "narrative": "How an entry relates to its scope, its sources and the project registry.",
+      "classes": {
+        "Project": {
+          "description": "A registered repository as agent-pfc knows it.",
+          "attributes": {
+            "id": {
+              "description": "Identifier assigned at first registration.",
+              "range": "string",
+              "identifier": true,
+              "required": true
+            },
+            "active": {
+              "description": "False after removal.",
+              "range": "boolean",
+              "required": true
+            },
+            "registrations": {
+              "description": "Paths and optional repository IDs.",
+              "range": "Registration",
+              "multivalued": true,
+              "required": true,
+              "minimum_cardinality": 1
+            }
+          }
+        },
+        "Registration": {
+          "description": "A path and optional repository ID.",
+          "attributes": {
+            "path": {
+              "description": "Absolute path.",
+              "range": "string",
+              "required": true
+            },
+            "repoId": {
+              "description": "Caller-supplied identifier.",
+              "range": "string"
+            }
+          }
+        },
+        "Entry": {
+          "description": "One instruction or data point.",
+          "attributes": {
+            "id": {
+              "description": "Entry identifier.",
+              "range": "string",
+              "identifier": true,
+              "required": true
+            },
+            "scope": {
+              "description": "Exactly one scope.",
+              "range": "Scope",
+              "required": true
+            },
+            "sources": {
+              "description": "Where it came from.",
+              "range": "Source",
+              "multivalued": true,
+              "required": true,
+              "minimum_cardinality": 1
+            },
+            "replacedBy": {
+              "description": "The entry that replaced this one.",
+              "range": "Entry"
+            }
+          }
+        },
+        "Scope": {
+          "description": "How far an entry reaches and why.",
+          "attributes": {
+            "reach": {
+              "description": "global, project or module.",
+              "range": "string",
+              "required": true
+            },
+            "project": {
+              "description": "Absent for global reach.",
+              "range": "Project"
+            },
+            "modulePath": {
+              "description": "Present only for module reach.",
+              "range": "string"
+            },
+            "user": {
+              "description": "Present when personal.",
+              "range": "string"
+            },
+            "reason": {
+              "description": "Why this scope was chosen.",
+              "range": "string",
+              "required": true
+            }
+          }
+        },
+        "Source": {
+          "description": "Reference to a message in a session file.",
+          "attributes": {
+            "sessionId": {
+              "description": "Session identifier.",
+              "range": "string",
+              "required": true
+            },
+            "position": {
+              "description": "Position in the file.",
+              "range": "integer",
+              "required": true
+            }
+          }
+        }
+      }
+    },
+    "companions": [
+      {
+        "kind": "diagram-mermaid",
+        "relPath": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/er-model.html",
+        "title": "ER model"
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "analyze-bundle",
+      "ref": "s1",
+      "quotedText": "Core defines entries, a project identifier, checkpoints, failures and three checks; embeddings has a protocol, cache and error type."
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/embeddings/protocol.py:26"
+    },
+    {
+      "id": "c14",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py:88"
+    }
+  ]
+}
