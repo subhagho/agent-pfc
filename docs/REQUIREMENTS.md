@@ -191,7 +191,7 @@ Small, throwaway tests on one Apple M3 Pro. They are indications, not acceptance
 
 Proposed breakdown and order. Each gets its own design.
 
-Module 1 is tracked as insrc Epic `690f38931e7d3b57` (`docs/epics/core-base-infrastructure-E20261126690f3893/`). It supersedes Epic `3b5f9aa550b6fe9d`, whose documents are history and must not be designed against.
+Module 1 is tracked as insrc Epic `48baae126251975e` (`docs/epics/core-base-infrastructure-scopes-E2026112948baae12/`). It supersedes Epics `690f38931e7d3b57` and `3b5f9aa550b6fe9d`, whose documents are history and must not be designed against.
 
 Module 1 comes first because the others build on it. Its contents are:
 
