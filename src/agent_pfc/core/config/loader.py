@@ -61,7 +61,8 @@ def _read(file: Path) -> dict[str, Any]:
     except OSError as error:
         raise _invalid(f"cannot be read: {error.strerror}") from error
     try:
-        return tomllib.loads(content.decode("utf-8"))
+        # utf-8-sig drops the byte-order mark some editors write at the start.
+        return tomllib.loads(content.decode("utf-8-sig"))
     except UnicodeDecodeError as error:
         raise _invalid("is not UTF-8") from error
     except tomllib.TOMLDecodeError as error:

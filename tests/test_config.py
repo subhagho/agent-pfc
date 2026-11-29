@@ -274,3 +274,20 @@ def test_a_syntax_error_gives_its_line_and_column(locations: Locations) -> None:
 def test_a_file_that_cannot_be_read_fails(locations: Locations) -> None:
     Path(locations.config_file).mkdir(parents=True)
     assert _rejection(locations).startswith("cannot be read: ")
+
+
+def test_a_file_without_permission_to_read_it_never_gives_defaults(
+    locations: Locations, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Simulated, since a privileged user can read a file whatever its mode.
+    def denied(path: Path) -> bytes:
+        raise PermissionError(13, "Permission denied", str(path))
+
+    _write(locations, "[server]\nport = 8000\n")
+    monkeypatch.setattr(Path, "read_bytes", denied)
+    assert _rejection(locations) == "cannot be read: Permission denied"
+
+
+def test_a_byte_order_mark_at_the_start_is_accepted(locations: Locations) -> None:
+    settings = _load(locations, b"\xef\xbb\xbf[server]\nport = 8000\n")
+    assert settings.server.port == 8000
