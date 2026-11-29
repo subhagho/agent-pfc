@@ -1,0 +1,299 @@
+"""Starting activity and writing records."""
+
+import json
+import logging
+import os
+import subprocess
+import sys
+from collections.abc import Callable, Iterator
+from dataclasses import fields
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from failure_checks import assert_invalid
+
+from agent_pfc.core.activity.recorder import Activity, start_activity
+from agent_pfc.core.common.activity import ActivityLevel, ActivityRecord
+from agent_pfc.core.common.settings import LoggingSettings
+from agent_pfc.core.locations.layout import current_locations
+
+FIELDS = [field.name for field in fields(ActivityRecord)]
+SOURCE = Path(__file__).parents[1] / "src"
+
+Start = Callable[..., Activity]
+
+
+@pytest.fixture
+def directory(tmp_path: Path) -> Path:
+    return tmp_path / "logs"
+
+
+@pytest.fixture
+def start(directory: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Start]:
+    """start_activity on a root logger without the test runner's handlers."""
+    root = logging.getLogger()
+    level = root.level
+    started: list[Activity] = []
+
+    def begin(process: str = "worker", **settings: Any) -> Activity:
+        # The runner adds its handlers again for each phase of a test.
+        if not started:
+            monkeypatch.setattr(root, "handlers", [])
+            root.setLevel(logging.WARNING)
+        settings.setdefault("directory", str(directory))
+        activity = start_activity(process, LoggingSettings(**settings))
+        started.append(activity)
+        return activity
+
+    yield begin
+    for activity in started:
+        activity.close()
+    root.setLevel(level)
+
+
+def _lines(directory: Path) -> list[dict[str, str]]:
+    return [
+        json.loads(line)
+        for path in sorted(directory.iterdir())
+        for line in path.read_text("utf-8").split("\n")[:-1]
+    ]
+
+
+def _brief(directory: Path) -> list[tuple[str, str, str]]:
+    return [
+        (line["level"], line["event"], line["message"]) for line in _lines(directory)
+    ]
+
+
+def test_an_own_record_has_exactly_the_contracts_fields(
+    directory: Path, start: Start
+) -> None:
+    before = datetime.now().astimezone()
+    start().record(ActivityLevel.INFO, "started", "The worker started, 100% %s.")
+    (line,) = _lines(directory)
+    assert list(line) == FIELDS
+    at = datetime.fromisoformat(line.pop("at"))
+    assert at.utcoffset() is not None
+    assert before - timedelta(seconds=1) <= at <= datetime.now().astimezone()
+    assert line == {
+        "process": "worker",
+        "level": "info",
+        "event": "started",
+        "message": "The worker started, 100% %s.",
+    }
+
+
+def test_another_librarys_messages_have_the_same_shape(
+    directory: Path, start: Start
+) -> None:
+    start()
+    library = logging.getLogger("some.library")
+    library.info("read %d of %s", 2, "three", extra={"private": "secret"})
+    library.critical("broken")
+    library.log(35, "between")
+    logging.getLogger().warning({"key": "value"})
+    assert all(list(line) == FIELDS for line in _lines(directory))
+    assert _brief(directory) == [
+        ("info", "some.library", "read 2 of three"),
+        ("error", "some.library", "broken"),
+        ("warning", "some.library", "between"),
+        ("warning", "root", "{'key': 'value'}"),
+    ]
+    assert "secret" not in str(_lines(directory))
+
+
+class _PrivateError(Exception):
+    pass
+
+
+def test_an_exception_adds_its_type_and_places_without_its_text(
+    directory: Path, start: Start
+) -> None:
+    start()
+    secret = "sec" + "ret"
+    try:
+        raise _PrivateError(secret)
+    except _PrivateError:
+        logging.getLogger("some.library").exception("failed", stack_info=True)
+    try:
+        raise ValueError(secret) from KeyError(secret)
+    except ValueError:
+        logging.getLogger("some.library").exception("again")
+    logging.getLogger("some.library").error("unraised", exc_info=KeyError(secret))
+    logging.getLogger("some.library").error("none", exc_info=True)  # noqa: LOG014 - on purpose
+    first, second, unraised, none = _lines(directory)
+    assert list(first) == FIELDS
+    place = f"{__file__}:"
+    assert first["message"].startswith(f"failed [{__name__}._PrivateError at {place}")
+    assert " in test_an_exception_adds_its_type_and_places" in first["message"]
+    assert second["message"].startswith(f"again [ValueError at {place}")
+    assert unraised["message"] == "unraised [KeyError]"
+    assert none["message"] == "none"
+    assert secret not in str(_lines(directory))
+
+
+def test_line_breaks_and_non_latin_text_stay_on_one_line(
+    directory: Path, start: Start
+) -> None:
+    message = "one\ntwo\r  দুই 二 \udcff"
+    start().record(ActivityLevel.ERROR, "odd", message)
+    (path,) = directory.iterdir()
+    assert len(path.read_bytes().splitlines()) == 1
+    assert _lines(directory)[0]["message"] == message
+
+
+@pytest.mark.parametrize("level", list(ActivityLevel))
+def test_records_below_the_set_level_are_left_out(
+    directory: Path, start: Start, level: ActivityLevel
+) -> None:
+    activity = start(level=level)
+    for each in ActivityLevel:
+        activity.record(each, f"own-{each}", "")
+        logging.getLogger("some.library").log(
+            logging.getLevelNamesMapping()[each.upper()], each
+        )
+    kept = list(ActivityLevel)[list(ActivityLevel).index(level) :]
+    assert [line["level"] for line in _lines(directory)] == [
+        each for each in kept for _ in range(2)
+    ]
+
+
+@pytest.mark.parametrize(
+    "process",
+    ["", "Worker", "1worker", "-worker", "work er", "worker_1", "../w", "w\n", None],
+)
+def test_a_process_name_of_the_wrong_form_fails(directory: Path, process: Any) -> None:
+    settings = LoggingSettings(directory=str(directory))
+    handlers = list(logging.getLogger().handlers)
+    assert_invalid("process", lambda: start_activity(process, settings))
+    assert logging.getLogger().handlers == handlers
+    assert not directory.exists()
+
+
+def test_a_message_that_cannot_be_formatted_does_not_stop_the_process(
+    directory: Path, start: Start, capsys: pytest.CaptureFixture[str]
+) -> None:
+    activity = start()
+    logging.getLogger("some.library").warning("%d", "not a number")
+    activity.record(ActivityLevel.INFO, " ", "an event without a name")
+    activity.record(ActivityLevel.INFO, "next", "")
+    assert _brief(directory) == [("info", "next", "")]
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert output.err.count("--- Logging error ---") == 2
+
+
+def test_nothing_is_written_to_standard_output(
+    directory: Path, start: Start, capsys: pytest.CaptureFixture[str]
+) -> None:
+    activity = start(level=ActivityLevel.DEBUG)
+    activity.record(ActivityLevel.ERROR, "failed", "")
+    logging.getLogger("some.library").error("failed")
+    activity.close()
+    assert capsys.readouterr() == ("", "")
+
+
+def test_two_processes_write_the_same_shape_into_one_directory(
+    directory: Path,
+) -> None:
+    program = """
+import logging, sys
+from agent_pfc.core.activity.recorder import start_activity
+from agent_pfc.core.common.activity import ActivityLevel
+from agent_pfc.core.common.settings import LoggingSettings
+
+activity = start_activity(sys.argv[2], LoggingSettings(directory=sys.argv[1]))
+activity.record(ActivityLevel.INFO, "started", sys.argv[2])
+logging.getLogger("some.library").warning("heard")
+activity.close()
+"""
+    environment = {**os.environ, "PYTHONPATH": str(SOURCE)}
+    for process in ["server", "worker"]:
+        done = subprocess.run(
+            [sys.executable, "-c", program, str(directory), process],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert (done.stdout, done.stderr) == ("", "")
+    lines = _lines(directory)
+    assert all(list(line) == FIELDS for line in lines)
+    assert [(line["process"], line["event"]) for line in lines] == [
+        ("server", "started"),
+        ("server", "some.library"),
+        ("worker", "started"),
+        ("worker", "some.library"),
+    ]
+    assert len(list(directory.iterdir())) == 2
+
+
+@pytest.mark.parametrize("level", [ActivityLevel.DEBUG, ActivityLevel.ERROR])
+def test_close_removes_only_what_start_activity_added(
+    directory: Path, start: Start, level: ActivityLevel
+) -> None:
+    root = logging.getLogger()
+    activity = start(level=level)
+    others = logging.NullHandler()
+    root.addHandler(others)
+    assert len(root.handlers) == 2
+    # The root logger's level is only ever lowered.
+    assert root.level == (logging.DEBUG if level == "debug" else logging.WARNING)
+    activity.close()
+    activity.close()
+    assert root.handlers == [others]
+    assert root.level == logging.WARNING
+    activity.record(ActivityLevel.ERROR, "late", "")
+    logging.getLogger("some.library").error("late")
+    assert _lines(directory) == []
+
+
+def test_close_keeps_a_level_set_by_someone_else(start: Start) -> None:
+    activity = start(level=ActivityLevel.DEBUG)
+    logging.getLogger().setLevel(logging.ERROR)
+    activity.close()
+    assert logging.getLogger().level == logging.ERROR
+
+
+def test_the_size_limit_and_days_kept_come_from_the_settings(
+    directory: Path, start: Start
+) -> None:
+    directory.mkdir()
+    today = datetime.now().astimezone().date()
+    old = directory / f"worker-{today - timedelta(days=3)}-1.jsonl"
+    kept = directory / f"worker-{today - timedelta(days=2)}-1.jsonl"
+    old.touch()
+    kept.touch()
+    activity = start(max_size_mb=1, keep_days=2)
+    for size in [600_000, 300_000, 600_000]:
+        activity.record(ActivityLevel.INFO, "large", "a" * size)
+    assert not old.exists()
+    assert kept.exists()
+    written = [path for path in directory.iterdir() if path != kept]
+    assert sorted(len(path.read_text().splitlines()) for path in written) == [1, 2]
+
+
+@pytest.mark.parametrize("default", [True, False])
+def test_only_the_default_directory_also_checks_the_folder_above(
+    tmp_path: Path,
+    start: Start,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    default: bool,
+) -> None:
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    target = tmp_path / "target"
+    target.mkdir()
+    above = tmp_path / (".agent-pfc" if default else "mine")
+    above.symlink_to(target, target_is_directory=True)
+    directory = above / "logs"
+    assert (str(directory) == str(current_locations().log_dir)) is default
+    start(directory=str(directory)).record(ActivityLevel.INFO, "started", "")
+    if default:
+        assert "is a link" in capsys.readouterr().err
+        assert list(target.iterdir()) == []
+    else:
+        assert capsys.readouterr().err == ""
+        assert len(_lines(target / "logs")) == 1
