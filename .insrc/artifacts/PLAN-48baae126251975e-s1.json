@@ -1,0 +1,319 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1795948506738-8oiy72",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T10:36:08.387Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 61411,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s1",
+    "lldRunId": "wf-1795948150948-d25ux8",
+    "lldEffectiveHash": "f82108d6a0facd6e06cbaa4a1de63a2af9c921adcc214d5cf9eec42842e97c3b",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "cbe583d9c5927ced88578334445e34cc675f8609c5c8dfa3a6fba279c9feb911",
+        "at": "2026-11-29T10:36:08.458Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T10:41:08.274Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "a302b2bbbca57232480cec124418bfeff04409b5"
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "The existing core definitions gain scopes in four small steps: a relative-path check, copyable failures, scoped entries with retirements, and project and eligibility definitions. Each step leaves the whole test suite passing."
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Add the relative-path check",
+        "summary": "Add require_relative_path to the validation module beside the three existing checks, which stay unchanged.",
+        "size": "S",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "Relative paths are returned unchanged and every rejected form raises invalid_input naming the field without repeating the value.",
+          "The whole test suite, type check and lint pass."
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_validation.py: the relative-path check accepts relative paths unchanged and rejects every other form without repeating it"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Make failures copyable and picklable",
+        "summary": "Let a Failure survive a shallow copy, a deep copy and a pickle round trip with its kind, message, text and added attributes.",
+        "size": "S",
+        "order": 2,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "Each of the three round trips gives an equal kind, message and text and keeps an added note.",
+          "The whole test suite, type check and lint pass."
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_failures.py: a shallow copy, a deep copy and a pickle round trip keep the kind, message, text and an added note"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_failures.py: failure kind values equal the contract"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Give entries a scope and add retirements",
+        "summary": "Add Reach, ScopeKey, Scope and Retirement to the entries module, replace the project field of Entry with scope, share the retirement check with retire, and move the entry tests to scopes.",
+        "size": "M",
+        "order": 3,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "Every reach rule is enforced with a failure naming the field.",
+          "No definition or test still uses a project field on an entry.",
+          "Retirement behaves as before and leaves the scope unchanged.",
+          "The 500-character limit, tag checks, source fields and unhashable value equality still hold.",
+          "The whole test suite, type check and lint pass."
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py: a key missing what its reach needs, or carrying what it does not allow, is rejected naming the field"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py: a scope with a blank reason is rejected naming reason"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py: a module key with a path that is not a relative path within its project is rejected naming module_path"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py: keys are equal exactly when every part is equal, and reach values and field names equal the contract"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py: a retirement checks its time and replacement"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: an entry with an empty kind or scope raises an invalid_input failure naming it, before other faults"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: an entry with a personal global, project or module scope keeps its reach and user"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: retire changes the same entry and records the time, with and without a replacement, leaving the scope unchanged"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: retiring a retired entry fails and leaves it unchanged"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: retire with an invalid value fails and leaves the entry active"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: a retired entry needs a retirement time and an active entry has none"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: assigning a field of an entry directly is rejected"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: entry text with a negation, a condition and surrounding spaces is kept exactly"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: a source has only agent, session, file, position and time"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: text of 501 characters is rejected naming text and text of 500 is accepted"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: an entity that differs from the text at its positions is rejected naming entities"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Add project and eligibility definitions",
+        "summary": "Add the projects module with Registration, Project and Eligibility, importing the entries module and not imported by it.",
+        "size": "S",
+        "order": 4,
+        "dependsOn": [
+          "t1",
+          "t3"
+        ],
+        "acceptanceChecks": [
+          "Eligibility includes exactly the keys the contract states, including the personal rules.",
+          "The import test passes over the new module with no cycle and no table change.",
+          "The checkpoint tests and the embedding tests pass without change.",
+          "The whole test suite, type check and lint pass."
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_projects.py: registrations and projects reject invalid values naming the field, and their field names equal the contract"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_projects.py: eligibility includes global, project and listed module keys only"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_projects.py: eligibility includes a personal key only for its own user"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: the real source tree follows the table and has no module cycle"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: examples reject forbidden imports, a namespace with code, a core import outside core and a module cycle"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "require_relative_path with every rejected form and accepted forms",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "ScopeKey and Scope for each reach, with and without a user",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "Retirement",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "Entry creation and retire with a scope",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "Registration, Project and Eligibility.includes for global, project, module and personal keys",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "Failure shallow copy, deep copy and pickle round trip",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "The existing tests of checks, tags, sources, provenance and checkpoints, adjusted only where entries changed",
+        "coveredByTaskIds": [
+          "t3",
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "Reach, entry kind, entry status and failure kind values",
+        "coveredByTaskIds": [
+          "t2",
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "Field names of ScopeKey, Scope, Source, Entry, Retirement, Registration, Project and Eligibility",
+        "coveredByTaskIds": [
+          "t3",
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "The import table over the real source tree and its forbidden and accepted examples",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "This is the Epic's first Story and no Story of this Epic has an approved build.",
+      "storiesCovered": [],
+      "findings": "",
+      "sources": []
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 contract details, data model changes, error paths and test strategy"
+    }
+  ]
+}
