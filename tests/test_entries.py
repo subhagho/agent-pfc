@@ -1,10 +1,10 @@
 """Memory entries and what they carry."""
 
 import dataclasses
-from collections.abc import Callable
 from typing import Any
 
 import pytest
+from failure_checks import assert_invalid
 
 from agent_pfc.core.common.entries import (
     Entry,
@@ -13,9 +13,11 @@ from agent_pfc.core.common.entries import (
     NamedEntity,
     ProjectId,
     Provenance,
+    Reach,
+    Scope,
+    ScopeKey,
     Source,
 )
-from agent_pfc.core.common.failures import Failure, FailureKind
 
 TEXT = "Do not use SQLite for orders."
 SQLITE = NamedEntity(text="SQLite", start=11, end=17)
@@ -29,12 +31,17 @@ SOURCE: dict[str, Any] = {
     "spoken_at": "2026-11-26T09:30:00Z",
 }
 PROVENANCE: dict[str, Any] = {"extraction_model": "gemma", "embedding_model": "qwen"}
+PROJECT = ProjectId("p-1")
+SCOPE = Scope(
+    key=ScopeKey(reach=Reach.PROJECT, project=PROJECT),
+    reason="Said about this project.",
+)
 
 
 def make(**changes: Any) -> Entry:
     values: dict[str, Any] = {
         "id": "e-1",
-        "project": ProjectId("p-1"),
+        "scope": SCOPE,
         "kind": EntryKind.INSTRUCTION,
         "text": TEXT,
         "entities": (SQLITE,),
@@ -43,13 +50,6 @@ def make(**changes: Any) -> Entry:
         "status": EntryStatus.ACTIVE,
     }
     return Entry(**(values | changes))
-
-
-def assert_invalid(field: str, action: Callable[[], object]) -> None:
-    with pytest.raises(Failure) as raised:
-        action()
-    assert raised.value.kind is FailureKind.INVALID_INPUT
-    assert raised.value.message.startswith(f"{field} "), raised.value.message
 
 
 def test_entry_kind_and_status_values_equal_the_contract() -> None:
@@ -62,21 +62,34 @@ def test_empty_kind_is_rejected_naming_kind(kind: object) -> None:
     assert_invalid("kind", lambda: make(kind=kind))
 
 
-@pytest.mark.parametrize("project", [None, ""])
-def test_empty_project_is_rejected_naming_project(project: object) -> None:
-    assert_invalid("project", lambda: make(project=project))
+@pytest.mark.parametrize("scope", [None, ""])
+def test_empty_scope_is_rejected_naming_scope(scope: object) -> None:
+    assert_invalid("scope", lambda: make(scope=scope))
 
 
-def test_empty_project_identifier_is_rejected_naming_project() -> None:
-    assert_invalid("project", lambda: make(project=ProjectId(" ")))
-
-
-def test_missing_kind_or_project_is_reported_before_other_faults() -> None:
+def test_missing_kind_or_scope_is_reported_before_other_faults() -> None:
     assert_invalid("kind", lambda: make(kind=None, id="", text=""))
-    assert_invalid("project", lambda: make(project=None, id="", text=""))
+    assert_invalid("scope", lambda: make(scope=None, id="", text=""))
 
 
-def test_text_with_negation_scope_and_spaces_is_kept_exactly() -> None:
+@pytest.mark.parametrize(
+    ("reach", "project", "module_path"),
+    [
+        (Reach.GLOBAL, None, None),
+        (Reach.PROJECT, PROJECT, None),
+        (Reach.MODULE, PROJECT, "src/billing"),
+    ],
+)
+def test_entry_keeps_a_personal_scope_of_every_reach(
+    reach: Reach, project: ProjectId | None, module_path: str | None
+) -> None:
+    key = ScopeKey(reach=reach, project=project, module_path=module_path, user="u-1")
+    entry = make(scope=Scope(key=key, reason="The user said it is their preference."))
+    assert entry.scope.key.reach is reach
+    assert entry.scope.key.user == "u-1"
+
+
+def test_text_with_negation_condition_and_spaces_is_kept_exactly() -> None:
     text = "  Never use SQLite for orders unless a test needs it.  "
     entry = make(text=text, entities=())
     assert entry.text == text
@@ -87,7 +100,7 @@ def test_source_has_only_agent_session_file_position_and_time() -> None:
     assert names == ["agent", "session_id", "file", "position", "spoken_at"]
     assert [field.name for field in dataclasses.fields(Entry)] == [
         "id",
-        "project",
+        "scope",
         "kind",
         "text",
         "entities",
@@ -222,7 +235,7 @@ def test_entries_compare_by_value_and_are_not_hashable() -> None:
         ("id", " "),
         ("id", 1),
         ("kind", "instruction"),
-        ("project", "p-1"),
+        ("scope", SCOPE.key),
         ("text", " "),
         ("text", None),
         ("entities", [SQLITE]),
@@ -282,3 +295,4 @@ def test_project_identifiers_compare_by_value_and_are_hashable() -> None:
     assert ProjectId("p-1") == ProjectId("p-1")
     assert len({ProjectId("p-1"), ProjectId("p-1"), ProjectId("p-2")}) == 2
     assert_invalid("project", lambda: ProjectId(None))  # type: ignore[arg-type]
+    assert_invalid("project", lambda: ProjectId(" "))

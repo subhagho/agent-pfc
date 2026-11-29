@@ -11,6 +11,7 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
     require_offset_time,
     require_position,
+    require_relative_path,
     require_text,
 )
 
@@ -36,6 +37,74 @@ class ProjectId:
 
     def __post_init__(self) -> None:
         require_text("project", self.value)
+
+
+class Reach(StrEnum):
+    """How far an entry's rule or fact reaches."""
+
+    GLOBAL = "global"
+    PROJECT = "project"
+    MODULE = "module"
+
+
+@dataclass(frozen=True, kw_only=True)
+class ScopeKey:
+    """What identifies a scope. Entries share a scope when their keys are equal.
+
+    A project key names a project, a module key also a directory within it, and
+    a global key neither. A key with a user is personal to that user.
+    """
+
+    reach: Reach
+    project: ProjectId | None = None
+    module_path: str | None = None
+    user: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.reach, Reach):
+            raise _invalid("reach must be a Reach")
+        needs_project = self.reach is not Reach.GLOBAL
+        needs_module = self.reach is Reach.MODULE
+        for field, value, needed in (
+            ("project", self.project, needs_project),
+            ("module_path", self.module_path, needs_module),
+        ):
+            if needed and value is None:
+                raise _invalid(f"{field} is required for {self.reach} reach")
+            if not needed and value is not None:
+                raise _invalid(f"{field} must be absent for {self.reach} reach")
+        if self.project is not None and not isinstance(self.project, ProjectId):
+            raise _invalid("project must be a ProjectId")
+        if self.module_path is not None:
+            require_relative_path("module_path", self.module_path)
+        if self.user is not None:
+            require_text("user", self.user)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Scope:
+    """A scope key and why it was chosen."""
+
+    key: ScopeKey
+    reason: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.key, ScopeKey):
+            raise _invalid("key must be a ScopeKey")
+        require_text("reason", self.reason)
+
+
+@dataclass(frozen=True, kw_only=True)
+class Retirement:
+    """A request to retire one entry."""
+
+    entry_id: str
+    retired_at: str
+    replaced_by: str | None = None
+
+    def __post_init__(self) -> None:
+        require_text("entry_id", self.entry_id)
+        _check_retirement(self.entry_id, self.retired_at, self.replaced_by)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -86,14 +155,14 @@ class NamedEntity:
 
 @dataclass(frozen=True, kw_only=True)
 class Entry:
-    """One instruction or data point of one project.
+    """One instruction or data point, with the scope it applies to.
 
     Only `retire` changes an entry. Entries compare by value and, since they
     can change, cannot be hashed.
     """
 
     id: str
-    project: ProjectId
+    scope: Scope
     kind: EntryKind
     text: str
     entities: tuple[NamedEntity, ...]
@@ -106,14 +175,14 @@ class Entry:
     __hash__ = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
-        # A missing kind or project is reported before anything else.
-        for field, value in (("kind", self.kind), ("project", self.project)):
+        # A missing kind or scope is reported before anything else.
+        for field, value in (("kind", self.kind), ("scope", self.scope)):
             if value is None or value == "":
                 raise _invalid(f"{field} is missing")
         if not isinstance(self.kind, EntryKind):
             raise _invalid("kind must be an EntryKind")
-        if not isinstance(self.project, ProjectId):
-            raise _invalid("project must be a ProjectId")
+        if not isinstance(self.scope, Scope):
+            raise _invalid("scope must be a Scope")
         require_text("id", self.id)
         require_text("text", self.text)
         if len(self.text) > MAX_TEXT_LENGTH:
@@ -130,7 +199,7 @@ class Entry:
         if not isinstance(self.status, EntryStatus):
             raise _invalid("status must be an EntryStatus")
         if self.status is EntryStatus.RETIRED:
-            self._check_retirement(self.retired_at, self.replaced_by)
+            _check_retirement(self.id, self.retired_at, self.replaced_by)
         else:
             for field in ("retired_at", "replaced_by"):
                 if getattr(self, field) is not None:
@@ -140,7 +209,7 @@ class Entry:
         """Retire this entry, once, at the time the caller gives."""
         if self.status is EntryStatus.RETIRED:
             raise _invalid("status is already retired")
-        self._check_retirement(retired_at, replaced_by)
+        _check_retirement(self.id, retired_at, replaced_by)
         # The only change an entry allows, made past the freeze.
         object.__setattr__(self, "status", EntryStatus.RETIRED)
         object.__setattr__(self, "retired_at", retired_at)
@@ -155,12 +224,13 @@ class Entry:
             if self.text[entity.start : entity.end] != entity.text:
                 raise _invalid("entities must each match the text at their positions")
 
-    def _check_retirement(self, retired_at: object, replaced_by: object) -> None:
-        require_offset_time("retired_at", retired_at)
-        if replaced_by is not None:
-            require_text("replaced_by", replaced_by)
-            if replaced_by == self.id:
-                raise _invalid("replaced_by must name another entry")
+
+def _check_retirement(entry_id: str, retired_at: object, replaced_by: object) -> None:
+    require_offset_time("retired_at", retired_at)
+    if replaced_by is not None:
+        require_text("replaced_by", replaced_by)
+        if replaced_by == entry_id:
+            raise _invalid("replaced_by must name another entry")
 
 
 def _invalid(message: str) -> Failure:
