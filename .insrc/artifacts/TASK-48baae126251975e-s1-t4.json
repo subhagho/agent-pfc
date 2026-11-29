@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-2857b639-bc09-4c89-856f-982e250548f9",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T10:41:09.035Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Add project and eligibility definitions",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "43fac2804c4e5f6cf62002a58da24a5760ad03e00eac0579328c4723a06a4bee",
+        "at": "2026-11-29T10:57:53.775Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T10:41:09.040Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Add project and eligibility definitions",
+    "summary": "Add the projects module with Registration, Project and Eligibility, importing the entries module and not imported by it.",
+    "size": "S",
+    "order": 4,
+    "acceptanceChecks": [
+      "Eligibility includes exactly the keys the contract states, including the personal rules.",
+      "The import test passes over the new module with no cycle and no table change.",
+      "The checkpoint tests and the embedding tests pass without change.",
+      "The whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_projects.py: registrations and projects reject invalid values naming the field, and their field names equal the contract"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_projects.py: eligibility includes global, project and listed module keys only"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_projects.py: eligibility includes a personal key only for its own user"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the real source tree follows the table and has no module cycle"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: examples reject forbidden imports, a namespace with code, a core import outside core and a module cycle"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

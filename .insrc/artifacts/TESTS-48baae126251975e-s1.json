@@ -1,0 +1,885 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 6,
+        "contentHash": "1fb7d8e1b8bc034274f16e10bdc319087e81680b0e1d54b08436107e3a9e2163",
+        "at": "2026-11-29T11:02:09.795Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "48baae126251975e",
+    "storyId": "s1",
+    "createdAt": "2026-11-29T10:42:02.286Z",
+    "updatedAt": "2026-11-29T11:02:09.773Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "revision": 6
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "t1",
+        "commit": "e29ddd8",
+        "ranAt": "2026-11-29T10:58:16.543Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_validation.py: the relative-path check accepts relative paths unchanged and rejects every other form without repeating it",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_relative_path_is_accepted_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_other_path_is_rejected_naming_the_field_without_repeating_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1093,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 603,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 843,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 653,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 576,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 556,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 633,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t2",
+        "commit": "77df87f",
+        "ranAt": "2026-11-29T10:59:18.488Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_failures.py: a shallow copy, a deep copy and a pickle round trip keep the kind, message, text and an added note",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_copy_keeps_kind_message_text_and_added_note",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_relative_path_is_accepted_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_failures.py: failure kind values equal the contract",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1047,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 588,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 851,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 692,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 616,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 593,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 641,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t3",
+        "commit": "12e526e",
+        "ranAt": "2026-11-29T11:00:50.869Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_scopes.py: a key missing what its reach needs, or carrying what it does not allow, is rejected naming the field",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_key_that_does_not_fit_its_reach_is_rejected_naming_the_field",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_key_with_the_parts_its_reach_needs_is_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_relative_path_is_accepted_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_scopes.py: a scope with a blank reason is rejected naming reason",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_scope_with_a_blank_reason_is_rejected_naming_reason",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_scopes.py: a module key with a path that is not a relative path within its project is rejected naming module_path",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_module_key_with_a_path_outside_its_project_is_rejected",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_scopes.py: keys are equal exactly when every part is equal, and reach values and field names equal the contract",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_keys_are_equal_exactly_when_every_part_is_equal",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_reach_values_and_field_names_equal_the_contract",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_scopes.py: a retirement checks its time and replacement",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_retirement_accepts_a_time_with_or_without_a_replacement",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_retirement_with_an_invalid_value_is_rejected_naming_the_field",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: an entry with an empty kind or scope raises an invalid_input failure naming it, before other faults",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_empty_kind_is_rejected_naming_kind",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_empty_scope_is_rejected_naming_scope",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_missing_kind_or_scope_is_reported_before_other_faults",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: an entry with a personal global, project or module scope keeps its reach and user",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_keeps_a_personal_scope_of_every_reach",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: retire changes the same entry and records the time, with and without a replacement, leaving the scope unchanged",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_retire_changes_the_same_entry_and_records_the_time",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: retiring a retired entry fails and leaves it unchanged",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_retiring_a_retired_entry_fails_and_changes_nothing",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: retire with an invalid value fails and leaves the entry active",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_retire_with_an_invalid_value_leaves_the_entry_active",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: a retired entry needs a retirement time and an active entry has none",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_retired_entry_needs_a_time_and_active_entry_has_none",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: assigning a field of an entry directly is rejected",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_assigning_a_field_of_an_entry_directly_is_rejected",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: entry text with a negation, a condition and surrounding spaces is kept exactly",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_text_with_negation_condition_and_spaces_is_kept_exactly",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: a source has only agent, session, file, position and time",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_source_has_only_agent_session_file_position_and_time",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: text of 501 characters is rejected naming text and text of 500 is accepted",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_text_of_501_characters_is_rejected_and_500_accepted",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_entries.py: an entity that differs from the text at its positions is rejected naming entities",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entity_that_differs_from_the_text_is_rejected",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1095,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 583,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 783,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 652,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 590,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 584,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_scopes.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 655,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 696,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t4",
+        "commit": "bef75bc",
+        "ranAt": "2026-11-29T11:02:09.773Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_projects.py: registrations and projects reject invalid values naming the field, and their field names equal the contract",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_invalid_registration_is_rejected_naming_the_field",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_invalid_project_is_rejected_naming_the_field",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_invalid_eligibility_is_rejected_naming_the_field",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_registration_and_project_keep_valid_values",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_project_definition_field_names_equal_the_contract",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_projects.py: eligibility includes global, project and listed module keys only",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_eligibility_includes_global_project_and_listed_module_keys_only",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_projects.py: eligibility includes a personal key only for its own user",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_eligibility_includes_a_personal_key_only_for_its_own_user",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: the real source tree follows the table and has no module cycle",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_reach_values_and_field_names_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_relative_path_is_accepted_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: examples reject forbidden imports, a namespace with code, a core import outside core and a module cycle",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_examples_reject_forbidden_imports",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_examples_reject_a_namespace_with_code",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_examples_reject_a_core_import_outside_core_even_if_listed",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_examples_reject_a_module_cycle_naming_the_modules",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1026,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 534,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 819,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 678,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 567,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 548,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_projects.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 599,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_scopes.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 651,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 648,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}

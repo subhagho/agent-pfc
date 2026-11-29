@@ -1,0 +1,141 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-7e9f215c-3785-4cea-a9fb-bea8d7eed5c8",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T10:41:09.023Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Give entries a scope and add retirements",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "fd10ad86753019446b1d431c97c4e6cc8a906562fd7943853e0e328edc93be51",
+        "at": "2026-11-29T10:57:53.770Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T10:41:09.028Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Give entries a scope and add retirements",
+    "summary": "Add Reach, ScopeKey, Scope and Retirement to the entries module, replace the project field of Entry with scope, share the retirement check with retire, and move the entry tests to scopes.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "Every reach rule is enforced with a failure naming the field.",
+      "No definition or test still uses a project field on an entry.",
+      "Retirement behaves as before and leaves the scope unchanged.",
+      "The 500-character limit, tag checks, source fields and unhashable value equality still hold.",
+      "The whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py: a key missing what its reach needs, or carrying what it does not allow, is rejected naming the field"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py: a scope with a blank reason is rejected naming reason"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py: a module key with a path that is not a relative path within its project is rejected naming module_path"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py: keys are equal exactly when every part is equal, and reach values and field names equal the contract"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py: a retirement checks its time and replacement"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: an entry with an empty kind or scope raises an invalid_input failure naming it, before other faults"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: an entry with a personal global, project or module scope keeps its reach and user"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: retire changes the same entry and records the time, with and without a replacement, leaving the scope unchanged"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: retiring a retired entry fails and leaves it unchanged"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: retire with an invalid value fails and leaves the entry active"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: a retired entry needs a retirement time and an active entry has none"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: assigning a field of an entry directly is rejected"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: entry text with a negation, a condition and surrounding spaces is kept exactly"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: a source has only agent, session, file, position and time"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: text of 501 characters is rejected naming text and text of 500 is accepted"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: an entity that differs from the text at its positions is rejected naming entities"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-bd985c1f-02b8-46be-ad5d-db77adab295e",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T10:41:09.003Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Add the relative-path check",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "bfc412e37ce4e4e160009ed7e2efe10b6cdd355a44a8f2995a784ee88a717f2e",
+        "at": "2026-11-29T10:57:53.762Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T10:41:09.009Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Add the relative-path check",
+    "summary": "Add require_relative_path to the validation module beside the three existing checks, which stay unchanged.",
+    "size": "S",
+    "order": 1,
+    "acceptanceChecks": [
+      "Relative paths are returned unchanged and every rejected form raises invalid_input naming the field without repeating the value.",
+      "The whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_validation.py: the relative-path check accepts relative paths unchanged and rejects every other form without repeating it"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

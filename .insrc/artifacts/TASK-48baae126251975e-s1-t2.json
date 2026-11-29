@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-5baa58f9-a8b6-44ff-9525-8a9634aeeefd",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T10:41:09.014Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Make failures copyable and picklable",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "32b30fd02704a1c4fc989b6393e317782f01048f03393678aa38f82e56ff2751",
+        "at": "2026-11-29T10:57:53.767Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T10:41:09.018Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Make failures copyable and picklable",
+    "summary": "Let a Failure survive a shallow copy, a deep copy and a pickle round trip with its kind, message, text and added attributes.",
+    "size": "S",
+    "order": 2,
+    "acceptanceChecks": [
+      "Each of the three round trips gives an equal kind, message and text and keeps an added note.",
+      "The whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_failures.py: a shallow copy, a deep copy and a pickle round trip keep the kind, message, text and an added note"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_failures.py: failure kind values equal the contract"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}
