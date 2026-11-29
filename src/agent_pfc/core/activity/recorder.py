@@ -36,6 +36,8 @@ class Activity:
 
     def record(self, level: ActivityLevel, event: str, message: str) -> None:
         """Records one event. `message` never holds conversation or entry text."""
+        if not isinstance(level, ActivityLevel):
+            raise Failure(FailureKind.INVALID_INPUT, "level must be an ActivityLevel")
         number = LEVEL_NUMBERS[level]
         if self._closed or number < self._handler.level:
             return

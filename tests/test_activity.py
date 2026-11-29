@@ -185,6 +185,15 @@ def test_a_message_that_cannot_be_formatted_does_not_stop_the_process(
     assert output.err.count("--- Logging error ---") == 2
 
 
+@pytest.mark.parametrize("level", ["info", "verbose", None, 20])
+def test_a_record_with_an_unknown_level_fails(
+    directory: Path, start: Start, level: Any
+) -> None:
+    activity = start()
+    assert_invalid("level", lambda: activity.record(level, "event", ""))
+    assert _lines(directory) == []
+
+
 def test_nothing_is_written_to_standard_output(
     directory: Path, start: Start, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -198,34 +207,48 @@ def test_nothing_is_written_to_standard_output(
 def test_two_processes_write_the_same_shape_into_one_directory(
     directory: Path,
 ) -> None:
+    # Each says it is ready and waits for the other, so that both write at once.
     program = """
-import logging, sys
+import logging, sys, time
+from pathlib import Path
 from agent_pfc.core.activity.recorder import start_activity
 from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.settings import LoggingSettings
 
-activity = start_activity(sys.argv[2], LoggingSettings(directory=sys.argv[1]))
-activity.record(ActivityLevel.INFO, "started", sys.argv[2])
-logging.getLogger("some.library").warning("heard")
+directory, process, other, ready = sys.argv[1:]
+activity = start_activity(process, LoggingSettings(directory=directory))
+Path(ready, process).touch()
+deadline = time.monotonic() + 30
+while not Path(ready, other).exists():
+    assert time.monotonic() < deadline, "the other process never started"
+    time.sleep(0.001)
+for number in range(500):
+    activity.record(ActivityLevel.INFO, "own", str(number))
+    logging.getLogger("some.library").warning("%d", number)
 activity.close()
 """
     environment = {**os.environ, "PYTHONPATH": str(SOURCE)}
-    for process in ["server", "worker"]:
-        done = subprocess.run(
-            [sys.executable, "-c", program, str(directory), process],
+    ready = directory.parent
+    running = [
+        subprocess.Popen(
+            [sys.executable, "-c", program, str(directory), process, other, str(ready)],
             env=environment,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            check=True,
         )
-        assert (done.stdout, done.stderr) == ("", "")
+        for process, other in [("server", "worker"), ("worker", "server")]
+    ]
+    for each in running:
+        assert each.communicate(timeout=60) == ("", "")
+        assert each.returncode == 0
     lines = _lines(directory)
     assert all(list(line) == FIELDS for line in lines)
-    assert [(line["process"], line["event"]) for line in lines] == [
-        ("server", "started"),
-        ("server", "some.library"),
-        ("worker", "started"),
-        ("worker", "some.library"),
+    assert [(line["process"], line["event"], line["message"]) for line in lines] == [
+        (process, event, str(number))
+        for process in ["server", "worker"]
+        for number in range(500)
+        for event in ["own", "some.library"]
     ]
     assert len(list(directory.iterdir())) == 2
 
