@@ -126,6 +126,7 @@ def test_each_setting_accepts_the_edges_of_its_range(
         (SETTINGS.logging, "logging.directory", "~/logs"),
         (SETTINGS.logging, "logging.directory", ""),
         (SETTINGS.logging, "logging.directory", Path(DIRECTORY)),
+        (SETTINGS.logging, "logging.directory", f"{DIRECTORY}\0logs"),
         (SETTINGS.logging, "logging.level", "info"),
         (SETTINGS.logging, "logging.level", "verbose"),
         (SETTINGS.logging, "logging.max_size_mb", 0),
