@@ -1,7 +1,10 @@
 """Dated, size-limited activity files."""
 
+import errno
 import logging
 import os
+import stat
+from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
@@ -276,3 +279,184 @@ def test_a_message_that_cannot_be_formatted_loses_only_that_record(
     _emit(handler, "next")
     assert _files(tmp_path) == {_name(): "next\n"}
     assert "Logging error" in capsys.readouterr().err
+
+
+def _mode(path: Path) -> int:
+    return stat.S_IMODE(path.lstat().st_mode)
+
+
+@pytest.fixture
+def open_mask() -> Iterator[None]:
+    """Nothing is taken away from the permissions a new file or folder asks for."""
+    previous = os.umask(0)
+    yield
+    os.umask(previous)
+
+
+posix_only = pytest.mark.skipif(
+    not hasattr(os, "geteuid"), reason="no such permissions"
+)
+
+
+@posix_only
+@pytest.mark.usefixtures("open_mask")
+def test_new_folders_and_files_are_private_to_their_owner(tmp_path: Path) -> None:
+    directory = tmp_path / "logs"
+    _emit(_handler(directory), "one")
+    assert _mode(directory) == 0o700
+    assert _mode(directory / _name()) == 0o600
+
+
+@posix_only
+def test_agent_pfcs_own_folders_are_made_private(tmp_path: Path) -> None:
+    above = tmp_path / ".agent-pfc"
+    directory = above / "logs"
+    directory.mkdir(parents=True)
+    above.chmod(0o777)
+    directory.chmod(0o755)
+    _emit(_handler(directory, above=above), "one")
+    assert (_mode(above), _mode(directory)) == (0o700, 0o700)
+
+
+@posix_only
+def test_another_existing_folder_keeps_its_permissions(tmp_path: Path) -> None:
+    tmp_path.chmod(0o750)
+    _emit(_handler(tmp_path), "one")
+    assert _mode(tmp_path) == 0o750
+    assert _files(tmp_path) == {_name(): "one\n"}
+
+
+@pytest.mark.parametrize("kind", ["symbolic", "dangling", "hard"])
+def test_a_linked_file_is_reported_once_and_its_target_left_alone(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], kind: str
+) -> None:
+    target = tmp_path / "target"
+    if kind != "dangling":
+        target.write_text("kept")
+    directory = tmp_path / "logs"
+    directory.mkdir()
+    if kind == "hard":
+        (directory / _name()).hardlink_to(target)
+    else:
+        (directory / _name()).symlink_to(target)
+    handler = _handler(directory)
+    _emit(handler, "one")
+    _emit(handler, "two")
+    _assert_reported_once(capsys, directory, "is a link")
+    if kind == "dangling":
+        assert not target.exists()
+    else:
+        assert target.read_text() == "kept"
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes")
+def test_a_pipe_in_place_of_a_file_does_not_stall_the_process(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    os.mkfifo(tmp_path / _name())
+    _emit(_handler(tmp_path), "one")
+    _assert_reported_once(capsys, tmp_path, _name())
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes")
+def test_nothing_is_written_into_a_pipe_that_has_a_reader(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    os.mkfifo(tmp_path / _name())
+    reader = os.open(tmp_path / _name(), os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        _emit(_handler(tmp_path), "one")
+        # No writer is left and nothing was written, so this reads the end.
+        assert os.read(reader, 100) == b""
+    finally:
+        os.close(reader)
+    _assert_reported_once(capsys, tmp_path, "is not a regular file")
+
+
+@posix_only
+def test_a_file_of_another_user_is_reported_once_and_left_untouched(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A test cannot give a file away, so the opened file's owner is simulated.
+    fstat = os.fstat
+
+    def foreign(descriptor: int) -> os.stat_result:
+        values = list(fstat(descriptor))
+        values[stat.ST_UID] += 1
+        return os.stat_result(values)
+
+    (tmp_path / _name()).write_text("kept\n")
+    handler = _handler(tmp_path)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "fstat", foreign)
+        _emit(handler, "one")
+        _emit(handler, "two")
+    _assert_reported_once(capsys, tmp_path, "belongs to another user")
+    assert _files(tmp_path) == {_name(): "kept\n"}
+
+
+def _fill_the_disk(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Writes take a few bytes, then fail."""
+    write = os.write
+
+    def full(descriptor: int, data: bytes) -> int:
+        monkeypatch.setattr(os, "write", refuse)
+        return write(descriptor, data[:3])
+
+    def refuse(descriptor: int, data: bytes) -> int:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(os, "write", full)
+
+
+def test_a_write_that_fails_part_way_leaves_no_partial_line(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    handler = _handler(tmp_path)
+    _emit(handler, "before")
+    with monkeypatch.context() as patch:
+        _fill_the_disk(patch)
+        _emit(handler, "lost record")
+    _emit(handler, "after")
+    assert _files(tmp_path) == {_name(): "before\nafter\n"}
+    _assert_reported_once(capsys, tmp_path, "No space left")
+
+
+def test_a_partial_line_that_cannot_be_removed_is_left_behind_in_its_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(descriptor: int, size: int) -> None:
+        raise OSError(errno.EIO, "I/O error")
+
+    handler = _handler(tmp_path)
+    with monkeypatch.context() as patch:
+        _fill_the_disk(patch)
+        patch.setattr(os, "ftruncate", refuse)
+        _emit(handler, "lost record")
+    _emit(handler, "after")
+    assert _files(tmp_path) == {_name(): "los", _name(number="-1"): "after\n"}
+
+
+def test_a_line_written_in_pieces_is_written_whole(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write = os.write
+    monkeypatch.setattr(os, "write", lambda fd, data: write(fd, data[:2]))
+    _emit(_handler(tmp_path), "a longer line")
+    assert _files(tmp_path) == {_name(): "a longer line\n"}
+
+
+def test_a_junction_is_treated_as_a_link(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Only Windows has junctions, so one is simulated.
+    monkeypatch.setattr(Path, "is_junction", lambda path: path == tmp_path)
+    _emit(_handler(tmp_path), "one")
+    _assert_reported_once(capsys, tmp_path, "is a link")
+    assert list(tmp_path.iterdir()) == []

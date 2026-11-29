@@ -3,10 +3,27 @@
 import logging
 import os
 import re
+import stat
 import sys
 from contextlib import suppress
 from datetime import date, datetime
 from pathlib import Path
+
+# Readable and writable by their owner alone.
+_FOLDER_MODE = 0o700
+_FILE_MODE = 0o600
+
+# The flags a platform lacks count as none. O_NOFOLLOW refuses a link,
+# O_NONBLOCK keeps a pipe from stalling the process, and O_BINARY stops Windows
+# changing line ends.
+_APPEND_FLAGS = (
+    os.O_WRONLY
+    | os.O_APPEND
+    | os.O_CREAT
+    | getattr(os, "O_NOFOLLOW", 0)
+    | getattr(os, "O_NONBLOCK", 0)
+    | getattr(os, "O_BINARY", 0)
+)
 
 
 class DatedFileHandler(logging.Handler):
@@ -15,7 +32,12 @@ class DatedFileHandler(logging.Handler):
     Logging never stops the process: a directory or file that cannot be used is
     reported once on standard error, the record is dropped and later records are
     tried again. The directory is checked, and made if missing, before every
-    opening, and nothing is written through a link or into another user's folder.
+    opening, and nothing is written through a link, into another user's folder or
+    into anything but a file of this user with one name.
+
+    Files, and the directory when made here, are private to their owner. With
+    `above`, both folders are agent-pfc's own and are made private if they were
+    not; any other existing folder keeps its permissions.
     """
 
     def __init__(
@@ -30,6 +52,7 @@ class DatedFileHandler(logging.Handler):
         """`above` is a folder over `directory` that must pass the same checks."""
         super().__init__()
         self._folders = (directory,) if above is None else (above, directory)
+        self._own_folders = above is not None
         self._directory = directory
         self._process = process
         self._max_bytes = max_bytes
@@ -62,16 +85,17 @@ class DatedFileHandler(logging.Handler):
                 self._day = day
                 self._number = 0
                 self._delete_old_files()
-            with self._file_with_room(len(line)).open("ab") as file:
-                file.write(line)
+            self._append(self._file_with_room(len(line)), line)
         except OSError as error:
             self._report(error)
 
     def _prepare(self) -> None:
         # Outermost first: nothing is made inside a folder that fails the checks.
         for folder in self._folders:
-            folder.mkdir(parents=True, exist_ok=True)
+            folder.mkdir(mode=_FOLDER_MODE, parents=True, exist_ok=True)
             _require_own_folder(folder)
+            if self._own_folders:
+                _make_private(folder)
 
     def _file_with_room(self, size: int) -> Path:
         while True:
@@ -79,13 +103,35 @@ class DatedFileHandler(logging.Handler):
             name = f"{self._process}-{self._day.isoformat()}-{os.getpid()}{number}"
             path = self._directory / f"{name}.jsonl"
             try:
-                used = path.stat().st_size
+                used = path.lstat().st_size
             except FileNotFoundError:
                 return path
             # A line larger than the limit is written whole, into an empty file.
             if used == 0 or used + size <= self._max_bytes:
                 return path
             self._number += 1
+
+    def _append(self, path: Path, line: bytes) -> None:
+        """Adds the whole line to the file, or leaves the file as it was."""
+        # Windows cannot refuse a link while opening, so it is looked for first.
+        if path.is_symlink():
+            raise PermissionError(f"{path} is a link")
+        descriptor = os.open(path, _APPEND_FLAGS, _FILE_MODE)
+        try:
+            size = _require_own_file(descriptor, path)
+            try:
+                rest = memoryview(line)
+                while rest:
+                    rest = rest[os.write(descriptor, rest) :]
+            except OSError:
+                # Half a line would spoil the next one too.
+                try:
+                    os.ftruncate(descriptor, size)
+                except OSError:
+                    self._number += 1
+                raise
+        finally:
+            os.close(descriptor)
 
     def _delete_old_files(self) -> None:
         for path in self._directory.iterdir():
@@ -117,3 +163,22 @@ def _require_own_folder(folder: Path) -> None:
     user = getattr(os, "geteuid", None)
     if user is not None and folder.lstat().st_uid != user():
         raise PermissionError(f"{folder} belongs to another user")
+
+
+def _make_private(folder: Path) -> None:
+    # Windows has no such permissions to set.
+    if hasattr(os, "geteuid") and stat.S_IMODE(folder.lstat().st_mode) & 0o077:
+        folder.chmod(_FOLDER_MODE)
+
+
+def _require_own_file(descriptor: int, path: Path) -> int:
+    """The size of the opened file, which must be this user's, under one name."""
+    found = os.fstat(descriptor)
+    if not stat.S_ISREG(found.st_mode):
+        raise PermissionError(f"{path} is not a regular file")
+    if found.st_nlink > 1:
+        raise PermissionError(f"{path} is a link")
+    user = getattr(os, "geteuid", None)
+    if user is not None and found.st_uid != user():
+        raise PermissionError(f"{path} belongs to another user")
+    return found.st_size
