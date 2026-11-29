@@ -1,5 +1,9 @@
 """Where agent-pfc's files are."""
 
+import builtins
+import io
+import os
+import sys
 import tempfile
 from dataclasses import fields
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
@@ -41,9 +45,57 @@ def test_location_fields_are_the_contracts() -> None:
     assert names == ["config_file", "data_dir", "model_dir", "log_dir"]
 
 
-def test_current_locations_use_this_platforms_folders() -> None:
-    expected = locate(Path.home(), Path(tempfile.gettempdir()))
-    assert current_locations() == expected
+@pytest.mark.parametrize(
+    ("variables", "chosen"),
+    [
+        ({"TMPDIR": "/first", "TEMP": "/second", "TMP": "/third"}, "/first"),
+        ({"TEMP": "/second", "TMP": "/third"}, "/second"),
+        ({"TMPDIR": "", "TMP": "/third"}, "/third"),
+    ],
+)
+def test_current_locations_use_this_platforms_folders(
+    monkeypatch: pytest.MonkeyPatch, variables: dict[str, str], chosen: str
+) -> None:
+    _set_temporary_variables(monkeypatch, variables)
+    assert current_locations() == locate(Path.home(), Path(chosen))
+
+
+@pytest.mark.parametrize(
+    ("platform", "under_home", "folder"),
+    [
+        ("linux", False, "/tmp"),
+        ("darwin", False, "/tmp"),
+        ("win32", True, "AppData/Local/Temp"),
+    ],
+)
+def test_without_a_variable_the_platforms_usual_folder_is_used(
+    monkeypatch: pytest.MonkeyPatch, platform: str, under_home: bool, folder: str
+) -> None:
+    _set_temporary_variables(monkeypatch, {})
+    monkeypatch.setattr(sys, "platform", platform)
+    temp = Path.home() / folder if under_home else Path(folder)
+    assert current_locations() == locate(Path.home(), temp)
+
+
+@pytest.mark.parametrize("variables", [{}, {"TMPDIR": "/no/such/folder"}])
+def test_finding_the_current_locations_opens_and_creates_nothing(
+    monkeypatch: pytest.MonkeyPatch, variables: dict[str, str]
+) -> None:
+    def touched(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the file system was written or read")
+
+    _set_temporary_variables(monkeypatch, variables)
+    # An unset cache is what makes the standard library write its probe file.
+    monkeypatch.setattr(tempfile, "tempdir", None)
+    with monkeypatch.context() as patch:
+        for module, name in [
+            (os, "open"),
+            (os, "mkdir"),
+            (io, "open"),
+            (builtins, "open"),
+        ]:
+            patch.setattr(module, name, touched)
+        current_locations()
 
 
 @pytest.mark.parametrize("error", [RuntimeError("no home"), OSError("no home")])
@@ -57,12 +109,14 @@ def test_an_unknown_home_fails(
     _assert_invalid_configuration()
 
 
-def test_no_usable_temporary_folder_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    def unusable() -> str:
-        raise FileNotFoundError("no temporary folder")
-
-    monkeypatch.setattr(tempfile, "gettempdir", unusable)
+@pytest.mark.parametrize("name", ["TMPDIR", "TEMP", "TMP"])
+def test_a_relative_temporary_variable_fails_and_nothing_is_created(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _set_temporary_variables(monkeypatch, {name: "relative"})
     _assert_invalid_configuration()
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_a_relative_folder_fails_and_nothing_is_created(
@@ -95,6 +149,15 @@ def test_a_location_that_is_not_a_path_is_rejected(value: object) -> None:
             log_dir=path,
         ),
     )
+
+
+def _set_temporary_variables(
+    monkeypatch: pytest.MonkeyPatch, variables: dict[str, str]
+) -> None:
+    for name in ["TMPDIR", "TEMP", "TMP"]:
+        monkeypatch.delenv(name, raising=False)
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
 
 
 def _assert_invalid_configuration() -> None:

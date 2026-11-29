@@ -1,12 +1,14 @@
 """The one layout of agent-pfc's files, the same on every platform."""
 
-import tempfile
+import os
+import sys
 from pathlib import Path, PurePath
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.locations import Locations
 
 FOLDER = ".agent-pfc"
+TEMPORARY_VARIABLES = ("TMPDIR", "TEMP", "TMP")
 
 
 def locate(home: PurePath, temp: PurePath) -> Locations:
@@ -24,15 +26,25 @@ def current_locations() -> Locations:
     """The locations for the running user on this platform."""
     try:
         home = Path.home()
-        temp = Path(tempfile.gettempdir())
     except (OSError, RuntimeError) as error:
-        raise _unusable("the home or temporary folder cannot be determined") from error
+        raise _unusable("the home folder cannot be determined") from error
     try:
-        return locate(home, temp)
+        return locate(home, _temporary_folder(home))
     except Failure as error:
         raise _unusable(
             "the home and temporary folders must be absolute paths"
         ) from error
+
+
+def _temporary_folder(home: Path) -> Path:
+    # Not tempfile.gettempdir(): it writes a probe file to test each candidate.
+    for name in TEMPORARY_VARIABLES:
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    if sys.platform == "win32":
+        return home / "AppData" / "Local" / "Temp"
+    return Path("/tmp")
 
 
 def _unusable(message: str) -> Failure:
