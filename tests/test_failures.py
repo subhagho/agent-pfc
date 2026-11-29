@@ -1,5 +1,9 @@
 """The shared failure type."""
 
+import copy
+import pickle
+from collections.abc import Callable
+
 import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
@@ -30,3 +34,21 @@ def test_blank_message_is_a_programming_error(message: str) -> None:
 def test_unknown_kind_is_a_programming_error(kind: object) -> None:
     with pytest.raises(TypeError):
         Failure(kind, "something went wrong")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "duplicate",
+    [copy.copy, copy.deepcopy, lambda value: pickle.loads(pickle.dumps(value))],
+    ids=["copy", "deepcopy", "pickle"],
+)
+def test_copy_keeps_kind_message_text_and_added_note(
+    duplicate: Callable[[Failure], Failure],
+) -> None:
+    failure = Failure(FailureKind.BACKEND_FAILED, "the model did not load")
+    failure.add_note("while starting")
+    copied = duplicate(failure)
+    assert copied is not failure
+    assert type(copied) is Failure
+    assert copied.kind is FailureKind.BACKEND_FAILED
+    assert copied.message == str(copied) == "the model did not load"
+    assert copied.__notes__ == ["while starting"]

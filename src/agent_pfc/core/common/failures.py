@@ -27,3 +27,8 @@ class Failure(Exception):
         super().__init__(message)
         self.kind = kind
         self.message = message
+
+    def __reduce__(self) -> tuple[type, tuple[FailureKind, str], dict[str, object]]:
+        # The default rebuilds from `args`, which lacks the kind. Copying and
+        # pickling both come through here; the state carries added attributes.
+        return type(self), (self.kind, self.message), self.__dict__.copy()
