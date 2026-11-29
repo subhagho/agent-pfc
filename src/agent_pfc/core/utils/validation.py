@@ -5,6 +5,7 @@ naming the field. The message never repeats the value.
 """
 
 from datetime import datetime
+from string import ascii_letters
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 
@@ -36,6 +37,17 @@ def require_offset_time(field: str, value: object) -> str:
     if parsed.utcoffset() is None:
         raise _invalid(message)
     return value
+
+
+def require_relative_path(field: str, value: object) -> str:
+    """A path inside a project: parts joined by '/', none empty, '.' or '..'."""
+    path = require_text(field, value)
+    drive = len(path) > 1 and path[0] in ascii_letters and path[1] == ":"
+    # A leading or trailing '/' shows up as an empty part.
+    parts = path.split("/")
+    if drive or "\\" in path or "\0" in path or {"", ".", ".."} & set(parts):
+        raise _invalid(f"{field} must be a relative path inside the project, using '/'")
+    return path
 
 
 def _invalid(message: str) -> Failure:

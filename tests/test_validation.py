@@ -8,6 +8,7 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
     require_offset_time,
     require_position,
+    require_relative_path,
     require_text,
 )
 
@@ -58,3 +59,45 @@ def test_each_check_rejects_an_invalid_value_naming_the_field(
         check("spoken_at", value)
     assert raised.value.kind is FailureKind.INVALID_INPUT
     assert raised.value.message.startswith("spoken_at ")
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["src", "src/agent_pfc/core", ".github", "a..b/c.d", "my docs/ /x", "src/c:d"],
+)
+def test_relative_path_is_accepted_unchanged(path: str) -> None:
+    assert require_relative_path("module_path", path) is path
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        None,
+        1,
+        "",
+        "  ",
+        "/",
+        "/etc/secret",
+        "C:/secret",
+        "c:secret",
+        "src\\secret",
+        "\\\\host\\secret",
+        "src/\0secret",
+        ".",
+        "..",
+        "./secret",
+        "secret/..",
+        "secret/../other",
+        "secret/./other",
+        "secret/",
+        "secret//other",
+    ],
+)
+def test_other_path_is_rejected_naming_the_field_without_repeating_it(
+    path: object,
+) -> None:
+    with pytest.raises(Failure) as raised:
+        require_relative_path("module_path", path)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert raised.value.message.startswith("module_path ")
+    assert "secret" not in raised.value.message
