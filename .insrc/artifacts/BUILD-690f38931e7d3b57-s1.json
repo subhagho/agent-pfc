@@ -1,0 +1,156 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 7,
+        "contentHash": "a478902d94c411cd69e19aaf08d3e0269eb0da965d598827b96c9f04525b6abb",
+        "at": "2026-11-27T06:07:57.116Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "build",
+    "runId": "store-29eab239-f9bb-4cf4-b32e-f81ffd52340b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-27T05:57:58.808Z",
+    "epicCreatedAt": "2026-11-26T19:34:25.496Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "690f38931e7d3b57",
+    "storyId": "s1",
+    "revision": 7,
+    "updatedAt": "2026-11-27T06:07:26.208Z",
+    "authoredBy": "controller",
+    "epicSlug": "core-base-infrastructure"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      }
+    ],
+    "summary": "The core definitions are built: the failure type, the definition checks, memory entries with retire, and session checkpoints, with the import test extended to nested packages, namespaces, the core boundary and module cycles. The root package description is current. The other test files are listed under the real-source-tree test only so that the gate runs the whole suite.",
+    "testRecord": {
+      "md": "docs/epics/core-base-infrastructure-E20261126690f3893/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "tests/test_architecture.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/failures.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_failures.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/entries.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_entries.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-27T06:07:26.208Z"
+      }
+    ],
+    "commit": "09e766c"
+  },
+  "citations": []
+}
