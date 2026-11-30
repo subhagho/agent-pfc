@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1796013008563-6h87r0",
+    "runId": "wf-1796025732344-w8vusd",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-11-30T04:33:41.558Z",
+    "createdAt": "2026-11-30T08:04:44.520Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 212502,
+    "elapsedMs": 151948,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-11-29T09:19:53.523Z",
@@ -31,9 +31,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 3,
-        "contentHash": "fed9b76436a334ec41b33a6820519c28417843f4ad3cbae6103ade3647fd7bf3",
-        "at": "2026-11-30T04:33:41.710Z",
+        "number": 5,
+        "contentHash": "21b6edeead32d8d73dc397fbf4c7d56c9a801e875ca70dbcd08cdf62e8e75aa1",
+        "at": "2026-11-30T08:04:44.607Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -42,13 +42,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 3,
+        "revision": 5,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-11-30T04:54:10.303Z"
+        "at": "2026-11-30T08:05:01.293Z"
       }
     },
     "envelope": {
@@ -56,12 +56,12 @@
       "references": [],
       "attachments": []
     },
-    "revision": 3
+    "revision": 5
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "This story lets every process find agent-pfc's files, load one checked set of settings and write activity records in one shape. Settings files live in .agent-pfc under the user's home folder and logs under a writable temporary folder, in a per-user folder where users have numeric IDs; a process stops if either starting folder cannot be found reliably. While log files cannot be written, warnings and errors go to standard error. This revises the built design with four owner decisions of 2026-11-30."
+      "prose": "This story lets every process find agent-pfc's files, load one checked set of settings and write activity records in one shape. Settings files live in .agent-pfc under the user's home folder and logs under a writable temporary folder, in a per-user folder where users have numeric IDs; a process stops if either starting folder cannot be found reliably. While log files cannot be written, warnings and errors go to standard error. This revision makes Linux and macOS processes agree on the temporary folder and stops records being lost for unusable logger names."
     },
     "hldContextSlice": {
       "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
@@ -269,7 +269,7 @@
           "postconditions": [
             "current_locations passes the effective user ID where the platform provides one (Linux and macOS) and none on Windows.",
             "The home folder is the one Path.home gives: HOME or, when it is unset, the folder the operating system records on Linux and macOS. It is rejected when, with . and .. parts removed textually, it is a filesystem root, which is also what an empty HOME gives there.",
-            "Temporary folder candidates, in order: TMPDIR, TEMP, TMP; then on Windows AppData/Local/Temp under home, Temp under SystemRoot, C:/Temp and C:/Tmp, and elsewhere /tmp, /var/tmp and /usr/tmp. Unset, empty, relative, missing, non-folder and unwritable candidates are skipped, as is one that cannot be examined.",
+            "Temporary folder candidates, in order. On Linux and macOS: /tmp, /var/tmp and /usr/tmp, then TMPDIR, TEMP and TMP, so processes agree whatever their environment while a usual folder is writable. On Windows: TMPDIR, TEMP and TMP, then AppData/Local/Temp under home, Temp under SystemRoot, C:/Temp and C:/Tmp. Unset, empty, relative, missing, non-folder and unwritable candidates are skipped, as is one that cannot be examined.",
             "Writability is asked of the operating system for writing and entering the folder, for the effective user where supported; no file is written to test it. On Windows this answer does not reflect access lists, so an unwritable folder there may only show when logging fails.",
             "Nothing is created or written; candidate folders are only examined.",
             "A process stops for an unusable temporary folder even when its settings name another log directory.",
@@ -319,7 +319,7 @@
             {
               "name": "logging.directory",
               "type": "str",
-              "purpose": "An absolute path without a NUL character.",
+              "purpose": "An absolute path the shared text check accepts.",
               "optional": false
             },
             {
@@ -400,13 +400,13 @@
             {
               "name": "event",
               "type": "str",
-              "purpose": "A short fixed name for what happened.",
+              "purpose": "A short fixed name for what happened; text the shared check accepts.",
               "optional": false
             },
             {
               "name": "message",
               "type": "str",
-              "purpose": "Words for a person. agent-pfc code never puts conversation wording or entry text in it.",
+              "purpose": "Words for a person, possibly empty. agent-pfc code never puts conversation wording or entry text in it.",
               "optional": false
             }
           ],
@@ -417,7 +417,11 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "start_activity is given a process name of another form, or record is given a level that is not an ActivityLevel."
+              "condition": "start_activity is given a process name of another form."
+            },
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "record is given a level that is not an ActivityLevel, an event the shared text check refuses, or a message that is not text. The failure names the field."
             },
             {
               "type": "Failure(invalid_configuration)",
@@ -429,14 +433,16 @@
           ],
           "postconditions": [
             "Each line of a file is one JSON object with exactly at, process, level, event and message; at is ISO 8601 with a UTC offset.",
-            "The rule that no conversation wording or entry text is logged covers agent-pfc's own records only. Messages other libraries log through the standard library are copied as written, in the same shape, with the logger's name as event and critical recorded as error; they may contain such text, at debug level above all, in files and on standard error.",
+            "record checks its values whatever the set level and also after close.",
+            "The rule that no conversation wording or entry text is logged covers agent-pfc's own records only. Messages other libraries log through the standard library are copied as written, in the same shape, with the logger's name as event, or unnamed when the shared text check refuses that name (blank, holding a NUL character or not encodable as UTF-8), and critical recorded as error; they may contain such text, at debug level above all, in files and on standard error.",
             "An attached exception adds its type and the code locations it passed through to the message, but not its own text.",
             "Files are named process-date-processid.jsonl, with a number added when the size limit starts another on the same date.",
             "On starting and on each new date, files of the same process name dated more than keep_days days back are deleted.",
-            "Folders and files that logging creates are private to their owner; the default log folder and agent-pfc's folder above it are made private if they were not, and any other existing folder keeps its permissions.",
+            "Folders and files that logging creates, parents included, are private to their owner; the default log folder and agent-pfc's folder above it are made private if they were not, and any other existing folder keeps its permissions.",
             "Nothing is written through a link, into another user's folder, or into anything but a regular file of this user with one name. A write that fails part way leaves no partial line, or the next record starts a new file.",
             "While a record cannot be written to a file because of the file system, a warning or error record is written to standard error as the same JSON line and a debug or info record is dropped. Later records are tried in files again.",
             "A plain-text notice that logs cannot be written goes to standard error when a failure starts: at the first one, and at the first after a record has again been written to a file.",
+            "What a thread logs while it is writing to standard error is not written there again, so standard error sent back into logging cannot feed itself.",
             "Without a usable standard error the record is lost and the process carries on.",
             "Nothing is written to standard output.",
             "close removes only what start_activity added."
@@ -448,30 +454,21 @@
       {
         "entity": "agent_pfc.core.locations",
         "change": "invariant-change",
-        "details": "locate takes an optional user ID naming the temporary subfolder. current_locations rejects a root home folder and chooses the first usable temporary folder instead of the first non-empty variable.",
+        "details": "On Linux and macOS the usual temporary folders come before the temporary variables.",
         "callSites": [
-          "src/agent_pfc/core/activity/recorder.py",
-          "src/agent_pfc/core/config/loader.py",
+          "src/agent_pfc/core/locations/layout.py",
           "tests/test_locations.py",
-          "tests/test_config.py"
+          "tests/test_activity.py"
         ]
       },
       {
         "entity": "agent_pfc.core.activity",
         "change": "invariant-change",
-        "details": "The file handler writes warning and error lines to standard error while files cannot be written, and reports each new failure after a successful write.",
+        "details": "record checks the event and message, and the formatter names a library logger unnamed when the shared text check refuses its name.",
         "callSites": [
-          "src/agent_pfc/core/activity/files.py",
-          "tests/test_log_files.py",
+          "src/agent_pfc/core/activity/recorder.py",
+          "src/agent_pfc/core/activity/formatting.py",
           "tests/test_activity.py"
-        ]
-      },
-      {
-        "entity": "agent_pfc.core.common.activity",
-        "change": "invariant-change",
-        "details": "Only the description changes: the no conversation wording or entry text rule is stated for agent-pfc's own records.",
-        "callSites": [
-          "src/agent_pfc/core/activity/formatting.py"
         ]
       }
     ],
@@ -479,7 +476,7 @@
       {
         "contractId": "sc3",
         "role": "implements",
-        "howDetails": "The four fields are unchanged; the log directory they carry is now per user where users have numeric IDs."
+        "howDetails": "The four fields are unchanged; only which temporary folder the log directory is under changes."
       },
       {
         "contractId": "sc4",
@@ -489,22 +486,22 @@
       {
         "contractId": "sc5",
         "role": "implements",
-        "howDetails": "ActivityRecord is defined in common and written by the activity package, to files or, while they fail, to standard error."
+        "howDetails": "ActivityRecord is unchanged; it is written by the activity package to files or, while they fail, to standard error."
       },
       {
         "contractId": "sc1",
         "role": "consumes",
-        "howDetails": "Uses Failure with invalid_input in definitions and invalid_configuration in loading and locating."
+        "howDetails": "Uses Failure with invalid_input in definitions and record, and invalid_configuration in loading and locating."
       },
       {
         "contractId": "sc10",
         "role": "consumes",
-        "howDetails": "Definitions use the text check; number ranges are checked by the settings definitions."
+        "howDetails": "Definitions and record use the text check, and the formatter asks it whether a logger's name is usable; number ranges are checked by the settings definitions."
       },
       {
         "contractId": "sc2",
         "role": "consumes",
-        "howDetails": "The packages follow the existing table; no new import is needed."
+        "howDetails": "The packages follow the existing table; the activity package may already import utils."
       }
     ],
     "errorPaths": {
@@ -559,17 +556,31 @@
           "recoverable": true
         },
         {
-          "scenario": "A value has the wrong type or is out of range, including a log directory with a NUL character.",
-          "detection": "The settings definitions check type and range; the loader catches their failure and adds the file.",
+          "scenario": "A value has the wrong type or is out of range, including text with a NUL character or that UTF-8 cannot encode.",
+          "detection": "The settings definitions check type and range, text through the shared check; the loader catches their failure and adds the file.",
           "response": "Failure with invalid_configuration naming the file and the setting, without the value.",
           "userImpact": "No invalid value takes effect or is replaced by a default.",
           "recoverable": true
         },
         {
-          "scenario": "A process name cannot be used in a file name, or a record's level is unknown.",
-          "detection": "start_activity matches the name against the allowed form; record tests the level's type.",
-          "response": "Failure with invalid_input naming process or level.",
-          "userImpact": "The mistake shows up when the code is first run.",
+          "scenario": "A process name cannot be used in a file name.",
+          "detection": "start_activity matches the name against the allowed form.",
+          "response": "Failure with invalid_input naming process.",
+          "userImpact": "The mistake shows up when the process is first run.",
+          "recoverable": true
+        },
+        {
+          "scenario": "record is given an unknown level, an event the shared check refuses, or a message that is not text.",
+          "detection": "record tests the level's type, applies the shared text check to the event and tests the message's type, before it decides whether to write.",
+          "response": "Failure with invalid_input naming level, event or message; nothing is written.",
+          "userImpact": "The mistake shows up where it was made, instead of a record disappearing.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A library logger's name cannot be used as an event.",
+          "detection": "The formatter's shared text check refuses the name.",
+          "response": "The record is written with the event unnamed.",
+          "userImpact": "The message is kept; only the logger's name is not.",
           "recoverable": true
         },
         {
@@ -577,6 +588,13 @@
           "detection": "The file handler catches the operating system's error.",
           "response": "A notice on standard error when the failure starts; warning and error records are written there as JSON lines and others dropped until a file accepts a record again.",
           "userImpact": "The process keeps working; warnings and errors are still seen where standard error is.",
+          "recoverable": true
+        },
+        {
+          "scenario": "Writing to standard error logs something itself.",
+          "detection": "The handler marks the thread that is writing to standard error and sees the mark when it is asked to write there again.",
+          "response": "The second write is not made.",
+          "userImpact": "A process whose standard error is sent back into logging carries on.",
           "recoverable": true
         },
         {
@@ -615,7 +633,7 @@
           "recoverable": true
         },
         {
-          "scenario": "A message or its arguments cannot be formatted.",
+          "scenario": "A library message or its arguments cannot be formatted.",
           "detection": "The standard library's handler error path is reached.",
           "response": "The standard library reports it on standard error and the process carries on.",
           "userImpact": "One record is lost.",
@@ -624,20 +642,40 @@
       ],
       "edgeCases": [
         {
+          "input": "A Linux or macOS process with TMPDIR set to a writable folder while /tmp is writable.",
+          "expected": "/tmp is used."
+        },
+        {
+          "input": "Linux or macOS with none of /tmp, /var/tmp and /usr/tmp writable.",
+          "expected": "The first usable of TMPDIR, TEMP and TMP."
+        },
+        {
+          "input": "A Windows process with TMPDIR, TEMP or TMP set.",
+          "expected": "The first usable variable is used."
+        },
+        {
+          "input": "A library logger named only with spaces, or with a NUL character or a lone surrogate in its name.",
+          "expected": "The record is written with the event unnamed."
+        },
+        {
+          "input": "A library message holding a NUL character or a lone surrogate.",
+          "expected": "Written, escaped where needed."
+        },
+        {
+          "input": "A blank message from record.",
+          "expected": "Accepted."
+        },
+        {
+          "input": "A bad event given to record below the set level, or after close.",
+          "expected": "Still rejected."
+        },
+        {
           "input": "HOME unset on Linux or macOS.",
           "expected": "The folder the operating system records for the user is used if it passes the same checks."
         },
         {
           "input": "HOME set to the filesystem root on purpose, or written as /. or /tmp/..",
           "expected": "Rejected."
-        },
-        {
-          "input": "TMPDIR relative, missing, a file or unwritable, with a usable TEMP.",
-          "expected": "TEMP is used."
-        },
-        {
-          "input": "No temporary variable set.",
-          "expected": "The first usable of the platform's usual folders."
         },
         {
           "input": "Two users sharing /tmp.",
@@ -656,15 +694,7 @@
           "expected": "A second notice."
         },
         {
-          "input": "A large record fails while smaller ones still fit.",
-          "expected": "Each switch from success to failure is reported."
-        },
-        {
-          "input": "A failed record below the warning level.",
-          "expected": "Dropped; the notice still appears if the failure starts with it."
-        },
-        {
-          "input": "Logs in the old folder .agent-pfc/logs on Linux or macOS.",
+          "input": "Logs written earlier under a folder named by TMPDIR.",
           "expected": "Left where they are; nothing reads or deletes them."
         },
         {
@@ -738,28 +768,21 @@
           "level": "unit",
           "purpose": "Locations, settings and activity records accept valid values and reject invalid ones; the loader and logging behave as designed using temporary folders.",
           "subjects": [
-            "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths",
-            "tests/test_locations.py: a user ID names the temporary subfolder and nothing else",
-            "tests/test_locations.py: current locations pass the user ID only where the platform has one",
-            "tests/test_locations.py: an undeterminable, empty, relative or root home fails",
-            "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped",
-            "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order",
-            "tests/test_locations.py: no usable temporary folder fails",
-            "tests/test_locations.py: finding the current locations writes and creates nothing",
+            "tests/test_locations.py: on Linux and macOS the usual temporary folders come before the variables, and on Windows after them",
+            "tests/test_locations.py: unusable temporary folders are skipped and none usable fails",
+            "Location layout, user ID and home folder rules",
             "Settings defaults, ranges and types",
             "Loading a missing, empty, partial, full, unreadable and malformed settings file",
             "Activity record fields and the JSON line written",
             "Dated, size-limited, private files and cleanup",
             "Linked and foreign-owned log folders and files, and partial writes",
-            "tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped",
-            "tests/test_log_files.py: a failure is reported once and again after a recovery",
-            "tests/test_log_files.py: a missing or failing standard error stops nothing",
-            "tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output",
-            "tests/test_activity.py: starting activity fails when the current locations cannot be found"
+            "Standard error fallback, notices and the guard against feeding itself",
+            "tests/test_activity.py: record rejects an unusable event and a message that is not text, whatever the level and after close",
+            "tests/test_activity.py: a library logger with an unusable name is recorded as unnamed"
           ],
           "fixturesNeeded": [
             "Temporary home and temporary folders",
-            "Chosen environment variables, platform and writability answers",
+            "Chosen environment variables, platform, candidate folders and writability answers",
             "A controllable date for rotation and cleanup",
             "Writes made to fail and recover"
           ]
@@ -784,9 +807,8 @@
         {
           "criterionId": "ac1",
           "provingTests": [
-            "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths",
-            "tests/test_locations.py: a user ID names the temporary subfolder and nothing else",
-            "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped"
+            "tests/test_locations.py: on Linux and macOS the usual temporary folders come before the variables, and on Windows after them",
+            "Location layout, user ID and home folder rules"
           ]
         },
         {
@@ -827,33 +849,33 @@
     "alternativesConsidered": [
       {
         "id": "a1",
-        "name": "Extend the built modules",
-        "oneLineSummary": "Give locate an optional user ID, resolve folders strictly in the layout module, and let the file handler send what it cannot write to standard error.",
-        "approach": "Keep the built definitions, packages and the TOML loader with its built-in defaults. locate stays pure and takes an optional user ID that only changes the temporary subfolder's name. current_locations passes the effective user ID where the platform has one, rejects an unreliable home, and picks the first absolute, existing, writable temporary folder from the variables and then the platform's usual folders. The file handler, which already knows when writing fails, writes warning and error lines to standard error while it fails and reports each new failure after a successful write.",
+        "name": "Adjust the built modules",
+        "oneLineSummary": "Reorder the temporary folder candidates, check event and message in record, and name unusable library loggers in the formatter.",
+        "approach": "Keep every definition, package and signature, and the TOML loader with its built-in defaults. The layout module's candidate order puts the usual folders before the variables on Linux and macOS. Activity.record checks the event with the shared text check and the message's type beside its level check. The formatter takes 'unnamed' for a library logger whose name the shared text check refuses.",
         "pros": [
-          "Smallest change: one optional parameter, no new package, contract or setting.",
-          "The component that learns of a failed write is the one that redirects the record, so no signalling between components is needed.",
-          "The import table and shared contracts are unchanged."
+          "No signature, contract, setting or package changes.",
+          "The mistake is raised where the caller made it.",
+          "One shared check decides which names are usable."
         ],
         "cons": [
-          "The file handler gains a second output, standard error, beside its files."
+          "The event and message rules are checked in record and again when the activity record is built."
         ],
-        "costEstimate": "S"
+        "costEstimate": "XS"
       },
       {
         "id": "a2",
-        "name": "Separate fallback handler",
-        "oneLineSummary": "Make the file handler report success or failure to a wrapping handler that owns standard error.",
-        "approach": "Keep the location changes as in a1 and the TOML loader with its built-in defaults. Move every use of standard error into a new handler that wraps the file handler: the file handler returns whether a record was written, and the wrapper prints the failure notice and the warning and error lines, and tracks recovery.",
+        "name": "Build the activity record in record",
+        "oneLineSummary": "Make record construct the ActivityRecord itself and hand it to the formatter.",
+        "approach": "Keep the layout change and the formatter fallback of a1 and the TOML loader with its built-in defaults. Activity.record builds an ActivityRecord, whose own checks raise, and passes the built value on the logging record for the formatter to serialise instead of building its own.",
         "pros": [
-          "Files and standard error each have their own class."
+          "Event and message rules are checked once, by the definition."
         ],
         "cons": [
-          "Needs a new interface for success and failure, since a logging handler's emit returns nothing.",
-          "More code and tests for the same behaviour."
+          "The formatter needs two paths, one for built records and one for library records.",
+          "The record's time and process name must be known in record, which the handler owns today."
         ],
-        "costEstimate": "M",
-        "reasonRejected": "Meets the same criteria but adds an interface between two handlers that nothing else needs."
+        "costEstimate": "S",
+        "reasonRejected": "Meets the same criteria but gives the formatter a second path."
       }
     ],
     "chosenAlternative": "a1",
@@ -863,10 +885,10 @@
       "storiesCovered": [
         "s1"
       ],
-      "findings": "s1 gives the shared failure type, with an invalid_configuration kind, and the definition checks, which this redo keeps using unchanged. This redo touches only this story's own location and activity modules and their tests; it changes no s1 file, shared contract signature or import table entry. The s1 tests must keep passing. s1 was verified on macOS only, so platform behaviour is still unverified on Linux and Windows. This story's own earlier build is the starting point: its location and write-failure behaviour change, the rest stays.",
+      "findings": "s1 gives the shared failure type and the definition checks. A separately approved and built bug fix made the shared text check refuse NUL characters and text that cannot be encoded as UTF-8; this revision uses the check as it now is, for record's event and for choosing a library record's event. It touches only this story's location and activity modules and their tests and changes no s1 file, shared contract signature or import table entry. The s1 tests must keep passing. Verified on macOS only so far.",
       "sources": [
         ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
-        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S001/TESTS.md",
+        ".insrc/artifacts/BUILD-9bcc3bd977813122-s1.json",
         "src/agent_pfc/core/common/failures.py",
         "src/agent_pfc/core/utils/validation.py",
         "tests/test_architecture.py"
@@ -878,12 +900,12 @@
       "id": "c1",
       "kind": "analyze-bundle",
       "ref": "s1",
-      "quotedText": "The file handler reports the first operating system error once per handler on standard error and drops the record; later records are retried and a later failure is never reported again."
+      "quotedText": "the shared text check refuses a name that is blank, holds a NUL character or cannot be encoded as UTF-8, which loses the record the same way."
     },
     {
       "id": "c14",
       "kind": "code",
-      "ref": "src/agent_pfc/core/locations/layout.py:14-45"
+      "ref": "src/agent_pfc/core/locations/layout.py"
     }
   ]
 }
