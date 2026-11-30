@@ -190,6 +190,44 @@ def test_real_source_tree_follows_table_and_has_no_module_cycle() -> None:
     assert found + cycles(modules) == []
 
 
+def _imports(source: str, name: str) -> bool:
+    """Whether `source` imports the top-level module `name`, or part of it."""
+    found: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found += [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            found.append(node.module or "")
+    return any(_within(module, name) for module in found)
+
+
+def test_only_the_paths_module_of_core_identity_imports_os() -> None:
+    # The identity rules read nothing; paths is where the file system is read.
+    package = f"{ROOT}.core.identity"
+    importing = [
+        module
+        for module, (source, _) in _source_modules().items()
+        if _within(module, package) and _imports(source, "os")
+    ]
+    assert importing == [f"{package}.paths"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import os",
+        "import os.path",
+        "import sys, os as system",
+        "from os import listdir",
+        "from os.path import realpath",
+        "def f():\n    import os",
+    ],
+)
+def test_examples_find_an_import_of_os(source: str) -> None:
+    assert _imports(source, "os")
+    assert not _imports("from . import os\nimport ossaudiodev", "os")
+
+
 @pytest.mark.parametrize(
     ("module", "source"),
     [
