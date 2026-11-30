@@ -10,8 +10,10 @@ Decided so far:
 - The coding agent does not save entries. A separate worker process, started by a daemon on timed triggers, parses chat histories in moving windows, resuming each session from its checkpoint up to 5 minutes before the run.
 - A local HTTP memory server owns the store. Its indexer thread is the only writer.
 - Agents query the server through MCP, when they choose to. Memory must not be intrusive.
-- Gemma 4 E2B classifies and normalizes; Qwen3 0.6B embeds. Both come from config and are downloaded if absent.
-- Models run through llama.cpp as a Python library, installed by the memory service installer, with no Ollama dependency. It must support Linux, macOS and Windows.
+- Each instruction has related terms naming decisions it bears on. Every term is embedded in the vector index and points to the instruction.
+- Two models are used, one for inference and one for embeddings. Each is set separately in config as local or external, with a provider and model, and is reached through an interface that names no provider. The defaults are local: Gemma 4 E2B for inference and Qwen3 0.6B for embeddings, downloaded if absent.
+- Conversation history goes to an external model only when a separate setting, off by default, allows it.
+- Local models run through llama.cpp as a Python library, installed by the memory service installer, with no Ollama dependency. It must support Linux, macOS and Windows.
 
 Read first: `docs/REQUIREMENTS.md`. Design is done one module at a time, in the order it lists. Do not design against a requirement marked Proposed as if it were settled. Code and documents from the earlier design are not a reference for new work.
 
