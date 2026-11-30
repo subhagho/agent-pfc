@@ -18,6 +18,7 @@ from agent_pfc.core.activity.recorder import Activity, start_activity
 from agent_pfc.core.common.activity import ActivityLevel, ActivityRecord
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.settings import LoggingSettings
+from agent_pfc.core.locations import layout
 from agent_pfc.core.locations.layout import current_locations
 
 FIELDS = [field.name for field in fields(ActivityRecord)]
@@ -346,7 +347,8 @@ def test_only_the_default_directory_also_checks_the_folder_above(
     capsys: pytest.CaptureFixture[str],
     default: bool,
 ) -> None:
-    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    # The default folder is moved here, away from the real temporary folder.
+    monkeypatch.setattr(layout, "_temporary_candidates", lambda home: iter([tmp_path]))
     target = tmp_path / "target"
     target.mkdir()
     own = Path(current_locations().log_dir).parent

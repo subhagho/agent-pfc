@@ -66,12 +66,15 @@ def _temporary_folder(home: Path) -> Path:
 
 
 def _temporary_candidates(home: Path) -> Iterator[Path]:
-    """The folders the variables name, then the platform's usual ones."""
-    for name in TEMPORARY_VARIABLES:
-        value = os.environ.get(name)
-        if value:
-            yield Path(value)
+    """The platform's usual folders and those the variables name, in order.
+
+    On Windows the variables come first. Elsewhere they come last, so that
+    processes agree whatever their environment.
+    """
+    values = (os.environ.get(name) for name in TEMPORARY_VARIABLES)
+    named = [Path(value) for value in values if value]
     if sys.platform == "win32":
+        yield from named
         yield home / "AppData" / "Local" / "Temp"
         system = os.environ.get("SystemRoot")
         if system:
@@ -79,6 +82,7 @@ def _temporary_candidates(home: Path) -> Iterator[Path]:
         yield from (Path("C:/Temp"), Path("C:/Tmp"))
     else:
         yield from (Path("/tmp"), Path("/var/tmp"), Path("/usr/tmp"))
+        yield from named
 
 
 def _is_usable(folder: Path) -> bool:

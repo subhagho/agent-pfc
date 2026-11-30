@@ -19,6 +19,16 @@ from agent_pfc.core.locations.layout import current_locations, locate
 posix_only = pytest.mark.skipif(
     not hasattr(os, "geteuid"), reason="the home folder is found differently"
 )
+USUAL = [Path("/tmp"), Path("/var/tmp"), Path("/usr/tmp")]
+
+
+@pytest.fixture
+def no_usual_folders(monkeypatch: pytest.MonkeyPatch) -> None:
+    """None of the usual folders can be used, so the variables are reached."""
+    usable = layout._is_usable
+    monkeypatch.setattr(
+        layout, "_is_usable", lambda folder: folder not in USUAL and usable(folder)
+    )
 
 
 @pytest.mark.parametrize(
@@ -71,7 +81,7 @@ def test_a_user_id_names_the_temporary_subfolder_and_nothing_else(
 def test_current_locations_pass_the_user_id_only_where_the_platform_has_one(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, user_id: int | None
 ) -> None:
-    _set_temporary_variables(monkeypatch, {"TMPDIR": str(tmp_path)})
+    _only_candidate(monkeypatch, tmp_path)
     if user_id is None:
         monkeypatch.delattr(os, "geteuid", raising=False)
     else:
@@ -115,6 +125,7 @@ def test_an_unset_home_variable_uses_the_systems_record(
     assert current_locations().config_file == recorded / ".agent-pfc" / "config.toml"
 
 
+@pytest.mark.usefixtures("no_usual_folders")
 @pytest.mark.parametrize(
     ("names", "chosen"),
     [
@@ -134,6 +145,7 @@ def test_the_first_usable_temporary_variable_is_chosen(
     assert _temporary_parent() == tmp_path / chosen
 
 
+@pytest.mark.usefixtures("no_usual_folders")
 @pytest.mark.parametrize(
     "kind", ["empty", "relative", "missing", "file", "unexaminable"]
 )
@@ -166,6 +178,7 @@ def test_an_unusable_temporary_variable_is_skipped(
     assert not (tmp_path / "missing").exists()
 
 
+@pytest.mark.usefixtures("no_usual_folders")
 @posix_only
 @pytest.mark.skipif(
     getattr(os, "geteuid", lambda: 1)() == 0, reason="this user can write anywhere"
@@ -186,19 +199,30 @@ def test_a_temporary_folder_that_cannot_be_written_in_is_skipped(
 
 
 @pytest.mark.parametrize(
-    ("platform", "usual"),
+    ("platform", "order"),
     [
-        ("linux", ["/tmp", "/var/tmp", "/usr/tmp"]),
-        ("darwin", ["/tmp", "/var/tmp", "/usr/tmp"]),
-        ("win32", ["~/AppData/Local/Temp", "/windows/Temp", "C:/Temp", "C:/Tmp"]),
+        ("linux", ["/tmp", "/var/tmp", "/usr/tmp", "/first", "/second", "/third"]),
+        ("darwin", ["/tmp", "/var/tmp", "/usr/tmp", "/first", "/second", "/third"]),
+        (
+            "win32",
+            [
+                "/first",
+                "/second",
+                "/third",
+                "~/AppData/Local/Temp",
+                "/windows/Temp",
+                "C:/Temp",
+                "C:/Tmp",
+            ],
+        ),
     ],
 )
-def test_without_a_usable_variable_the_platforms_usual_folders_are_tried_in_order(
-    monkeypatch: pytest.MonkeyPatch, platform: str, usual: list[str]
+def test_the_usual_folders_come_before_the_variables_except_on_windows(
+    monkeypatch: pytest.MonkeyPatch, platform: str, order: list[str]
 ) -> None:
     home = Path.home()
     expected = [
-        home / each[2:] if each.startswith("~/") else Path(each) for each in usual
+        home / each[2:] if each.startswith("~/") else Path(each) for each in order
     ]
     tried: list[Path] = []
 
@@ -206,12 +230,34 @@ def test_without_a_usable_variable_the_platforms_usual_folders_are_tried_in_orde
         tried.append(folder)
         return False
 
-    _set_temporary_variables(monkeypatch, {"TMPDIR": "relative"})
+    _set_temporary_variables(
+        monkeypatch, {"TMPDIR": "/first", "TEMP": "/second", "TMP": "/third"}
+    )
     monkeypatch.setenv("SystemRoot", "/windows")
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setattr(layout, "_is_usable", none_is_usable)
     _assert_invalid_configuration("temporary folder")
-    assert tried == [Path("relative"), *expected]
+    assert tried == expected
+
+
+@posix_only
+def test_a_usual_folder_wins_over_a_variable_naming_another(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _set_temporary_variables(
+        monkeypatch, {name: str(tmp_path) for name in ["TMPDIR", "TEMP", "TMP"]}
+    )
+    assert _temporary_parent() == Path("/tmp")
+
+
+@pytest.mark.parametrize("usable", USUAL)
+def test_an_unusable_usual_folder_gives_way_to_the_next(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, usable: Path
+) -> None:
+    _set_temporary_variables(monkeypatch, {"TMPDIR": str(tmp_path)})
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(layout, "_is_usable", lambda folder: folder == usable)
+    assert _temporary_parent() == usable
 
 
 @pytest.mark.parametrize("variables", [{}, {"TMPDIR": "/no/such/folder"}])
@@ -277,6 +323,10 @@ def _set_temporary_variables(
         monkeypatch.delenv(name, raising=False)
     for name, value in variables.items():
         monkeypatch.setenv(name, value)
+
+
+def _only_candidate(monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
+    monkeypatch.setattr(layout, "_temporary_candidates", lambda home: iter([folder]))
 
 
 def _temporary_parent() -> Path:
