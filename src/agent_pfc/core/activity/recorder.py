@@ -14,6 +14,7 @@ from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.settings import LoggingSettings
 from agent_pfc.core.locations.layout import current_locations
+from agent_pfc.core.utils.validation import require_text
 
 # A process name becomes part of a file name.
 _PROCESS_NAME = re.compile(r"[a-z][a-z0-9-]*")
@@ -37,11 +38,16 @@ class Activity:
     def record(self, level: ActivityLevel, event: str, message: str) -> None:
         """Records one of agent-pfc's own events.
 
-        `message` never holds conversation or entry text. That rule is for these
+        A value that cannot be recorded raises an invalid_input Failure naming
+        it, whatever the level and also after close. `message`, which may be
+        empty, never holds conversation or entry text. That rule is for these
         records only: other libraries' messages are copied as written.
         """
         if not isinstance(level, ActivityLevel):
             raise Failure(FailureKind.INVALID_INPUT, "level must be an ActivityLevel")
+        require_text("event", event)
+        if not isinstance(message, str):
+            raise Failure(FailureKind.INVALID_INPUT, "message must be text")
         number = LEVEL_NUMBERS[level]
         if self._closed or number < self._handler.level:
             return

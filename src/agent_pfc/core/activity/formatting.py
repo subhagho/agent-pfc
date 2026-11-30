@@ -10,6 +10,11 @@ from typing import Any
 from pythonjsonlogger.json import JsonFormatter
 
 from agent_pfc.core.common.activity import ActivityLevel, ActivityRecord
+from agent_pfc.core.common.failures import Failure
+from agent_pfc.core.utils.validation import require_text
+
+# The event of a record whose logger's name cannot be one.
+_UNNAMED = "unnamed"
 
 # The attribute of a logging record that carries the event of our own records.
 EVENT_ATTRIBUTE = "activity_event"
@@ -26,7 +31,8 @@ class ActivityFormatter(JsonFormatter):
     """One JSON object with the fields of an ActivityRecord, and no others.
 
     Our own records name their event; another library's record takes its logger's
-    name. A level between two of ours is recorded as the lower one.
+    name, or `unnamed` when that cannot be an event. A level between two of ours
+    is recorded as the lower one.
     """
 
     def __init__(self, process: str) -> None:
@@ -44,7 +50,7 @@ class ActivityFormatter(JsonFormatter):
             at=datetime.fromtimestamp(record.created).astimezone().isoformat(),
             process=self._process,
             level=_level(record.levelno),
-            event=getattr(record, EVENT_ATTRIBUTE, record.name),
+            event=_event(record),
             message=_message(record),
         )
         log_data.update(asdict(entry))
@@ -55,6 +61,14 @@ def _level(number: int) -> ActivityLevel:
         if number >= LEVEL_NUMBERS[level]:
             return level
     return ActivityLevel.DEBUG
+
+
+def _event(record: logging.LogRecord) -> str:
+    event = getattr(record, EVENT_ATTRIBUTE, record.name)
+    try:
+        return require_text("event", event)
+    except Failure:
+        return _UNNAMED
 
 
 def _message(record: logging.LogRecord) -> str:

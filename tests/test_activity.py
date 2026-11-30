@@ -179,12 +179,11 @@ def test_a_message_that_cannot_be_formatted_does_not_stop_the_process(
 ) -> None:
     activity = start()
     logging.getLogger("some.library").warning("%d", "not a number")
-    activity.record(ActivityLevel.INFO, " ", "an event without a name")
     activity.record(ActivityLevel.INFO, "next", "")
     assert _brief(directory) == [("info", "next", "")]
     output = capsys.readouterr()
     assert output.out == ""
-    assert output.err.count("--- Logging error ---") == 2
+    assert output.err.count("--- Logging error ---") == 1
 
 
 @pytest.mark.parametrize("level", ["info", "verbose", None, 20])
@@ -194,6 +193,51 @@ def test_a_record_with_an_unknown_level_fails(
     activity = start()
     assert_invalid("level", lambda: activity.record(level, "event", ""))
     assert _lines(directory) == []
+
+
+@pytest.mark.parametrize(
+    ("field", "event", "message"),
+    [
+        ("event", "", "text"),
+        ("event", " \t", "text"),
+        ("event", None, "text"),
+        ("event", 5, "text"),
+        ("event", "a\0b", "text"),
+        ("event", "a\udcff", "text"),
+        ("message", "event", None),
+        ("message", "event", 5),
+        ("message", "event", b"text"),
+    ],
+)
+@pytest.mark.parametrize("level", [ActivityLevel.DEBUG, ActivityLevel.ERROR])
+@pytest.mark.parametrize("closed", [False, True])
+def test_record_rejects_an_unusable_event_and_a_message_that_is_not_text(
+    directory: Path,
+    start: Start,
+    capsys: pytest.CaptureFixture[str],
+    field: str,
+    event: Any,
+    message: Any,
+    level: ActivityLevel,
+    closed: bool,
+) -> None:
+    # The set level is info, so a debug record is below it.
+    activity = start()
+    if closed:
+        activity.close()
+    assert_invalid(field, lambda: activity.record(level, event, message))
+    assert _lines(directory) == []
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("name", [" ", "\t\n", "a\0b", "lib\udcff"])
+def test_a_library_logger_with_an_unusable_name_is_recorded_as_unnamed(
+    directory: Path, start: Start, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    start()
+    logging.getLogger(name).warning("kept %s", "whole")
+    assert _brief(directory) == [("warning", "unnamed", "kept whole")]
+    assert capsys.readouterr() == ("", "")
 
 
 def test_nothing_is_written_to_standard_output(
