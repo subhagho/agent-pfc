@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.7. 29 November 2026.
+Version 0.8. 30 November 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -76,6 +76,9 @@ E1: that design decisions count as instructions is agreed.
 | C18 | The local model compares each new entry with similar stored entries of the same scope, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. When the user explicitly moves a rule to another scope, the old entry is retired and replaced at the new one. | Agreed |
 | C19 | The local model generates each entry's scope while classifying it. The reach is project unless stated otherwise, and the model may refine it. Its reasoning is stored with the scope. | Agreed |
 | C20 | Only histories of registered repos are parsed, which narrows C3. A repo registered again resumes from its checkpoints. | Proposed |
+| C21 | Image content in a prompt is not processed. The agent is expected to have processed the image, so what it showed is taken from the agent's later responses. | Agreed |
+| C22 | An image's place in a message is marked. If no response in the window says what the image showed, no entry that depends on it is made. | Proposed |
+| C23 | Whether the user stated or accepted something is judged from the conversation, including the agent's messages. A reply such as "yes" or "no" is read with the question or proposal it answers, and the entry states the resulting rule in full. | Agreed |
 
 ## 5. Querying
 
