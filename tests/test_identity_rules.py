@@ -1,6 +1,8 @@
-"""How registering and removing folders change projects, and where things are."""
+"""How registering, overwriting and removing folders change projects."""
 
+import random
 from collections.abc import Callable
+from pathlib import PurePath
 
 import pytest
 from project_builders import folder, project, reg
@@ -9,7 +11,7 @@ from agent_pfc.core.common.entries import ProjectId
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import RegisterOutcome, RemoveOutcome
 from agent_pfc.core.common.projects import Project, Registration
-from agent_pfc.core.identity.rules import register, remove
+from agent_pfc.core.identity.rules import overwrite, register, remove
 
 NEW = ProjectId("new")
 
@@ -287,3 +289,193 @@ def test_a_used_id_takes_the_folder_from_an_inactive_path_only_project() -> None
         RegisterOutcome.UPDATED,
         project("2", reg("b", "id-x"), reg("a", "id-x")),
     )
+
+
+@pytest.mark.parametrize(
+    ("known", "registration"),
+    [
+        ([], reg("a", "id-x")),
+        ([project("1", reg("a", "id-x"))], reg("a", "id-x")),
+        ([project("1", reg("a"))], reg("a", "id-x")),
+        ([project("1", reg("a", "id-x"))], reg("b", "id-x")),
+        ([project("1", reg("a", "id-x"), active=False)], reg("b", "id-x")),
+        ([project("1", reg("a"), active=False)], reg("a", "id-x")),
+    ],
+)
+def test_overwrite_acts_as_register_where_register_would_not_refuse(
+    known: list[Project], registration: Registration
+) -> None:
+    before = list(known)
+    expected = register(known, registration, NEW)
+    result = overwrite(known, registration, NEW)
+    assert (result.project, result.outcome) == (expected.project, expected.outcome)
+    assert (result.earlier, result.deleted) == (None, None)
+    assert known == before
+
+
+# Each holder that register refuses to take folder "a" from, and the ID's project.
+LOSERS = [reg("a", "id-y"), reg("a")]
+OWNERS = [
+    (
+        project("2", reg("b", "id-x")),
+        RegisterOutcome.UPDATED,
+        project("2", reg("b", "id-x"), reg("a", "id-x")),
+    ),
+    (
+        project("2", reg("b", "id-x"), active=False),
+        RegisterOutcome.REACTIVATED,
+        project("2", reg("a", "id-x")),
+    ),
+]
+
+
+@pytest.mark.parametrize("held", LOSERS)
+@pytest.mark.parametrize(("owner", "outcome", "received"), OWNERS)
+def test_overwriting_the_only_folder_names_its_project_to_delete(
+    held: Registration, owner: Project, outcome: RegisterOutcome, received: Project
+) -> None:
+    known = [project("1", held), owner]
+    before = list(known)
+    assert_refused("repo_id", lambda: register(known, reg("a", "id-x"), NEW))
+    result = overwrite(known, reg("a", "id-x"), NEW)
+    assert (result.project, result.outcome) == (received, outcome)
+    assert (result.earlier, result.deleted) == (None, ProjectId("1"))
+    assert known == before
+
+
+@pytest.mark.parametrize(("owner", "outcome", "received"), OWNERS)
+def test_overwriting_one_of_several_folders_returns_the_loser_without_it(
+    owner: Project, outcome: RegisterOutcome, received: Project
+) -> None:
+    known = [project("1", reg("a", "id-y"), reg("c", "id-y")), owner]
+    before = list(known)
+    result = overwrite(known, reg("a", "id-x"), NEW)
+    assert (result.project, result.outcome) == (received, outcome)
+    assert result.earlier == project("1", reg("c", "id-y"))
+    assert result.deleted is None
+    assert known == before
+
+
+@pytest.mark.parametrize(
+    ("registrations", "earlier", "deleted"),
+    [
+        ((reg("a", "id-y"),), None, ProjectId("1")),
+        (
+            (reg("a", "id-y"), reg("c", "id-y")),
+            project("1", reg("c", "id-y")),
+            None,
+        ),
+    ],
+)
+def test_overwriting_with_an_unused_id_creates_the_receiving_project(
+    registrations: tuple[Registration, ...],
+    earlier: Project | None,
+    deleted: ProjectId | None,
+) -> None:
+    # An inactive path-only holder of the folder is not the one that receives it.
+    known = [project("1", *registrations), project("2", reg("a"), active=False)]
+    result = overwrite(known, reg("a", "id-x"), NEW)
+    assert result.project == project("new", reg("a", "id-x"))
+    assert result.outcome is RegisterOutcome.CREATED
+    assert (result.earlier, result.deleted) == (earlier, deleted)
+
+
+def test_overwrite_without_an_id_is_refused_first() -> None:
+    # Even where nothing conflicts and the new ID is taken.
+    known = [project("new", reg("b"))]
+    assert_refused("repo_id", lambda: overwrite(known, reg("a"), NEW))
+
+
+def test_overwrite_refuses_a_reused_new_id_when_it_creates() -> None:
+    known = [project("new", reg("a", "id-y"))]
+    assert_refused("new_id", lambda: overwrite(known, reg("a", "id-x"), NEW))
+    assert_refused("new_id", lambda: overwrite(known, reg("b", "id-x"), NEW))
+
+
+def test_a_repeated_overwrite_is_unchanged() -> None:
+    known = [project("1", reg("a", "id-y"))]
+    first = overwrite(known, reg("a", "id-x"), NEW)
+    again = overwrite([first.project], reg("a", "id-x"), ProjectId("other"))
+    assert (again.project, again.outcome) == (
+        first.project,
+        RegisterOutcome.UNCHANGED,
+    )
+    assert (again.earlier, again.deleted) == (None, None)
+
+
+def assert_invariants(known: list[Project]) -> None:
+    """What the rules require of known projects, and preserve."""
+    ids = [item.id for item in known]
+    assert len(ids) == len(set(ids))
+    owners: dict[str, ProjectId] = {}
+    active_folders: list[PurePath] = []
+    for item in known:
+        folders = [PurePath(held.path) for held in item.registrations]
+        assert len(folders) == len(set(folders)), item
+        repo_ids = {held.repo_id for held in item.registrations}
+        assert len(repo_ids) == 1, item
+        if None in repo_ids:
+            assert len(item.registrations) == 1, item
+        for repo_id in repo_ids - {None}:
+            assert repo_id is not None
+            assert owners.setdefault(repo_id, item.id) == item.id, known
+        if item.active:
+            active_folders += folders
+        else:
+            assert len(item.registrations) == 1, item
+    assert len(active_folders) == len(set(active_folders)), known
+
+
+def saved(
+    known: list[Project], changed: list[Project], deleted: ProjectId | None = None
+) -> list[Project]:
+    """The known projects after a caller saves an answer."""
+    by_id = {item.id: item for item in known} | {item.id: item for item in changed}
+    if deleted is not None:
+        del by_id[deleted]
+    return list(by_id.values())
+
+
+def test_the_invariants_hold_through_mixed_sequences() -> None:
+    # Seeded, so a failure repeats.
+    choose = random.Random(3)
+    seen: set[tuple[str, str]] = set()
+    for _ in range(400):
+        known: list[Project] = []
+        for step in range(25):
+            operation = choose.choice(["register", "overwrite", "remove"])
+            registration = reg(
+                choose.choice("abc"), choose.choice([None, "id-x", "id-y"])
+            )
+            new_id = ProjectId(f"p-{step}")
+            before = list(known)
+            try:
+                if operation == "register":
+                    added = register(known, registration, new_id)
+                    after = saved(known, [added.project])
+                    outcome = str(added.outcome)
+                elif operation == "overwrite":
+                    moved = overwrite(known, registration, new_id)
+                    changed = [moved.project]
+                    if moved.earlier is not None:
+                        changed.append(moved.earlier)
+                    after = saved(known, changed, moved.deleted)
+                    outcome = str(moved.outcome)
+                else:
+                    gone = remove(known, registration)
+                    after = saved(known, [gone.project] if gone.project else [])
+                    outcome = str(gone.outcome)
+            except Failure as failure:
+                assert failure.kind is FailureKind.INVALID_INPUT
+                after, outcome = known, "refused"
+            assert known == before
+            assert_invariants(after)
+            if outcome == "unchanged":
+                assert after == known
+            seen.add((operation, outcome))
+            known = after
+    # The sequences reach every operation's every outcome.
+    every = {"created", "reactivated", "updated", "unchanged", "refused"}
+    assert seen == {(name, o) for name in ("register", "overwrite") for o in every} | {
+        ("remove", o) for o in ("removed", "unchanged", "refused")
+    }
