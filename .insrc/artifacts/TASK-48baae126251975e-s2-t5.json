@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-c0d3b893-3342-4413-ae59-1e81642508f6",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T12:11:19.526Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s2",
+    "envelope": {
+      "description": "Start activity and write records",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s2",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s2",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s2-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "withdrawn",
+      "revision": {
+        "number": 1,
+        "contentHash": "aea0386c8d91ac2dfa9bf3e82178945b9a8a14fcfc36de49c66f862dd2cc0c70",
+        "at": "2026-11-29T12:11:19.526Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T12:11:19.529Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Start activity and write records",
+    "summary": "Add python-json-logger as a dependency, the record format and start_activity with the Activity object.",
+    "size": "M",
+    "order": 5,
+    "acceptanceChecks": [
+      "Each line has exactly the contract's fields, for own records, other libraries' messages and attached exceptions without their text, with line breaks and non-Latin text on one line.",
+      "A process name of the wrong form fails, records below the set level are left out, and a message that cannot be formatted does not stop the process.",
+      "Two processes writing into one directory each name themselves and produce the same shape.",
+      "Nothing is written to standard output, and close removes only what start_activity added.",
+      "The dependency is declared in the project file; existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_activity.py: each line has exactly the contract's fields"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_activity.py: library messages and exceptions take the same shape without exception text"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_activity.py: names, levels, bad messages, standard output and closing behave as designed"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_activity.py: two processes write records of the same shape that name their process"
+      },
+      {
+        "level": "unit",
+        "name": "The whole existing test suite, including the import table over the real source tree, still passes"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}

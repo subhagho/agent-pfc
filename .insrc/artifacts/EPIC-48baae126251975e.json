@@ -12,7 +12,16 @@
     "envelope": {
       "description": "",
       "references": [],
-      "attachments": []
+      "attachments": [],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#2",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      }
     },
     "lifecycle": {
       "status": "draft",

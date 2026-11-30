@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 14,
+        "contentHash": "1cb66bf77bd7466fa1db5001ec1c8d8ef730acff8078eb30cbbfdad492e42203",
+        "at": "2026-11-30T06:25:10.254Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "build",
+    "runId": "store-06c9e193-a74a-4fc1-93d5-a7dfa0bddf94",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T12:55:20.792Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s2",
+    "revision": 14,
+    "updatedAt": "2026-11-30T06:24:26.721Z",
+    "authoredBy": "controller",
+    "epicSlug": "core-base-infrastructure-scopes"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      },
+      {
+        "id": "t5",
+        "passed": true
+      }
+    ],
+    "testRecord": {
+      "md": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S002/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/locations.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/locations/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/locations/layout.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_locations.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/activity.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/config/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/config/loader.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_config.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/activity/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/activity/files.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_log_files.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "pyproject.toml"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/activity/formatting.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/activity/recorder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_activity.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      },
+      {
+        "target": {
+          "file": "uv.lock"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-11-30T06:24:26.721Z"
+      }
+    ],
+    "commit": "818cf45",
+    "summary": "Epic impact: s1's failure type and definition checks are used unchanged; no s1 file, shared contract signature or import table entry changed, and the s1 tests pass in the whole suite.\n\nRevised s2 (owner decisions of 2026-11-30), on top of the earlier build and its fixes. t1: locate takes an optional user ID; current_locations rejects an undeterminable, empty, relative or root home, takes the first writable temporary folder from the variables and the platform's usual folders, and passes the effective user ID where there is one, so the default log folder is per user. t2: while a record cannot be written to a file, warnings and errors go to standard error and lower levels are dropped, with a notice at each new failure; the conversation text rule is stated for agent-pfc's own records only.\n\nFixes after the builder's review across s1 and s2: t2 as first built could hang a process whose standard error was sent back into logging while log files failed (fixed); parent folders made for a custom log folder were not private, against the design (fixed).\n\nOpen from that review, not changed: processes with different environments can log to different temporary folders; shared checks accept text that cannot be encoded as UTF-8, and a repository path with a NUL; an own record with a blank event, or from a blank-named logger, is lost; the default log folder written through a link is not tightened; a model file name with '..' is accepted; some modules carry several jobs or repeat helpers; requirements and README are behind. Tasks t3 to t5 listed in this record and its test record belong to the earlier plan and are withdrawn.\n\nLimits: verified on macOS only. Windows and Linux are untested; Windows folder choice is simulated and its writability answer ignores access lists; ownership, junction and full-disk cases are simulated. A process whose standard error goes nowhere still loses records while logs fail; standard error handed to logging on another thread is not covered. The builder also ran ruff check and the tests on Python 3.13 and 3.14, which passed. This was checked by the builder, not by an independent review."
+  },
+  "citations": []
+}

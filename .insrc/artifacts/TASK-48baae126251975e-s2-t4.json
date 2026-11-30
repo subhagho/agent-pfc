@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-1aea2975-eed3-4f58-aab0-de7b9a34167b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T12:11:19.519Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s2",
+    "envelope": {
+      "description": "Add dated, size-limited log files",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s2",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s2",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s2-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s2-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "withdrawn",
+      "revision": {
+        "number": 1,
+        "contentHash": "ad7bb155e0320a18389a7fab9faa12972df5bdd58ef25bfead238c1cc6ad59d7",
+        "at": "2026-11-29T12:11:19.519Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T12:11:19.523Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Add dated, size-limited log files",
+    "summary": "Add the activity package's file handler: file names, a new file by date and size, cleanup by age, and the link and ownership checks, reporting failures once on standard error.",
+    "size": "M",
+    "order": 4,
+    "acceptanceChecks": [
+      "Files are named by process, date and process ID; the size limit starts a numbered file and an oversized record is written whole.",
+      "A new date starts a new file and cleans up; cleanup deletes only old files of the same process name and carries on past one it cannot delete.",
+      "An unwritable, linked or foreign-owned directory is reported once on standard error and nothing raises; a removed directory is recreated at the next file opening.",
+      "Existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_log_files.py: files are named by date and process and split by size"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_log_files.py: a new date starts a new file and removes only old files of the same process"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_log_files.py: an unwritable, linked or foreign-owned directory is reported once and nothing raises"
+      },
+      {
+        "level": "unit",
+        "name": "The whole existing test suite, including the import table over the real source tree, still passes"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

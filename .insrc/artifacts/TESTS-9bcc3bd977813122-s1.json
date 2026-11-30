@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "6821c762e60efd4343d650eb2900c3d355761469e0119f8aefe8feb57ca74930",
+        "at": "2026-11-30T07:59:51.925Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "9bcc3bd977813122",
+    "storyId": "s1",
+    "createdAt": "2026-11-30T07:59:51.913Z",
+    "updatedAt": "2026-11-30T07:59:51.913Z",
+    "standalone": true,
+    "epicCreatedAt": "2026-11-30T06:42:40.626Z",
+    "epicSlug": "reject-text-cannot-encoded-utf-8",
+    "revision": 1
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "s1",
+        "commit": "fa18f97",
+        "ranAt": "2026-11-30T07:59:51.913Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_config.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_config.py"
+            ]
+          },
+          {
+            "name": "tests/test_entries.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_entries.py"
+            ]
+          },
+          {
+            "name": "tests/test_projects.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_projects.py"
+            ]
+          },
+          {
+            "name": "tests/test_validation.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_validation.py"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 621,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 582,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_projects.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 575,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 545,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}

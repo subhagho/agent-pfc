@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-7197da0a-5c7f-40c9-a514-039039a1ee4b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T12:11:19.500Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s2",
+    "envelope": {
+      "description": "Resolve the home and temporary folders strictly, with a per-user log folder",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s2",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s2",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 2,
+        "contentHash": "ba4ec4a5d8eef3b38790042d33614973f347e12122c1b1b41967e9d65b4b91a7",
+        "at": "2026-11-30T05:04:10.791Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T12:11:19.505Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Resolve the home and temporary folders strictly, with a per-user log folder",
+    "summary": "Give locate an optional user ID. Make current_locations reject an unreliable home, take the first usable temporary folder from the variables and the platform's usual folders, and pass the effective user ID where there is one. Update the location tests and the activity tests that rely on the old log folder name.",
+    "size": "M",
+    "order": 1,
+    "acceptanceChecks": [
+      "Logs are under .agent-pfc-<user ID>/logs when a user ID is given and under .agent-pfc/logs without one, for POSIX and Windows path types.",
+      "An undeterminable, empty, relative or root home fails with invalid_configuration.",
+      "Unusable temporary candidates are skipped in the designed order, and with none usable the call fails with invalid_configuration.",
+      "Finding the locations creates and writes nothing.",
+      "Starting activity fails when the locations cannot be found, also with another log directory set, and the default folder checks apply to the per-user folder.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: a user ID names the temporary subfolder and nothing else"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: current locations pass the user ID only where the platform has one"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: an undeterminable, empty, relative or root home fails"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: no usable temporary folder fails"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_locations.py: finding the current locations writes and creates nothing"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_activity.py: starting activity fails when the current locations cannot be found"
+      },
+      {
+        "level": "unit",
+        "name": "the whole test suite passes"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

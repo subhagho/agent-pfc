@@ -1,0 +1,110 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-28365a29-0a0e-40b5-a83a-87e24058aec3",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-29T12:11:19.512Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s2",
+    "envelope": {
+      "description": "Load settings from the TOML file",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s2",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s2",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s2-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s2-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "withdrawn",
+      "revision": {
+        "number": 1,
+        "contentHash": "c0fb881a66c8a8f51a9153a782c370f081e2207bf5cf4d7435dca14cba3898bc",
+        "at": "2026-11-29T12:11:19.513Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-29T12:11:19.516Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Load settings from the TOML file",
+    "summary": "Add the config package that reads the file, rejects unknown names, applies every default including both model choices and the log directory, and reports failures with the file and setting.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "A missing or empty file gives all defaults, including both designed models and the log directory of the locations, and writes nothing.",
+      "A model table without both source and file fails naming the missing setting.",
+      "Every loading error case in the design raises invalid_configuration naming the file and, where there is one, the setting, and no invalid value is replaced by a default.",
+      "Model choices, retrieval limits and the off defaults of archiving and purging are returned as the acceptance criteria say.",
+      "Existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: a missing or empty file gives every default and writes nothing"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: model choices in the file are returned, and the defaults when it names none"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: an unknown table or key fails naming the file and the setting"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: a malformed file or value fails naming the file and the setting without the value"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: a file mentioning neither archiving nor purging leaves both off"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: a count limit and a score threshold in the file are returned, with 20 and none by default"
+      },
+      {
+        "level": "unit",
+        "name": "The whole existing test suite, including the import table over the real source tree, still passes"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}
