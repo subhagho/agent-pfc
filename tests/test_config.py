@@ -207,6 +207,7 @@ def test_an_unknown_table_or_key_fails_naming_it(
         ("[server.port]", "server.port"),
         ('archive_sessions = "private"', "archive_sessions"),
         ('[server]\nhost = ""', "server.host"),
+        ('[server]\nhost = "private\\u0000"', "server.host"),
         ('[server]\nport = "private"', "server.port"),
         ("[server]\nport = 70000", "server.port"),
         ("[retrieval]\nmax_results = 0", "retrieval.max_results"),

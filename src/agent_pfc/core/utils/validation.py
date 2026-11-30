@@ -11,9 +11,19 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 
 
 def require_text(field: str, value: object) -> str:
-    """A string with something other than whitespace in it."""
+    """A string, not blank, that can be stored, sent and used in a path.
+
+    So it holds no NUL character and nothing that UTF-8 cannot encode.
+    """
     if not isinstance(value, str) or not value.strip():
         raise _invalid(f"{field} must be text that is not blank")
+    if "\0" in value:
+        raise _invalid(f"{field} must not contain a NUL character")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        # The encoder's own error quotes the value, so it is not chained.
+        raise _invalid(f"{field} must be text that UTF-8 can encode") from None
     return value
 
 
@@ -45,7 +55,7 @@ def require_relative_path(field: str, value: object) -> str:
     drive = len(path) > 1 and path[0] in ascii_letters and path[1] == ":"
     # A leading or trailing '/' shows up as an empty part.
     parts = path.split("/")
-    if drive or "\\" in path or "\0" in path or {"", ".", ".."} & set(parts):
+    if drive or "\\" in path or {"", ".", ".."} & set(parts):
         raise _invalid(f"{field} must be a relative path inside the project, using '/'")
     return path
 

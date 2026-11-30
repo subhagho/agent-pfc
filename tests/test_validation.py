@@ -19,6 +19,7 @@ Check = Callable[[str, object], object]
     ("check", "value"),
     [
         (require_text, "  never use SQLite for orders  "),
+        (require_text, "দুই 二 \U0001f600\n\t"),
         (require_position, 0),
         (require_position, 12),
         (require_offset_time, "2026-11-27T10:15:00+05:30"),
@@ -59,6 +60,29 @@ def test_each_check_rejects_an_invalid_value_naming_the_field(
         check("spoken_at", value)
     assert raised.value.kind is FailureKind.INVALID_INPUT
     assert raised.value.message.startswith("spoken_at ")
+
+
+@pytest.mark.parametrize(
+    ("value", "reason"),
+    [
+        ("secret\0", "must not contain a NUL character"),
+        ("\0secret", "must not contain a NUL character"),
+        ("secret\udcff", "must be text that UTF-8 can encode"),
+        ("\ud800secret", "must be text that UTF-8 can encode"),
+        ("secret \ud83d\ude00", "must be text that UTF-8 can encode"),
+    ],
+)
+@pytest.mark.parametrize("check", [require_text, require_relative_path])
+def test_text_that_cannot_be_kept_is_rejected_without_repeating_it(
+    check: Check, value: str, reason: str
+) -> None:
+    with pytest.raises(Failure) as raised:
+        check("module_path", value)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert raised.value.message == f"module_path {reason}"
+    # A traceback shows no chained error that would quote the value.
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None or raised.value.__suppress_context__
 
 
 @pytest.mark.parametrize(

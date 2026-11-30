@@ -90,9 +90,6 @@ class LoggingSettings:
         directory = require_text("logging.directory", self.directory)
         if not PurePath(directory).is_absolute():
             raise _invalid("logging.directory must be an absolute path")
-        # No file system accepts one, and using such a path raises ValueError.
-        if "\0" in directory:
-            raise _invalid("logging.directory must not contain a NUL character")
         if not isinstance(self.level, ActivityLevel):
             raise _invalid("logging.level must be debug, info, warning or error")
         _require_count("logging.max_size_mb", self.max_size_mb)

@@ -95,6 +95,22 @@ def test_text_with_negation_condition_and_spaces_is_kept_exactly() -> None:
     assert entry.text == text
 
 
+@pytest.mark.parametrize("agent", ["claude\udcff", "claude\0"])
+def test_a_source_that_cannot_be_kept_is_rejected_naming_the_field(
+    agent: str,
+) -> None:
+    assert_invalid(
+        "agent",
+        lambda: Source(
+            agent=agent,
+            session_id="s",
+            file="f",
+            position=0,
+            spoken_at="2026-11-30T10:00:00+00:00",
+        ),
+    )
+
+
 def test_source_has_only_agent_session_file_position_and_time() -> None:
     names = [field.name for field in dataclasses.fields(Source)]
     assert names == ["agent", "session_id", "file", "position", "spoken_at"]
