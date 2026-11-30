@@ -71,9 +71,10 @@
       "epicStatus": "open",
       "storyStatus": {
         "s2": "closed",
-        "s3": "open"
+        "s3": "open",
+        "s6": "open"
       },
-      "lastSyncedAt": "2026-11-30T17:22:55.492Z"
+      "lastSyncedAt": "2026-11-30T17:30:40.806Z"
     }
   },
   "body": {

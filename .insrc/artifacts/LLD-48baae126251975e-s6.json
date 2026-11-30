@@ -1,0 +1,548 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1796059845512-bot10u",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T17:32:14.030Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 88239,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s6",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "hldEffectiveHash": "3177b8bb55fc911c8089c17df95e639b2ff3bec57ca16fb2676e7f00d2780e76",
+    "hldAmendmentsApplied": [
+      "AMD-48baae126251975e-1",
+      "AMD-48baae126251975e-2",
+      "AMD-48baae126251975e-3",
+      "AMD-48baae126251975e-4"
+    ],
+    "storyTitle": "Configure local or external inference and embedding models",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 2,
+        "contentHash": "b2f735f8bcd1b4419f9fb00b62e192442183d967df35556ae7b39cb5f61f044f",
+        "at": "2026-11-30T17:32:14.128Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 2,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T17:33:02.232Z"
+      }
+    },
+    "revision": 2,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "The settings file names an inference model and an embedding model, each local or external with a provider and a model, and a setting that allows conversation history to be sent to an external model, off by default. A local choice also names the file to download. The loader reads, defaults and rejects these; nothing calls or downloads a model."
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s6",
+        "owns": [],
+        "depends": [],
+        "internal": "Private implementation of s6: Configure local or external inference and embedding models"
+      },
+      "adjacentBoundaries": [
+        {
+          "storyId": "s1",
+          "owns": [
+            "sc1",
+            "sc11",
+            "sc2",
+            "sc10"
+          ],
+          "depends": [],
+          "internal": "How entries, scopes, named entities and projects are checked and represented in Python; the entries, projects, checkpoints and failures modules of core/common; the validation module of core/utils; changing the existing entry definitions to carry a scope; making failures copyable; and the import-direction test for nested packages and module cycles."
+        },
+        {
+          "storyId": "s2",
+          "owns": [
+            "sc3",
+            "sc4",
+            "sc5"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc2"
+          ],
+          "internal": "Per-platform location rules, the configuration file format and its validation, including the compaction interval default, and how activity is written and rotated. Session archiving itself belongs to a later module."
+        },
+        {
+          "storyId": "s3",
+          "owns": [
+            "sc6"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2"
+          ],
+          "internal": "How paths are made canonical on each platform, which project contains a location when registered paths are nested, what removing one of several registrations of a project does, and what registering an ID for a path already registered without one does. The last three touch requirements that are still proposed and are put to the project owner in this design."
+        },
+        {
+          "storyId": "s4",
+          "owns": [
+            "sc7"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2",
+            "sc3",
+            "sc4",
+            "sc5",
+            "sc6"
+          ],
+          "internal": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives, given that the project's entries are never returned."
+        },
+        {
+          "storyId": "s5",
+          "owns": [
+            "sc8",
+            "sc9"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2"
+          ],
+          "internal": "The move of the embedding protocol into core/common, of its checks into core/utils and of its cache into core/cache/embedding, and the exact method signatures of the interfaces. The local model's instructions belong to the parser design and the calling agent's steering to the MCP adapter design. The loose matching technique, the ranking, the meaning of a score, how projects and history are laid out and how compaction works are left to the store design, and starting compaction on schedule to the memory server design."
+        }
+      ],
+      "rolloutPhase": "<not in any phase>",
+      "nonFunctional": {
+        "performance": "No targets are agreed.",
+        "security": "The user is whatever the caller passes and is not authenticated, so personal entries are separated for relevance, not protected from other local callers. Access token and origin checks are designed with the memory server.",
+        "observability": "Every process records activity in the shape of sc5; the client records its calls through the activity package.",
+        "durability": "Updates are idempotent: the session checkpoint decides whether a change is applied, unchanged or out of sequence, and a checkpoint advances only with stored entries. Removing a repository deletes nothing. The store design must keep this true across a failure between writing entries and advancing the checkpoint."
+      }
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "ModelChoice",
+          "signature": "ModelChoice(mode: ModelMode, provider: str, model: str, file: str | None = None)",
+          "parameters": [
+            {
+              "name": "mode",
+              "type": "ModelMode",
+              "purpose": "Whether the model runs locally or externally.",
+              "optional": false
+            },
+            {
+              "name": "provider",
+              "type": "str",
+              "purpose": "Who supplies the model; for a local model, where it is downloaded from.",
+              "optional": false
+            },
+            {
+              "name": "model",
+              "type": "str",
+              "purpose": "The provider's name of the model.",
+              "optional": false
+            },
+            {
+              "name": "file",
+              "type": "str | None",
+              "purpose": "The file of a local model.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "ModelChoice",
+            "meaning": "A checked, frozen choice that names a model and loads nothing."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "mode is not a ModelMode, provider or model is not usable text, a local choice has no file or has a model or file that is not a relative path, or an external choice has a file. The message starts with the field name and repeats no value."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "A local choice has a file; an external one has none.",
+            "The model and file of a local choice pass require_relative_path.",
+            "The provider is not checked against a list of known providers."
+          ]
+        },
+        {
+          "name": "load_settings",
+          "signature": "load_settings(locations: Locations) -> Settings",
+          "parameters": [
+            {
+              "name": "locations",
+              "type": "Locations",
+              "purpose": "Where the settings file is and the default log folder.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Settings",
+            "meaning": "The settings of the file, with a default for everything it leaves out, including inference_model, embedding_model and send_history."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_configuration",
+              "condition": "As before, and when models holds a table other than inference and embedding, a model table has a key it does not allow, a choice lacks mode, provider or model, file does not match the mode, or send_history is not true or false. The message names the file and the setting and repeats no value."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "A table that is absent gives that whole default choice, whatever the other table says.",
+            "The inference default is local, huggingface, google/gemma-4-E2B-it-qat-q4_0-gguf with gemma-4-E2B_q4_0-it.gguf; the embedding default is local, huggingface, Qwen/Qwen3-Embedding-0.6B-GGUF with Qwen3-Embedding-0.6B-Q8_0.gguf.",
+            "A choice stated in part is rejected, never completed from the default.",
+            "A models.inference table holding only send_history keeps the default inference choice.",
+            "An empty model table is rejected.",
+            "send_history is accepted in either mode and only in models.inference; it is false unless set.",
+            "The earlier models.extraction table is rejected as unknown."
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "ModelMode",
+        "change": "new",
+        "details": "A string enumeration in core/common/settings with the values local and external.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py",
+          "src/agent_pfc/core/config/loader.py"
+        ]
+      },
+      {
+        "entity": "ModelChoice",
+        "change": "field-modify",
+        "details": "source and file are replaced by mode, provider, model and an optional file, as AMD-48baae126251975e-4 states.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py",
+          "src/agent_pfc/core/config/loader.py",
+          "tests/test_config.py",
+          "tests/test_settings.py"
+        ]
+      },
+      {
+        "entity": "Settings",
+        "change": "field-modify",
+        "details": "extraction_model is renamed to inference_model and send_history, a boolean, is added; the settings file names them models.inference, models.embedding and models.inference.send_history.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py",
+          "src/agent_pfc/core/config/loader.py",
+          "tests/test_config.py",
+          "tests/test_settings.py"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "A model choice names a mode other than local or external.",
+          "detection": "The loader converts the text only when it is one of the two values, and ModelChoice refuses anything that is not a ModelMode.",
+          "response": "Failure invalid_configuration naming the file and models.<role>.mode, without the value.",
+          "userImpact": "The process does not start until the mode is corrected.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A model table states a choice but lacks mode, provider or model, or is empty.",
+          "detection": "The loader checks the three required keys before building the choice.",
+          "response": "Failure invalid_configuration naming the missing setting.",
+          "userImpact": "A chosen model is never mixed with part of the default.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A local choice has no file, or an external choice has one.",
+          "detection": "ModelChoice compares file with the mode.",
+          "response": "Failure invalid_configuration naming models.<role>.file.",
+          "userImpact": "The user adds or removes the file setting.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A local model or file is an absolute path or leaves its folder.",
+          "detection": "ModelChoice applies require_relative_path to both for a local choice.",
+          "response": "Failure invalid_configuration naming the setting, without the value.",
+          "userImpact": "The file cannot make a later download write outside the model folder.",
+          "recoverable": true
+        },
+        {
+          "scenario": "provider, model or file is blank or not text.",
+          "detection": "ModelChoice applies the shared text check.",
+          "response": "Failure invalid_configuration naming the setting.",
+          "userImpact": "The user corrects the value.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The file holds a table or key the models section does not allow, including models.extraction, source, or send_history outside models.inference.",
+          "detection": "The loader rejects every name not allowed at that place.",
+          "response": "Failure invalid_configuration naming the unknown setting.",
+          "userImpact": "An old or misplaced setting is reported rather than ignored.",
+          "recoverable": true
+        },
+        {
+          "scenario": "send_history is not true or false.",
+          "detection": "Settings requires a boolean.",
+          "response": "Failure invalid_configuration naming models.inference.send_history, without the value.",
+          "userImpact": "History is never allowed by a value that only looks true.",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "No file, or a file with no models section.",
+          "expected": "Both local defaults and send_history false."
+        },
+        {
+          "input": "A models section with no tables.",
+          "expected": "Both local defaults and send_history false."
+        },
+        {
+          "input": "A models.inference table holding only send_history = true.",
+          "expected": "The default inference choice with send_history true."
+        },
+        {
+          "input": "A local inference choice with send_history = true.",
+          "expected": "Accepted; it only matters once inference is external."
+        },
+        {
+          "input": "An external inference choice with no send_history.",
+          "expected": "Accepted with send_history false; refusing extraction belongs to the model runtime."
+        },
+        {
+          "input": "Only models.embedding given.",
+          "expected": "Inference stays the local default and send_history false."
+        },
+        {
+          "input": "An external model name holding '/' or ':'.",
+          "expected": "Accepted as given."
+        },
+        {
+          "input": "A local model of the form owner/repository.",
+          "expected": "Accepted, as it is a relative path."
+        }
+      ],
+      "invariantsToPreserve": []
+    },
+    "testStrategy": {
+      "testFramework": "pytest",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Prove the definitions check every model choice and the history flag.",
+          "subjects": [
+            "tests/test_settings.py: local and external model choices, a missing or surplus file, unsafe local names, wrong types and the history flag"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "Prove the loader reads, defaults and rejects the model settings from a real file.",
+          "subjects": [
+            "tests/test_config.py: no model settings give the local defaults and no history",
+            "tests/test_config.py: external inference leaves embedding at its default",
+            "tests/test_config.py: setting only embedding leaves inference unaffected",
+            "tests/test_config.py: sending history is reported when allowed, alone or with a choice",
+            "tests/test_config.py: bad, partial and misplaced model settings are refused naming the setting and no value",
+            "tests/test_config.py: the earlier extraction table is refused as unknown"
+          ],
+          "fixturesNeeded": [
+            "The temporary configuration files the existing loader tests write"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "Keep the package boundaries and the earlier stories passing.",
+          "subjects": [
+            "tests/test_architecture.py: the import table and no-cycle test"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_config.py: no model settings give the local defaults and no history"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_config.py: external inference leaves embedding at its default"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_config.py: setting only embedding leaves inference unaffected"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_config.py: sending history is reported when allowed, alone or with a choice"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_config.py: bad, partial and misplaced model settings are refused naming the setting and no value",
+            "tests/test_settings.py: local and external model choices, a missing or surplus file, unsafe local names, wrong types and the history flag"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "tests/test_config.py: the earlier extraction table is refused as unknown"
+          ]
+        }
+      ]
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "One choice shape, flag on Settings",
+        "oneLineSummary": "ModelChoice gains mode and provider and an optional file; Settings holds inference_model, embedding_model and send_history.",
+        "approach": "ModelChoice(mode, provider, model, file) serves both roles: file is required for a local choice and refused for an external one. Settings renames extraction_model to inference_model and gains send_history. The file format keeps the project owner's choice: [models.inference] and [models.embedding], with send_history inside the inference table, which the loader reads into Settings.",
+        "pros": [
+          "Smallest change to what Story s2 built: one definition, one loader function and one new field.",
+          "One shape for both roles matches how the file is written and what the amended settings contract states."
+        ],
+        "cons": [
+          "A file field that applies to one mode only is enforced by a check rather than by type.",
+          "The flag sits in the inference table in the file but on Settings in code."
+        ],
+        "costEstimate": "S"
+      },
+      {
+        "id": "a2",
+        "name": "Inference choice carries the flag",
+        "oneLineSummary": "A second definition for inference extends the model choice with send_history.",
+        "approach": "ModelChoice(mode, provider, model, file) as in the first shape, plus InferenceChoice, a ModelChoice with send_history. Settings holds an InferenceChoice and a ModelChoice, so code mirrors the tables of the file exactly.",
+        "pros": [
+          "The definitions mirror the file, so a failure names a field of the object that holds it.",
+          "Embedding cannot carry the flag by construction."
+        ],
+        "cons": [
+          "A second definition and a subclass to explain for one boolean.",
+          "Differs from the amended settings contract, which puts sendHistory on Settings."
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Meets every criterion but departs from the amended contract and adds a definition for one boolean."
+      },
+      {
+        "id": "a3",
+        "name": "A definition for each mode",
+        "oneLineSummary": "LocalModel and ExternalModel are separate definitions chosen by the mode in the file.",
+        "approach": "The file is written as the project owner chose, but the loader builds a LocalModel(provider, model, file) or an ExternalModel(provider, model). Settings holds either for each role, plus send_history.",
+        "pros": [
+          "A local choice cannot exist without a file, nor an external one with it, by type.",
+          "Later provider code can dispatch on the type."
+        ],
+        "cons": [
+          "Every reader of a choice has to branch on the type.",
+          "Differs from the amended settings contract, which states one ModelChoice with a mode."
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Only partial on ac2, departs from the amended contract and makes every reader of a choice branch on the type."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "findings": "s2: s6 replaces the model part of the settings contract sc4 that s2 built (ModelChoice, the two Settings fields, the models tables, the defaults), as the approved amendment AMD-48baae126251975e-4 now describes, and must keep its loader rules: every failure is invalid_configuration naming the file and setting without repeating a value, unknown names are rejected, a missing file gives all defaults, and a half choice is never completed from the default. Its tests of the old model tables will change. s1: s6 uses its Failure type, text check and relative path check unchanged; Provenance field names are not touched. s3: nothing consumed; its import table and file access rules in tests/test_architecture.py must keep passing. s3's build record shows t5 failed and was approved by override, which s6 does not depend on.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s3.json",
+        ".insrc/artifacts/AMD-48baae126251975e-4.json",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S002/LLD.md",
+        "src/agent_pfc/core/config/loader.py",
+        "src/agent_pfc/core/common/settings.py"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md"
+    },
+    {
+      "id": "c2",
+      "kind": "analyze-bundle",
+      "ref": "s1 bundle: what depends on the model settings"
+    },
+    {
+      "id": "c3",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md"
+    },
+    {
+      "id": "c4",
+      "kind": "stakeholder",
+      "ref": "Project owner's decisions on 2026-11-30: one model shape with a file for local choices, send_history under models.inference, and one descriptive amendment"
+    },
+    {
+      "id": "c5",
+      "kind": "step-output",
+      "ref": "s2 alternatives and s3 judgment"
+    },
+    {
+      "id": "c6",
+      "kind": "step-output",
+      "ref": "s4 contract detail, s5 error paths and s6 test strategy"
+    },
+    {
+      "id": "c7",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/settings.py"
+    },
+    {
+      "id": "c8",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/config/loader.py"
+    }
+  ]
+}
