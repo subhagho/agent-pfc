@@ -56,6 +56,7 @@ def test_links_are_resolved(root: Path) -> None:
         assert found == str(root / "Repo" / "Src" / "Main.py")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows removes '..' as text")
 def test_dot_dot_after_a_link_applies_to_its_target(root: Path) -> None:
     (root / "other").mkdir()
     link(root / "other" / "short", root / "Repo" / "Src")

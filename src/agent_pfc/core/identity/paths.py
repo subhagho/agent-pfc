@@ -20,7 +20,8 @@ def canonical_path(path: str) -> str:
     if not PurePath(require_text("path", path)).is_absolute():
         raise Failure(FailureKind.INVALID_INPUT, "path must be absolute")
     try:
-        # Links are resolved before any '..' that follows them.
+        # A '..' after a link applies to the link's target, except on Windows,
+        # which removes '..' as text before it follows links.
         resolved = os.path.realpath(path)
     except OSError:
         # Left as given: dropping a '..' here could name another folder.
