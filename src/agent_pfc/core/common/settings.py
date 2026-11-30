@@ -43,9 +43,7 @@ class ModelChoice:
             return
         if self.file is None:
             raise _invalid("file is required for a local model")
-        # Both name where a download is kept, so neither may leave that folder.
-        require_relative_path("model", self.model)
-        require_relative_path("file", self.file)
+        _require_download_names(self.provider, self.model, self.file)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -150,6 +148,20 @@ class Settings:
         ):
             if not isinstance(flag, bool):
                 raise _invalid(f"{name} must be true or false")
+
+
+def _require_download_names(provider: str, model: str, file: str) -> None:
+    """The names of a local model, which say where its download is kept.
+
+    None may lead out of that folder. The provider is one folder name, and no
+    part may hold ':', which on Windows can name a drive or a hidden stream.
+    """
+    for field, value in (("provider", provider), ("model", model), ("file", file)):
+        require_relative_path(field, value)
+        if ":" in value:
+            raise _invalid(f"{field} must not contain ':' for a local model")
+    if "/" in provider:
+        raise _invalid("provider must not contain '/' for a local model")
 
 
 def _require_count(name: str, value: object) -> int:

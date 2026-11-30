@@ -96,6 +96,8 @@ def test_a_local_and_an_external_model_choice_keep_their_values() -> None:
     # An external model's name is the provider's, whatever it looks like.
     for name in ("owner/model:latest", "/models/x", "a\\..\\b"):
         assert replace(EXTERNAL, model=name).model == name
+    # Nor is an external provider's name a folder.
+    assert replace(EXTERNAL, provider="a/b:c").provider == "a/b:c"
     nested = replace(MODEL, file="quantized/m.gguf")
     assert nested.file == "quantized/m.gguf"
 
@@ -126,6 +128,16 @@ def test_history_may_be_allowed_with_either_kind_of_model() -> None:
         (MODEL, "file", "../private.gguf"),
         (MODEL, "file", "/private.gguf"),
         (MODEL, "file", "c:/private.gguf"),
+        # A drive or a stream further along the path.
+        (MODEL, "model", "owner/d:private"),
+        (MODEL, "file", "sub/d:private"),
+        (MODEL, "file", "private.gguf:stream"),
+        (MODEL, "provider", "private/name"),
+        (MODEL, "provider", "private\\name"),
+        (MODEL, "provider", ".."),
+        (MODEL, "provider", "."),
+        (MODEL, "provider", "d:private"),
+        (MODEL, "provider", "name:private"),
     ],
 )
 def test_a_wrong_model_choice_is_rejected_naming_the_field_and_no_value(
