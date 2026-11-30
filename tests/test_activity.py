@@ -16,6 +16,7 @@ from failure_checks import assert_invalid
 
 from agent_pfc.core.activity.recorder import Activity, start_activity
 from agent_pfc.core.common.activity import ActivityLevel, ActivityRecord
+from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.settings import LoggingSettings
 from agent_pfc.core.locations.layout import current_locations
 
@@ -298,6 +299,24 @@ def test_the_size_limit_and_days_kept_come_from_the_settings(
     assert sorted(len(path.read_text().splitlines()) for path in written) == [1, 2]
 
 
+@pytest.mark.parametrize("cause", ["home", "temporary folder"])
+def test_starting_activity_fails_when_the_current_locations_cannot_be_found(
+    directory: Path, monkeypatch: pytest.MonkeyPatch, cause: str
+) -> None:
+    if cause == "home":
+        monkeypatch.setattr(Path, "home", lambda: Path("relative"))
+    else:
+        monkeypatch.setattr(os, "access", lambda *args, **kwargs: False)
+    handlers = list(logging.getLogger().handlers)
+    # Another log directory is set, and the process still stops.
+    settings = LoggingSettings(directory=str(directory))
+    with pytest.raises(Failure) as raised:
+        start_activity("worker", settings)
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+    assert logging.getLogger().handlers == handlers
+    assert not directory.exists()
+
+
 @pytest.mark.parametrize("default", [True, False])
 def test_only_the_default_directory_also_checks_the_folder_above(
     tmp_path: Path,
@@ -309,7 +328,10 @@ def test_only_the_default_directory_also_checks_the_folder_above(
     monkeypatch.setenv("TMPDIR", str(tmp_path))
     target = tmp_path / "target"
     target.mkdir()
-    above = tmp_path / (".agent-pfc" if default else "mine")
+    own = Path(current_locations().log_dir).parent
+    if hasattr(os, "geteuid"):
+        assert own == tmp_path / f".agent-pfc-{os.geteuid()}"
+    above = own if default else tmp_path / "mine"
     above.symlink_to(target, target_is_directory=True)
     directory = above / "logs"
     assert (str(directory) == str(current_locations().log_dir)) is default
