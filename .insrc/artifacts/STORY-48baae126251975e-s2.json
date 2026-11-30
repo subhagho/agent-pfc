@@ -18,6 +18,24 @@
         "relation": "derived-from"
       },
       "references": [],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#3",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": [
+          {
+            "kind": "task-list",
+            "at": "2026-11-30T08:05:06.100Z"
+          },
+          {
+            "kind": "design",
+            "at": "2026-11-30T08:05:08.425Z"
+          }
+        ]
+      },
       "attachments": [
         {
           "target": {
@@ -40,29 +58,33 @@
           "revision": 3,
           "at": "2026-11-30T08:41:27.732Z",
           "externalId": "7273221847"
-        }
-      ],
-      "binding": {
-        "reference": {
-          "entityId": "subhagho/agent-pfc#3",
-          "type": "github:issue",
-          "relation": "tracked-by"
         },
-        "createdAtRevision": 1,
-        "posted": [
-          {
-            "kind": "task-list",
-            "at": "2026-11-30T08:05:06.100Z"
+        {
+          "target": {
+            "entityId": "BUILD-48baae126251975e-s2",
+            "type": "BUILD",
+            "relation": "documents",
+            "fragment": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S002/BUILD.md"
           },
-          {
-            "kind": "design",
-            "at": "2026-11-30T08:05:08.425Z"
-          }
-        ]
-      }
+          "revision": 17,
+          "at": "2026-11-30T09:02:57.149Z",
+          "externalId": "7273671744"
+        },
+        {
+          "target": {
+            "entityId": "TESTS-48baae126251975e-s2",
+            "type": "TESTS",
+            "relation": "documents",
+            "fragment": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S002/TESTS.md"
+          },
+          "revision": 17,
+          "at": "2026-11-30T09:02:58.242Z",
+          "externalId": "7273672160"
+        }
+      ]
     },
     "lifecycle": {
-      "status": "draft",
+      "status": "completed",
       "revision": {
         "number": 1,
         "contentHash": "7f67311f00c6101c952763f219208b46e606b381c765f6354708dffd623980a3",

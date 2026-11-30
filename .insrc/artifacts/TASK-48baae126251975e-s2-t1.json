@@ -25,7 +25,6 @@
           "fragment": "revision 3"
         }
       ],
-      "attachments": [],
       "binding": {
         "reference": {
           "entityId": "subhagho/agent-pfc#4",
@@ -34,10 +33,11 @@
         },
         "createdAtRevision": 3,
         "posted": []
-      }
+      },
+      "attachments": []
     },
     "lifecycle": {
-      "status": "draft",
+      "status": "completed",
       "revision": {
         "number": 3,
         "contentHash": "c9987fc254d9875b7b8de1ca085f71ac3a0edd2b3b2342428373a69141b0652d",
