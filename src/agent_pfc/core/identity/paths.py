@@ -20,14 +20,26 @@ def canonical_path(path: str) -> str:
     if not PurePath(require_text("path", path)).is_absolute():
         raise Failure(FailureKind.INVALID_INPUT, "path must be absolute")
     try:
-        # A '..' after a link applies to the link's target, except on Windows,
-        # which removes '..' as text before it follows links.
-        resolved = os.path.realpath(path)
+        resolved = _without_links(path)
     except OSError:
         # Left as given: dropping a '..' here could name another folder.
         resolved = path
     # A name on disk need not be usable text.
     return require_text("path", _as_stored(PurePath(resolved)))
+
+
+def _without_links(path: str) -> str:
+    """`path` with links resolved, and '..' applying to a link's target."""
+    parts = PurePath(path).parts
+    current = parts[0]
+    for part in parts[1:]:
+        # Resolved before each '..': on Windows, realpath would otherwise
+        # remove '..' as text, along with the link before it.
+        if part == "..":
+            current = os.path.dirname(os.path.realpath(current))
+        else:
+            current = os.path.join(current, part)
+    return os.path.realpath(current)
 
 
 def _as_stored(path: PurePath) -> str:
