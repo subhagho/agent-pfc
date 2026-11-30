@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1795952447572-idtsek",
+    "runId": "wf-1796014491037-926u4p",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-11-29T11:42:14.390Z",
+    "createdAt": "2026-11-30T04:56:08.977Z",
     "epicCreatedAt": "2026-11-29T09:19:53.523Z",
     "attribution": {
       "outputs": [
@@ -15,21 +15,21 @@
         }
       ]
     },
-    "elapsedMs": 86590,
+    "elapsedMs": 77504,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "48baae126251975e",
     "epicSlug": "core-base-infrastructure-scopes",
     "storyId": "s2",
-    "lldRunId": "wf-1795952224178-utt981",
+    "lldRunId": "wf-1796013008563-6h87r0",
     "lldEffectiveHash": "7346a32a52b369816b514e90edd7322c65379d64edabfba79521cfa83555a352",
     "authoredBy": "controller",
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "97ef1c3ce2b6b223ab290b75f1cb975b8e170dacb25bf972fd35145157f10c32",
-        "at": "2026-11-29T11:42:14.470Z",
+        "number": 2,
+        "contentHash": "ce064c00b3e8b6e4acb5bd3ec7a14f13037c53fc99c6c4036fa1ea9bf5c3fc09",
+        "at": "2026-11-30T04:56:09.105Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -38,43 +38,47 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-11-29T12:11:18.749Z"
+        "at": "2026-11-30T05:04:10.050Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "e23f689768b0dc0c4b86dff1d92bf567e9acec77"
+    "revision": 2,
+    "rangeBase": "dbe860f9c7b77de31aae6e9e07f2156b8aaea657"
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "The build adds file locations and the settings and activity definitions, then the settings loader, then logging as a dated, size-limited file handler with the record format and start-up on top. Each of the five tasks leaves the whole test suite and type check passing; only the last adds a dependency, python-json-logger."
+      "prose": "Story s2 is already built, so this plan covers only what its revised design changes. First the home and temporary folders are resolved strictly and the default log folder becomes per user; then logging sends warnings and errors to standard error while files cannot be written, and the text rule is restated for agent-pfc's own records. Settings and their loading do not change and are checked by the whole test suite."
     },
     "tasks": [
       {
         "id": "t1",
-        "title": "Define and work out file locations",
-        "summary": "Add the Locations definition to common and the locations package with locate and current_locations.",
-        "size": "S",
+        "title": "Resolve the home and temporary folders strictly, with a per-user log folder",
+        "summary": "Give locate an optional user ID. Make current_locations reject an unreliable home, take the first usable temporary folder from the variables and the platform's usual folders, and pass the effective user ID where there is one. Update the location tests and the activity tests that rely on the old log folder name.",
+        "size": "M",
         "order": 1,
         "dependsOn": [],
         "acceptanceChecks": [
-          "Config, data, model and log locations are as designed for POSIX and Windows path types, with the contract's field names.",
-          "An undeterminable home folder or a folder that is not absolute fails as designed, and nothing is created or read.",
-          "Existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
+          "Logs are under .agent-pfc-<user ID>/logs when a user ID is given and under .agent-pfc/logs without one, for POSIX and Windows path types.",
+          "An undeterminable, empty, relative or root home fails with invalid_configuration.",
+          "Unusable temporary candidates are skipped in the designed order, and with none usable the call fails with invalid_configuration.",
+          "Finding the locations creates and writes nothing.",
+          "Starting activity fails when the locations cannot be found, also with another log directory set, and the default folder checks apply to the per-user folder.",
+          "mypy and the whole test suite pass."
         ],
         "derivedFrom": [
-          "c1"
+          "c1",
+          "c3"
         ],
         "tests": [
           {
@@ -83,172 +87,79 @@
           },
           {
             "level": "unit",
-            "name": "tests/test_locations.py: current locations use this platform's home and temporary folders"
+            "name": "tests/test_locations.py: a user ID names the temporary subfolder and nothing else"
           },
           {
             "level": "unit",
-            "name": "tests/test_locations.py: an unknown home or a relative folder fails and nothing is created"
+            "name": "tests/test_locations.py: current locations pass the user ID only where the platform has one"
           },
           {
             "level": "unit",
-            "name": "The whole existing test suite, including the import table over the real source tree, still passes"
+            "name": "tests/test_locations.py: an undeterminable, empty, relative or root home fails"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_locations.py: no usable temporary folder fails"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_locations.py: finding the current locations writes and creates nothing"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_activity.py: starting activity fails when the current locations cannot be found"
+          },
+          {
+            "level": "unit",
+            "name": "the whole test suite passes"
           }
         ]
       },
       {
         "id": "t2",
-        "title": "Define activity records and settings",
-        "summary": "Add ActivityLevel and ActivityRecord, then the settings definitions with their declared defaults and checks, to common.",
+        "title": "Send warnings and errors to standard error while logs cannot be written",
+        "summary": "In the dated file handler, write warning and error lines to standard error when a record cannot be written to a file, drop lower levels, and give the notice again at the first failure after a successful write. State in the activity record and record descriptions that the no conversation wording or entry text rule covers agent-pfc's own records.",
         "size": "M",
         "order": 2,
-        "dependsOn": [],
-        "acceptanceChecks": [
-          "Server, retrieval, compaction and logging defaults declared on the definitions equal the design, and field names match the contracts.",
-          "Each setting rejects a wrong type or range naming its dotted name without repeating the value; a boolean is not a number, and a relative or ~ log directory is rejected.",
-          "Existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
-        ],
-        "derivedFrom": [
-          "c1"
-        ],
-        "tests": [
-          {
-            "level": "unit",
-            "name": "tests/test_settings.py: declared defaults and field names match the contract"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_settings.py: each setting rejects a wrong type or range naming the setting"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_settings.py: an activity record has the contract's fields and rejects invalid values"
-          },
-          {
-            "level": "unit",
-            "name": "The whole existing test suite, including the import table over the real source tree, still passes"
-          }
-        ]
-      },
-      {
-        "id": "t3",
-        "title": "Load settings from the TOML file",
-        "summary": "Add the config package that reads the file, rejects unknown names, applies every default including both model choices and the log directory, and reports failures with the file and setting.",
-        "size": "M",
-        "order": 3,
         "dependsOn": [
-          "t1",
-          "t2"
+          "t1"
         ],
         "acceptanceChecks": [
-          "A missing or empty file gives all defaults, including both designed models and the log directory of the locations, and writes nothing.",
-          "A model table without both source and file fails naming the missing setting.",
-          "Every loading error case in the design raises invalid_configuration naming the file and, where there is one, the setting, and no invalid value is replaced by a default.",
-          "Model choices, retrieval limits and the off defaults of archiving and purging are returned as the acceptance criteria say.",
-          "Existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
+          "While files fail, each warning and error appears on standard error as the same JSON line and debug and info records do not.",
+          "The notice appears once per failure and again after a successful write followed by a failure.",
+          "A missing or failing standard error stops nothing and nothing reaches standard output.",
+          "Private permissions, link and owner refusals and partial-line removal behave as before.",
+          "The descriptions limit the text rule to agent-pfc's own records.",
+          "mypy and the whole test suite pass."
         ],
         "derivedFrom": [
-          "c1"
+          "c2",
+          "c3"
         ],
         "tests": [
           {
             "level": "unit",
-            "name": "tests/test_config.py: a missing or empty file gives every default and writes nothing"
+            "name": "tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped"
           },
           {
             "level": "unit",
-            "name": "tests/test_config.py: model choices in the file are returned, and the defaults when it names none"
+            "name": "tests/test_log_files.py: a failure is reported once and again after a recovery"
           },
           {
             "level": "unit",
-            "name": "tests/test_config.py: an unknown table or key fails naming the file and the setting"
+            "name": "tests/test_log_files.py: a missing or failing standard error stops nothing"
           },
           {
             "level": "unit",
-            "name": "tests/test_config.py: a malformed file or value fails naming the file and the setting without the value"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_config.py: a file mentioning neither archiving nor purging leaves both off"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_config.py: a count limit and a score threshold in the file are returned, with 20 and none by default"
-          },
-          {
-            "level": "unit",
-            "name": "The whole existing test suite, including the import table over the real source tree, still passes"
-          }
-        ]
-      },
-      {
-        "id": "t4",
-        "title": "Add dated, size-limited log files",
-        "summary": "Add the activity package's file handler: file names, a new file by date and size, cleanup by age, and the link and ownership checks, reporting failures once on standard error.",
-        "size": "M",
-        "order": 4,
-        "dependsOn": [
-          "t1",
-          "t2"
-        ],
-        "acceptanceChecks": [
-          "Files are named by process, date and process ID; the size limit starts a numbered file and an oversized record is written whole.",
-          "A new date starts a new file and cleans up; cleanup deletes only old files of the same process name and carries on past one it cannot delete.",
-          "An unwritable, linked or foreign-owned directory is reported once on standard error and nothing raises; a removed directory is recreated at the next file opening.",
-          "Existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
-        ],
-        "derivedFrom": [
-          "c1"
-        ],
-        "tests": [
-          {
-            "level": "unit",
-            "name": "tests/test_log_files.py: files are named by date and process and split by size"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_log_files.py: a new date starts a new file and removes only old files of the same process"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_log_files.py: an unwritable, linked or foreign-owned directory is reported once and nothing raises"
-          },
-          {
-            "level": "unit",
-            "name": "The whole existing test suite, including the import table over the real source tree, still passes"
-          }
-        ]
-      },
-      {
-        "id": "t5",
-        "title": "Start activity and write records",
-        "summary": "Add python-json-logger as a dependency, the record format and start_activity with the Activity object.",
-        "size": "M",
-        "order": 5,
-        "dependsOn": [
-          "t4"
-        ],
-        "acceptanceChecks": [
-          "Each line has exactly the contract's fields, for own records, other libraries' messages and attached exceptions without their text, with line breaks and non-Latin text on one line.",
-          "A process name of the wrong form fails, records below the set level are left out, and a message that cannot be formatted does not stop the process.",
-          "Two processes writing into one directory each name themselves and produce the same shape.",
-          "Nothing is written to standard output, and close removes only what start_activity added.",
-          "The dependency is declared in the project file; existing definitions, tests and the import table are unchanged; the whole test suite and type check pass."
-        ],
-        "derivedFrom": [
-          "c1"
-        ],
-        "tests": [
-          {
-            "level": "unit",
-            "name": "tests/test_activity.py: each line has exactly the contract's fields"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_activity.py: library messages and exceptions take the same shape without exception text"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_activity.py: names, levels, bad messages, standard output and closing behave as designed"
+            "name": "tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output"
           },
           {
             "level": "integration",
@@ -256,14 +167,56 @@
           },
           {
             "level": "unit",
-            "name": "The whole existing test suite, including the import table over the real source tree, still passes"
+            "name": "the whole test suite passes"
           }
         ]
       }
     ],
     "testStrategyCoverage": [
       {
-        "lldStrategyItem": "Location layout for POSIX and Windows path types",
+        "lldStrategyItem": "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: a user ID names the temporary subfolder and nothing else",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: current locations pass the user ID only where the platform has one",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: an undeterminable, empty, relative or root home fails",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: no usable temporary folder fails",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_locations.py: finding the current locations writes and creates nothing",
         "coveredByTaskIds": [
           "t1"
         ]
@@ -271,39 +224,69 @@
       {
         "lldStrategyItem": "Settings defaults, ranges and types",
         "coveredByTaskIds": [
-          "t2",
-          "t3"
+          "t1",
+          "t2"
         ]
       },
       {
         "lldStrategyItem": "Loading a missing, empty, partial, full, unreadable and malformed settings file",
         "coveredByTaskIds": [
-          "t3"
+          "t1",
+          "t2"
         ]
       },
       {
         "lldStrategyItem": "Activity record fields and the JSON line written",
         "coveredByTaskIds": [
-          "t2",
-          "t5"
+          "t2"
         ]
       },
       {
-        "lldStrategyItem": "Dated and size-limited files and cleanup",
+        "lldStrategyItem": "Dated, size-limited, private files and cleanup",
         "coveredByTaskIds": [
-          "t4"
+          "t2"
         ]
       },
       {
-        "lldStrategyItem": "Unwritable, linked and foreign-owned log directories",
+        "lldStrategyItem": "Linked and foreign-owned log folders and files, and partial writes",
         "coveredByTaskIds": [
-          "t4"
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_log_files.py: a failure is reported once and again after a recovery",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_log_files.py: a missing or failing standard error stops nothing",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_activity.py: starting activity fails when the current locations cannot be found",
+        "coveredByTaskIds": [
+          "t1"
         ]
       },
       {
         "lldStrategyItem": "Two processes writing at once",
         "coveredByTaskIds": [
-          "t5"
+          "t2"
         ]
       },
       {
@@ -317,10 +300,7 @@
         "lldStrategyItem": "The import table over the real source tree",
         "coveredByTaskIds": [
           "t1",
-          "t2",
-          "t3",
-          "t4",
-          "t5"
+          "t2"
         ]
       }
     ],
@@ -329,12 +309,11 @@
       "storiesCovered": [
         "s1"
       ],
-      "findings": "s1 gives the shared failure type and definition checks, reused unchanged. Its import test already allows the imports of the new packages. s2 changes none of s1's definitions, and its tests must keep passing. s1 was verified on macOS only.",
+      "findings": "s1's failure type and definition checks are used unchanged. The planned changes touch only this story's location and activity modules, one definition comment and their tests; no s1 file, shared contract signature or import table entry changes, and the s1 tests must keep passing. s1 was verified on macOS only.",
       "sources": [
         ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
         "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S001/TESTS.md",
-        "tests/test_architecture.py",
-        "pyproject.toml"
+        "tests/test_architecture.py"
       ]
     }
   },
@@ -342,7 +321,17 @@
     {
       "id": "c1",
       "kind": "prior-artifact",
-      "ref": "LLD s2 contractDetails, dataModelChanges, errorPaths and testStrategy"
+      "ref": "LLD s2 contract Locations"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s2 contract ActivityRecord"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s2 data model changes"
     }
   ]
 }
