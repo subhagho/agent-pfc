@@ -13,17 +13,22 @@ from agent_pfc.core.common.settings import (
     CompactionSettings,
     LoggingSettings,
     ModelChoice,
+    ModelMode,
     RetrievalSettings,
     ServerSettings,
     Settings,
 )
 
 DEFAULT_EMBEDDING_MODEL = ModelChoice(
-    source="Qwen/Qwen3-Embedding-0.6B-GGUF",
+    mode=ModelMode.LOCAL,
+    provider="huggingface",
+    model="Qwen/Qwen3-Embedding-0.6B-GGUF",
     file="Qwen3-Embedding-0.6B-Q8_0.gguf",
 )
-DEFAULT_EXTRACTION_MODEL = ModelChoice(
-    source="google/gemma-4-E2B-it-qat-q4_0-gguf",
+DEFAULT_INFERENCE_MODEL = ModelChoice(
+    mode=ModelMode.LOCAL,
+    provider="huggingface",
+    model="google/gemma-4-E2B-it-qat-q4_0-gguf",
     file="gemma-4-E2B_q4_0-it.gguf",
 )
 
@@ -35,7 +40,9 @@ _TOP_NAMES = (
     "compaction",
     "logging",
 )
-_MODEL_NAMES = ("embedding", "extraction")
+_MODEL_NAMES = ("embedding", "inference")
+# What a table that chooses a model must state; a local one needs a file too.
+_REQUIRED_OF_A_CHOICE = ("mode", "provider", "model")
 
 
 def load_settings(locations: Locations) -> Settings:
@@ -76,13 +83,21 @@ def _read(file: Path) -> dict[str, Any]:
 def _settings(document: dict[str, Any], log_directory: str) -> Settings:
     _require_known(document, _TOP_NAMES, "")
     models = _table(document, "models", "models", _MODEL_NAMES)
+    embedding = _model_table(models, "embedding")
+    inference = _model_table(models, "inference", "send_history")
+    send_history: Any = False
+    if inference is not None and "send_history" in inference:
+        send_history = inference.pop("send_history")
+        # It may be set alone, which keeps the default model.
+        inference = inference or None
     logging = _section(document, "logging", LoggingSettings)
     level = logging.get("level")
     if isinstance(level, str) and level in list(ActivityLevel):
         logging["level"] = ActivityLevel(level)
     return Settings(
-        embedding_model=_model(models, "embedding", DEFAULT_EMBEDDING_MODEL),
-        extraction_model=_model(models, "extraction", DEFAULT_EXTRACTION_MODEL),
+        embedding_model=_model(embedding, "embedding", DEFAULT_EMBEDDING_MODEL),
+        inference_model=_model(inference, "inference", DEFAULT_INFERENCE_MODEL),
+        send_history=send_history,
         server=ServerSettings(**_section(document, "server", ServerSettings)),
         archive_sessions=document.get("archive_sessions", False),
         retrieval=RetrievalSettings(
@@ -95,16 +110,29 @@ def _settings(document: dict[str, Any], log_directory: str) -> Settings:
     )
 
 
-def _model(models: dict[str, Any], name: str, default: ModelChoice) -> ModelChoice:
+def _model_table(
+    models: dict[str, Any], name: str, *others: str
+) -> dict[str, Any] | None:
+    """The table of a model, which may hold `others` too; none if left out."""
     if name not in models:
+        return None
+    known = (*_names(ModelChoice), *others)
+    return _table(models, name, f"models.{name}", known)
+
+
+def _model(
+    table: dict[str, Any] | None, name: str, default: ModelChoice
+) -> ModelChoice:
+    if table is None:
         return default
     dotted = f"models.{name}"
-    names = _names(ModelChoice)
-    table = _table(models, name, dotted, names)
     # Half a choice is never completed from the default.
-    for key in names:
+    for key in _REQUIRED_OF_A_CHOICE:
         if key not in table:
             raise _invalid(f"{dotted}.{key} is missing")
+    mode = table["mode"]
+    if isinstance(mode, str) and mode in list(ModelMode):
+        table["mode"] = ModelMode(mode)
     try:
         return ModelChoice(**table)
     except Failure as failure:

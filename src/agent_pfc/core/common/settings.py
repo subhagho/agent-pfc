@@ -7,23 +7,45 @@ own field.
 
 import math
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import PurePath
 
 from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.utils.validation import require_text
+from agent_pfc.core.utils.validation import require_relative_path, require_text
+
+
+class ModelMode(StrEnum):
+    """Where a model runs."""
+
+    LOCAL = "local"
+    EXTERNAL = "external"
 
 
 @dataclass(frozen=True, kw_only=True)
 class ModelChoice:
-    """A model by where it comes from and which file of it. Naming only."""
+    """A model by who supplies it and, if local, which file of it. Naming only."""
 
-    source: str
-    file: str
+    mode: ModelMode
+    # For a local model, where it is downloaded from.
+    provider: str
+    model: str
+    file: str | None = None
 
     def __post_init__(self) -> None:
-        require_text("source", self.source)
-        require_text("file", self.file)
+        if not isinstance(self.mode, ModelMode):
+            raise _invalid("mode must be local or external")
+        require_text("provider", self.provider)
+        require_text("model", self.model)
+        if self.mode is ModelMode.EXTERNAL:
+            if self.file is not None:
+                raise _invalid("file must be absent for an external model")
+            return
+        if self.file is None:
+            raise _invalid("file is required for a local model")
+        # Both name where a download is kept, so neither may leave that folder.
+        require_relative_path("model", self.model)
+        require_relative_path("file", self.file)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -101,7 +123,10 @@ class Settings:
     """One checked set of settings."""
 
     embedding_model: ModelChoice
-    extraction_model: ModelChoice
+    # Used for all inference work.
+    inference_model: ModelChoice
+    # Whether conversation history may be sent to an external inference model.
+    send_history: bool
     server: ServerSettings
     archive_sessions: bool
     retrieval: RetrievalSettings
@@ -111,7 +136,7 @@ class Settings:
     def __post_init__(self) -> None:
         for name, value, expected in (
             ("models.embedding", self.embedding_model, ModelChoice),
-            ("models.extraction", self.extraction_model, ModelChoice),
+            ("models.inference", self.inference_model, ModelChoice),
             ("server", self.server, ServerSettings),
             ("retrieval", self.retrieval, RetrievalSettings),
             ("compaction", self.compaction, CompactionSettings),
@@ -119,8 +144,12 @@ class Settings:
         ):
             if not isinstance(value, expected):
                 raise _invalid(f"{name} must be a {expected.__name__}")
-        if not isinstance(self.archive_sessions, bool):
-            raise _invalid("archive_sessions must be true or false")
+        for name, flag in (
+            ("models.inference.send_history", self.send_history),
+            ("archive_sessions", self.archive_sessions),
+        ):
+            if not isinstance(flag, bool):
+                raise _invalid(f"{name} must be true or false")
 
 
 def _require_count(name: str, value: object) -> int:

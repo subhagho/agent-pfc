@@ -11,6 +11,7 @@ from agent_pfc.core.common.settings import (
     CompactionSettings,
     LoggingSettings,
     ModelChoice,
+    ModelMode,
     RetrievalSettings,
     ServerSettings,
     Settings,
@@ -19,13 +20,25 @@ from agent_pfc.core.config.loader import load_settings
 from agent_pfc.core.locations.layout import locate
 
 EMBEDDING = ModelChoice(
-    source="Qwen/Qwen3-Embedding-0.6B-GGUF",
+    mode=ModelMode.LOCAL,
+    provider="huggingface",
+    model="Qwen/Qwen3-Embedding-0.6B-GGUF",
     file="Qwen3-Embedding-0.6B-Q8_0.gguf",
 )
-EXTRACTION = ModelChoice(
-    source="google/gemma-4-E2B-it-qat-q4_0-gguf",
+INFERENCE = ModelChoice(
+    mode=ModelMode.LOCAL,
+    provider="huggingface",
+    model="google/gemma-4-E2B-it-qat-q4_0-gguf",
     file="gemma-4-E2B_q4_0-it.gguf",
 )
+EXTERNAL = ModelChoice(
+    mode=ModelMode.EXTERNAL, provider="anthropic", model="claude-haiku-5-5"
+)
+EXTERNAL_TABLE = 'mode = "external"\nprovider = "anthropic"\n' + (
+    'model = "claude-haiku-5-5"\n'
+)
+LOCAL_TABLE = 'mode = "local"\nprovider = "p"\nmodel = "owner/m"\nfile = "m.gguf"\n'
+LOCAL = ModelChoice(mode=ModelMode.LOCAL, provider="p", model="owner/m", file="m.gguf")
 
 
 @pytest.fixture
@@ -36,7 +49,8 @@ def locations(tmp_path: Path) -> Locations:
 def _defaults(locations: Locations) -> Settings:
     return Settings(
         embedding_model=EMBEDDING,
-        extraction_model=EXTRACTION,
+        inference_model=INFERENCE,
+        send_history=False,
         server=ServerSettings(),
         archive_sessions=False,
         retrieval=RetrievalSettings(),
@@ -99,11 +113,15 @@ def test_every_setting_in_the_file_is_returned(
         f"""
         archive_sessions = true
         [models.embedding]
-        source = "owner/embed"
+        mode = "local"
+        provider = "huggingface"
+        model = "owner/embed"
         file = "embed.gguf"
-        [models.extraction]
-        source = "owner/extract"
-        file = "extract.gguf"
+        [models.inference]
+        mode = "external"
+        provider = "anthropic"
+        model = "claude-haiku-5-5"
+        send_history = true
         [server]
         host = "0.0.0.0"
         port = 8000
@@ -121,8 +139,14 @@ def test_every_setting_in_the_file_is_returned(
         """,
     )
     assert settings == Settings(
-        embedding_model=ModelChoice(source="owner/embed", file="embed.gguf"),
-        extraction_model=ModelChoice(source="owner/extract", file="extract.gguf"),
+        embedding_model=ModelChoice(
+            mode=ModelMode.LOCAL,
+            provider="huggingface",
+            model="owner/embed",
+            file="embed.gguf",
+        ),
+        inference_model=EXTERNAL,
+        send_history=True,
         server=ServerSettings(host="0.0.0.0", port=8000),
         archive_sessions=True,
         retrieval=RetrievalSettings(max_results=5, min_score=0),
@@ -137,16 +161,156 @@ def test_every_setting_in_the_file_is_returned(
     assert settings.logging.level is ActivityLevel.DEBUG
 
 
-@pytest.mark.parametrize("name", ["embedding", "extraction"])
-def test_one_model_choice_leaves_the_other_at_its_default(
-    locations: Locations, name: str
+@pytest.mark.parametrize("content", ["", "[server]\nport = 8000\n", "[models]\n"])
+def test_no_model_settings_give_the_local_defaults_and_no_history(
+    locations: Locations, content: str
 ) -> None:
-    settings = _load(
-        locations, f'[models.{name}]\nsource = "owner/model"\nfile = "m.gguf"\n'
+    settings = _load(locations, content)
+    assert (settings.inference_model, settings.embedding_model) == (
+        INFERENCE,
+        EMBEDDING,
     )
-    chosen = ModelChoice(source="owner/model", file="m.gguf")
-    assert settings.embedding_model == (chosen if name == "embedding" else EMBEDDING)
-    assert settings.extraction_model == (chosen if name == "extraction" else EXTRACTION)
+    assert settings.send_history is False
+
+
+def test_external_inference_leaves_embedding_at_its_default(
+    locations: Locations,
+) -> None:
+    settings = _load(locations, f"[models.inference]\n{EXTERNAL_TABLE}")
+    assert settings.inference_model == EXTERNAL
+    assert settings.embedding_model == EMBEDDING
+    assert settings.send_history is False
+
+
+@pytest.mark.parametrize(
+    ("table", "chosen"),
+    [
+        (LOCAL_TABLE, LOCAL),
+        # An external embedding model is as good as a local one.
+        (EXTERNAL_TABLE, EXTERNAL),
+    ],
+)
+def test_setting_only_embedding_leaves_inference_unaffected(
+    locations: Locations, table: str, chosen: ModelChoice
+) -> None:
+    settings = _load(locations, f"[models.embedding]\n{table}")
+    assert settings.embedding_model == chosen
+    assert settings.inference_model == INFERENCE
+    assert settings.send_history is False
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+@pytest.mark.parametrize(
+    ("table", "chosen"),
+    [("", INFERENCE), (LOCAL_TABLE, LOCAL), (EXTERNAL_TABLE, EXTERNAL)],
+)
+def test_sending_history_is_reported_as_set_alone_or_with_a_choice(
+    locations: Locations, table: str, chosen: ModelChoice, allowed: bool
+) -> None:
+    flag = "true" if allowed else "false"
+    settings = _load(locations, f"[models.inference]\n{table}send_history = {flag}\n")
+    assert settings.send_history is allowed
+    assert settings.inference_model == chosen
+    assert settings.embedding_model == EMBEDDING
+
+
+def _table_with(name: str, value: str | None, base: str = LOCAL_TABLE) -> str:
+    """An inference table of `base`, with one setting replaced or left out."""
+    lines = [line for line in base.splitlines() if not line.startswith(f"{name} =")]
+    if value is not None:
+        lines.append(f"{name} = {value}")
+    return "[models.inference]\n" + "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize(
+    ("content", "name"),
+    [
+        (_table_with("mode", '"private"'), "mode"),
+        (_table_with("mode", '"Local"'), "mode"),
+        (_table_with("mode", "1"), "mode"),
+        (_table_with("provider", '""'), "provider"),
+        (_table_with("provider", "1"), "provider"),
+        (_table_with("model", '" "'), "model"),
+        (_table_with("model", '"/private/model"'), "model"),
+        (_table_with("model", '"private/../model"'), "model"),
+        (_table_with("file", '"../private.gguf"'), "file"),
+        (_table_with("file", '"/private.gguf"'), "file"),
+        (_table_with("file", '"c:/private.gguf"'), "file"),
+        (_table_with("file", "1"), "file"),
+        (_table_with("file", None), "file"),
+        (_table_with("file", '"private.gguf"', EXTERNAL_TABLE), "file"),
+        (_table_with("send_history", '"private"'), "send_history"),
+        (_table_with("send_history", "1"), "send_history"),
+        ('[models.inference]\nsend_history = "true"', "send_history"),
+    ],
+)
+def test_a_bad_model_setting_is_refused_naming_it_and_no_value(
+    locations: Locations, content: str, name: str
+) -> None:
+    _write(locations, content)
+    message = _rejection(locations)
+    assert message.startswith(f"models.inference.{name} "), message
+    assert "private" not in message
+
+
+@pytest.mark.parametrize(
+    ("content", "missing"),
+    [
+        (_table_with("mode", None), "models.inference.mode"),
+        (_table_with("provider", None), "models.inference.provider"),
+        (_table_with("model", None), "models.inference.model"),
+        ("[models.inference]", "models.inference.mode"),
+        ('[models.inference]\nfile = "f"', "models.inference.mode"),
+        # The flag does not complete a choice.
+        (
+            '[models.inference]\nmode = "local"\nsend_history = true',
+            "models.inference.provider",
+        ),
+        ("[models.embedding]", "models.embedding.mode"),
+        ('[models.embedding]\nmode = "external"', "models.embedding.provider"),
+    ],
+)
+def test_a_partial_model_choice_is_refused_naming_the_missing_setting(
+    locations: Locations, content: str, missing: str
+) -> None:
+    _write(locations, content)
+    assert _rejection(locations) == f"{missing} is missing"
+
+
+@pytest.mark.parametrize(
+    ("content", "name"),
+    [
+        (
+            f"[models.embedding]\n{LOCAL_TABLE}send_history = true",
+            "models.embedding.send_history",
+        ),
+        ("[models.embedding]\nsend_history = true", "models.embedding.send_history"),
+        ("[models]\nsend_history = true", "models.send_history"),
+        ("send_history = true", "send_history"),
+        (_table_with("source", '"private"'), "models.inference.source"),
+        ('[models.embedding]\nsource = "private"', "models.embedding.source"),
+    ],
+)
+def test_a_misplaced_or_old_model_setting_is_refused_as_unknown(
+    locations: Locations, content: str, name: str
+) -> None:
+    _write(locations, content)
+    assert _rejection(locations) == f"{name} is not a recognised setting"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '[models.extraction]\nsource = "private"\nfile = "private"',
+        f"[models.extraction]\n{LOCAL_TABLE}",
+        "[models.extraction]",
+    ],
+)
+def test_the_earlier_extraction_table_is_refused_as_unknown(
+    locations: Locations, content: str
+) -> None:
+    _write(locations, content)
+    assert _rejection(locations) == "models.extraction is not a recognised setting"
 
 
 def test_a_file_without_archiving_or_purging_leaves_both_off(
@@ -179,7 +343,7 @@ def test_retrieval_limits_in_the_file_are_returned(locations: Locations) -> None
         ("private = 1", "private"),
         ("[private]", "private"),
         ("[models.private]", "models.private"),
-        ('[models.embedding]\nsource="a"\nfile="b"\nx=1', "models.embedding.x"),
+        (f"[models.embedding]\n{LOCAL_TABLE}x=1", "models.embedding.x"),
         ("[server]\nprivate = 1", "server.private"),
         ("[server.private]", "server.private"),
         ("[retrieval]\nprivate = 1", "retrieval.private"),
@@ -203,6 +367,7 @@ def test_an_unknown_table_or_key_fails_naming_it(
         ("compaction = []", "compaction"),
         ("[[logging]]", "logging"),
         ('[models]\nembedding = "private"', "models.embedding"),
+        ('[models]\ninference = "private"', "models.inference"),
         ("[archive_sessions]", "archive_sessions"),
         ("[server.port]", "server.port"),
         ('archive_sessions = "private"', "archive_sessions"),
@@ -221,8 +386,6 @@ def test_an_unknown_table_or_key_fails_naming_it(
         ("[logging.level]", "logging.level"),
         ("[logging]\nmax_size_mb = 1.5", "logging.max_size_mb"),
         ("[logging]\nkeep_days = 0", "logging.keep_days"),
-        ('[models.embedding]\nsource = ""\nfile = "f"', "models.embedding.source"),
-        ('[models.extraction]\nsource = "s"\nfile = 1', "models.extraction.file"),
     ],
 )
 def test_a_malformed_value_fails_naming_the_setting_without_it(
@@ -232,21 +395,6 @@ def test_a_malformed_value_fails_naming_the_setting_without_it(
     message = _rejection(locations)
     assert message.startswith(f"{name} "), message
     assert "private" not in message
-
-
-@pytest.mark.parametrize(
-    ("content", "missing"),
-    [
-        ('[models.embedding]\nsource = "s"', "models.embedding.file"),
-        ('[models.extraction]\nfile = "f"', "models.extraction.source"),
-        ("[models.embedding]", "models.embedding.source"),
-    ],
-)
-def test_half_a_model_choice_fails_naming_the_missing_setting(
-    locations: Locations, content: str, missing: str
-) -> None:
-    _write(locations, content)
-    assert _rejection(locations) == f"{missing} is missing"
 
 
 @pytest.mark.parametrize(

@@ -14,16 +14,23 @@ from agent_pfc.core.common.settings import (
     CompactionSettings,
     LoggingSettings,
     ModelChoice,
+    ModelMode,
     RetrievalSettings,
     ServerSettings,
     Settings,
 )
 
 DIRECTORY = str(Path.cwd() / "logs")
-MODEL = ModelChoice(source="owner/model", file="model.gguf")
+MODEL = ModelChoice(
+    mode=ModelMode.LOCAL, provider="huggingface", model="owner/model", file="m.gguf"
+)
+EXTERNAL = ModelChoice(
+    mode=ModelMode.EXTERNAL, provider="anthropic", model="claude-haiku-5-5"
+)
 SETTINGS = Settings(
     embedding_model=MODEL,
-    extraction_model=MODEL,
+    inference_model=MODEL,
+    send_history=False,
     server=ServerSettings(),
     archive_sessions=False,
     retrieval=RetrievalSettings(),
@@ -55,7 +62,7 @@ def test_declared_defaults_match_the_design() -> None:
 @pytest.mark.parametrize(
     ("definition", "names"),
     [
-        (ModelChoice, "source file"),
+        (ModelChoice, "mode provider model file"),
         (ServerSettings, "host port"),
         (RetrievalSettings, "max_results min_score"),
         (CompactionSettings, "interval_minutes purge_after_days"),
@@ -63,8 +70,8 @@ def test_declared_defaults_match_the_design() -> None:
         (
             Settings,
             (
-                "embedding_model extraction_model server archive_sessions "
-                "retrieval compaction logging"
+                "embedding_model inference_model send_history server "
+                "archive_sessions retrieval compaction logging"
             ),
         ),
         (ActivityRecord, "at process level event message"),
@@ -72,6 +79,63 @@ def test_declared_defaults_match_the_design() -> None:
 )
 def test_field_names_match_the_contract(definition: type, names: str) -> None:
     assert [field.name for field in fields(definition)] == names.split()
+
+
+def test_model_modes_are_the_contracts() -> None:
+    assert [mode.value for mode in ModelMode] == ["local", "external"]
+
+
+def test_a_local_and_an_external_model_choice_keep_their_values() -> None:
+    assert (MODEL.mode, MODEL.provider, MODEL.model, MODEL.file) == (
+        "local",
+        "huggingface",
+        "owner/model",
+        "m.gguf",
+    )
+    assert EXTERNAL.file is None
+    # An external model's name is the provider's, whatever it looks like.
+    for name in ("owner/model:latest", "/models/x", "a\\..\\b"):
+        assert replace(EXTERNAL, model=name).model == name
+    nested = replace(MODEL, file="quantized/m.gguf")
+    assert nested.file == "quantized/m.gguf"
+
+
+def test_history_may_be_allowed_with_either_kind_of_model() -> None:
+    for model in (MODEL, EXTERNAL):
+        allowed = replace(SETTINGS, inference_model=model, send_history=True)
+        assert allowed.send_history is True
+
+
+@pytest.mark.parametrize(
+    ("choice", "field", "value"),
+    [
+        (MODEL, "mode", "local"),
+        (MODEL, "mode", None),
+        (MODEL, "provider", " "),
+        (MODEL, "provider", 1),
+        (EXTERNAL, "model", ""),
+        (EXTERNAL, "model", None),
+        (EXTERNAL, "model", "private\0"),
+        (EXTERNAL, "file", "private.gguf"),
+        (MODEL, "file", None),
+        (MODEL, "file", " "),
+        (MODEL, "file", 1),
+        (MODEL, "model", "/private"),
+        (MODEL, "model", "private/../model"),
+        (MODEL, "model", "private\\model"),
+        (MODEL, "file", "../private.gguf"),
+        (MODEL, "file", "/private.gguf"),
+        (MODEL, "file", "c:/private.gguf"),
+    ],
+)
+def test_a_wrong_model_choice_is_rejected_naming_the_field_and_no_value(
+    choice: ModelChoice, field: str, value: object
+) -> None:
+    changes: dict[str, Any] = {field: value}
+    assert_invalid(field, lambda: replace(choice, **changes))
+    with pytest.raises(Failure) as raised:
+        replace(choice, **changes)
+    assert "private" not in raised.value.message
 
 
 def test_activity_levels_are_the_contracts() -> None:
@@ -132,10 +196,11 @@ def test_each_setting_accepts_the_edges_of_its_range(
         (SETTINGS.logging, "logging.max_size_mb", 0),
         (SETTINGS.logging, "logging.max_size_mb", True),
         (SETTINGS.logging, "logging.keep_days", -7),
-        (MODEL, "source", " "),
-        (MODEL, "file", None),
         (SETTINGS, "models.embedding", "owner/model"),
-        (SETTINGS, "models.extraction", None),
+        (SETTINGS, "models.inference", None),
+        (SETTINGS, "models.inference.send_history", 1),
+        (SETTINGS, "models.inference.send_history", None),
+        (SETTINGS, "models.inference.send_history", "true"),
         (SETTINGS, "server", None),
         (SETTINGS, "archive_sessions", 1),
         (SETTINGS, "retrieval", {}),
@@ -148,7 +213,7 @@ def test_a_wrong_setting_is_rejected_naming_it(
 ) -> None:
     attribute = {
         "models.embedding": "embedding_model",
-        "models.extraction": "extraction_model",
+        "models.inference": "inference_model",
     }.get(name, name.rpartition(".")[2])
     assert_invalid(name, lambda: replace(definition, **{attribute: value}))
 
