@@ -32,7 +32,7 @@
     "storyTitle": "Configure local or external inference and embedding models",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "completed",
       "revision": {
         "number": 2,
         "contentHash": "b2f735f8bcd1b4419f9fb00b62e192442183d967df35556ae7b39cb5f61f044f",

@@ -1,0 +1,441 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "2004e051bd18afb0e69805d358c52bc4c8e3c0622ca61f02078dad7d103a6d03",
+        "at": "2026-11-30T18:50:20.076Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "48baae126251975e",
+    "storyId": "s6",
+    "createdAt": "2026-11-30T17:56:03.058Z",
+    "updatedAt": "2026-11-30T18:50:20.055Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "revision": 2
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "t1",
+        "commit": "2d45ac3",
+        "ranAt": "2026-11-30T18:50:20.055Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_settings.py: local and external model choices, a missing or surplus file, unsafe local names, wrong types and the history flag",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_a_local_and_an_external_model_choice_keep_their_values",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_model_modes_are_the_contracts",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_a_wrong_model_choice_is_rejected_naming_the_field_and_no_value",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_history_may_be_allowed_with_either_kind_of_model",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_a_wrong_setting_is_rejected_naming_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_field_names_match_the_contract",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: no model settings give the local defaults and no history",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_no_model_settings_give_the_local_defaults_and_no_history",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_missing_file_gives_every_default_and_writes_nothing",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: external inference leaves embedding at its default",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_external_inference_leaves_embedding_at_its_default",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: setting only embedding leaves inference unaffected",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_setting_only_embedding_leaves_inference_unaffected",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: sending history is reported when allowed, alone or with a choice",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_sending_history_is_reported_as_set_alone_or_with_a_choice",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_every_setting_in_the_file_is_returned",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: bad, partial and misplaced model settings are refused naming the setting and no value",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_bad_model_setting_is_refused_naming_it_and_no_value",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_partial_model_choice_is_refused_naming_the_missing_setting",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_misplaced_or_old_model_setting_is_refused_as_unknown",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: the earlier extraction table is refused as unknown",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_the_earlier_extraction_table_is_refused_as_unknown",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: the import table and no-cycle test",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_activity.py",
+                "title": "test_an_own_record_has_exactly_the_contracts_fields",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_definitions.py",
+                "title": "test_outcomes_are_the_agreed_ones",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_modules.py",
+                "title": "test_parents_and_the_path_itself_are_listed_shallowest_first",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_paths.py",
+                "title": "test_a_stored_spelling_is_returned_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_rules.py",
+                "title": "test_an_unmatched_registration_creates_a_project",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_locations.py",
+                "title": "test_locations_are_under_the_home_and_temporary_folders",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_log_files.py",
+                "title": "test_a_file_is_named_by_process_date_and_process_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_registration_and_project_keep_valid_values",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_key_with_the_parts_its_reach_needs_is_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_each_check_returns_an_accepted_value_unchanged",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_activity.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 918,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 584,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 487,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 588,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 673,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 560,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 538,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 588,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_modules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 564,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_paths.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 597,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_rules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 847,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 566,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_locations.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 632,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_log_files.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 606,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_projects.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 563,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_scopes.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 556,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 601,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 571,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_activity.py: judged by its exit code alone: its test cases are not checked individually; tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_modules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_paths.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_rules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_locations.py: judged by its exit code alone: its test cases are not checked individually; tests/test_log_files.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}

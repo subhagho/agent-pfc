@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-932ae8a2-bb07-4437-bbdc-1a9b5224cac3",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T17:46:16.291Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s6",
+    "envelope": {
+      "description": "The Tasks of s6",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s6",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s6",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "8dfa94bb820d27010f4c6936736519f8d1b0e0b6d7c3eca38ba9d93398339531",
+        "at": "2026-11-30T17:46:16.292Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "planRevision": 1,
+    "taskIds": [
+      "t1"
+    ],
+    "nextNumber": 2
+  },
+  "citations": []
+}
