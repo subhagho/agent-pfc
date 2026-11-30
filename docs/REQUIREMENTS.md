@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.8. 30 November 2026.
+Version 0.9. 30 November 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -59,13 +59,13 @@ E1: that design decisions count as instructions is agreed.
 | C1 | The coding agent does not write memory. Entries come from parsing chat history with a local model. | Agreed |
 | C2 | Parsing is a batch run, started by timed triggers in the agent-pfc daemon. | Agreed |
 | C3 | A run covers all available conversation histories. | Agreed |
-| C4 | Each session is processed from its last checkpoint up to 5 minutes before the run. | Agreed |
+| C4 | Each session is processed from its last checkpoint up to 5 minutes before the run. Earlier messages may be read again as context. | Agreed |
 | C5 | Parsing analyses a moving window of messages, not one turn at a time. | Agreed |
-| C6 | Conversational turns are ignored. New instructions and data points are classified and stored if required. | Agreed |
+| C6 | A conversational turn makes no entry by itself. One that answers a question or proposal is read with it (C23). New instructions and data points are classified and stored if required. | Agreed |
 | C7 | Parsing runs in its own worker process, started by the daemon. | Agreed |
 | C8 | The history of command-line coding agents is made available to the daemon. | Agreed |
-| C9 | Tool output, compaction summaries, subagent traffic and injected messages are excluded. Pasted text is marked as pasted. | Proposed |
-| C10 | Updates are idempotent. A session's checkpoint decides which file is read and from where, and advances only after the entries are confirmed stored. Submitting again without new turns changes nothing. | Agreed |
+| C9 | Tool output, compaction summaries, subagent traffic and injected messages are excluded. A question or approval request that the agent puts to the user through a tool, and the user's answer, are kept. Pasted text is marked as pasted. | Proposed |
+| C10 | Updates are idempotent. A session's checkpoint decides which file is read and where its new turns begin, and advances only after the entries are confirmed stored. Reading earlier turns again, or submitting again without new turns, changes nothing. | Agreed |
 | C11 | Only one run is active at a time. Missed triggers lead to one run, not one per missed trigger. | Proposed |
 | C12 | When sessions overlap, the later message wins. | Proposed |
 | C13 | Support Claude Code history first, then Codex. | Proposed |
@@ -79,6 +79,7 @@ E1: that design decisions count as instructions is agreed.
 | C21 | Image content in a prompt is not processed. The agent is expected to have processed the image, so what it showed is taken from the agent's later responses. | Agreed |
 | C22 | An image's place in a message is marked. If no response in the window says what the image showed, no entry that depends on it is made. | Proposed |
 | C23 | Whether the user stated or accepted something is judged from the conversation, including the agent's messages. A reply such as "yes" or "no" is read with the question or proposal it answers, and the entry states the resulting rule in full. | Agreed |
+| C24 | An entry is kept only if at least one of its sources is a new turn, one after the checkpoint, so that reading earlier turns again does not bring back an old rule. | Proposed |
 
 ## 5. Querying
 
@@ -219,7 +220,7 @@ Module 1 comes first because the others build on it. Its contents are:
 | 5 | Process lifecycle | N7, N8, C11 |
 | 6 | Memory server | V1, V3 to V7, P1, P3 to P5, Q15 |
 | 7 | MCP adapter | Q1 to Q9 |
-| 8 | History readers | C3, C8, C9, C13 to C15, C17 |
-| 9 | Parser | C5, C6, C16, C18, C19, E4, E5, E7 to E9, E13 |
+| 8 | History readers | C3, C8, C9, C13 to C15, C17, C22 |
+| 9 | Parser | C5, C6, C16, C18, C19, C21 to C24, E4, E5, E7 to E9, E13 |
 | 10 | Daemon | C2, C4, C7, C10, C12, C20 |
 | 11 | Installer | M6 to M8, S4 |
