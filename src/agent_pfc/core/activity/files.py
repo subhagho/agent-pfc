@@ -5,6 +5,7 @@ import os
 import re
 import stat
 import sys
+import threading
 from contextlib import suppress
 from datetime import date, datetime
 from pathlib import Path
@@ -25,6 +26,9 @@ _APPEND_FLAGS = (
     | getattr(os, "O_BINARY", 0)
 )
 
+# Marks the thread that is writing to standard error.
+_standard_error = threading.local()
+
 
 class DatedFileHandler(logging.Handler):
     """Writes each record as a line of `process-date-processid[-number].jsonl`.
@@ -33,13 +37,14 @@ class DatedFileHandler(logging.Handler):
     the file system, a warning or error goes to standard error as the same line, a
     lower record is dropped, and later records are tried in files again. A notice
     on standard error says when this starts, and says so again if it starts anew
-    after a record has reached a file. The directory is checked, and made if
+    after a record has reached a file. Whatever writing to standard error itself
+    logs is not written there again. The directory is checked, and made if
     missing, before every opening, and nothing is written through a link, into
     another user's folder or into anything but a file of this user with one name.
 
-    Files, and the directory when made here, are private to their owner. With
-    `above`, both folders are agent-pfc's own and are made private if they were
-    not; any other existing folder keeps its permissions.
+    Files, and every folder made here, are private to their owner. With `above`,
+    both folders are agent-pfc's own and are made private if they were not; any
+    other existing folder keeps its permissions.
     """
 
     def __init__(
@@ -99,7 +104,7 @@ class DatedFileHandler(logging.Handler):
     def _prepare(self) -> None:
         # Outermost first: nothing is made inside a folder that fails the checks.
         for folder in self._folders:
-            folder.mkdir(mode=_FOLDER_MODE, parents=True, exist_ok=True)
+            _make_folder(folder)
             _require_own_folder(folder)
             if self._own_folders:
                 _make_private(folder)
@@ -160,10 +165,29 @@ class DatedFileHandler(logging.Handler):
 
 
 def _to_standard_error(line: str) -> None:
-    # There may be no standard error to write to, or it may refuse.
-    if sys.stderr is not None:
+    # Standard error may be sent back into logging. Writing what that logs would
+    # come here again, without end.
+    if sys.stderr is None or getattr(_standard_error, "writing", False):
+        return
+    _standard_error.writing = True
+    try:
+        # It may refuse.
         with suppress(OSError, ValueError):
             sys.stderr.write(line)
+    finally:
+        _standard_error.writing = False
+
+
+def _make_folder(folder: Path) -> None:
+    """Makes the folder and any missing above it, each private to its owner."""
+    # mkdir's own `parents` gives the folders above the ordinary permissions.
+    try:
+        folder.mkdir(mode=_FOLDER_MODE, exist_ok=True)
+    except FileNotFoundError:
+        if folder.parent == folder:
+            raise
+        _make_folder(folder.parent)
+        folder.mkdir(mode=_FOLDER_MODE, exist_ok=True)
 
 
 def _require_own_folder(folder: Path) -> None:

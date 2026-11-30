@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import stat
+import threading
 from collections.abc import Iterator
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -363,20 +364,6 @@ def test_a_missing_or_failing_standard_error_stops_nothing(
     assert capsys.readouterr() == ("", "")
 
 
-def test_a_message_that_cannot_be_formatted_loses_only_that_record(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    class Unprintable:
-        def __str__(self) -> str:
-            raise ValueError("no text")
-
-    handler = _handler(tmp_path)
-    _emit(handler, Unprintable())
-    _emit(handler, "next")
-    assert _files(tmp_path) == {_name(): "next\n"}
-    assert "Logging error" in capsys.readouterr().err
-
-
 def _mode(path: Path) -> int:
     return stat.S_IMODE(path.lstat().st_mode)
 
@@ -392,6 +379,116 @@ def open_mask() -> Iterator[None]:
 posix_only = pytest.mark.skipif(
     not hasattr(os, "geteuid"), reason="no such permissions"
 )
+
+
+class _ToLog(io.TextIOBase):
+    """Standard error that is sent back into logging, as some services do."""
+
+    def __init__(self, logger: logging.Logger) -> None:
+        self.logger = logger
+        self.written: list[str] = []
+
+    def write(self, text: str) -> int:
+        self.written.append(text)
+        # Fails the test where a process would go round for ever.
+        assert len(self.written) <= 20, "standard error is feeding itself"
+        self.logger.warning("%s", text)
+        return len(text)
+
+
+def _logger(
+    handler: logging.Handler, monkeypatch: pytest.MonkeyPatch
+) -> logging.Logger:
+    logger = logging.Logger("redirected")  # noqa: LOG001 - left unregistered
+    monkeypatch.setattr(logger, "handlers", [handler])
+    return logger
+
+
+def test_standard_error_sent_back_into_logging_does_not_feed_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    directory = tmp_path / "logs"
+    directory.touch()
+    with monkeypatch.context() as patch:
+        handler = _handler(directory, max_bytes=10**9)
+        logger = _logger(handler, monkeypatch)
+        stream = _ToLog(logger)
+        patch.setattr("sys.stderr", stream)
+        logger.warning("first")
+        logger.warning("second")
+    # The notice comes first, from the handler's start, before the redirection.
+    assert stream.written == ["first\n", "second\n"]
+    directory.unlink()
+    logger.warning("recovered")
+    assert _files(directory) == {_name(): "recovered\n"}
+
+
+def test_a_failure_that_starts_after_the_redirection_does_not_feed_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    directory = tmp_path / "logs"
+    handler = _handler(directory, max_bytes=10**9)
+    logger = _logger(handler, monkeypatch)
+    stream = _ToLog(logger)
+    with monkeypatch.context() as patch:
+        patch.setattr("sys.stderr", stream)
+        directory.rmdir()
+        directory.touch()
+        logger.warning("lost")
+    notice, line = stream.written
+    assert notice.startswith("agent-pfc: cannot write activity logs in ")
+    assert line == "lost\n"
+
+
+def test_one_thread_writing_to_standard_error_does_not_silence_another(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "file").touch()
+    first = _handler(tmp_path / "file")
+    second = _handler(tmp_path / "file")
+    written: list[str] = []
+
+    class Waiting(io.TextIOBase):
+        def write(self, text: str) -> int:
+            written.append(text)
+            if text == "first\n":
+                other = threading.Thread(
+                    target=_emit, args=(second, "second"), kwargs={"level": 40}
+                )
+                other.start()
+                other.join(10)
+            return len(text)
+
+    with monkeypatch.context() as patch:
+        patch.setattr("sys.stderr", Waiting())
+        _emit(first, "first", level=logging.ERROR)
+    assert written == ["first\n", "second\n"]
+
+
+@posix_only
+@pytest.mark.usefixtures("open_mask")
+def test_every_folder_made_for_the_logs_is_private_to_its_owner(tmp_path: Path) -> None:
+    tmp_path.chmod(0o755)
+    directory = tmp_path / "one" / "two" / "logs"
+    _emit(_handler(directory), "one")
+    made = [tmp_path / "one", tmp_path / "one" / "two", directory]
+    assert [_mode(folder) for folder in made] == [0o700] * 3
+    assert _mode(tmp_path) == 0o755
+    assert _files(directory) == {_name(): "one\n"}
+
+
+def test_a_message_that_cannot_be_formatted_loses_only_that_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class Unprintable:
+        def __str__(self) -> str:
+            raise ValueError("no text")
+
+    handler = _handler(tmp_path)
+    _emit(handler, Unprintable())
+    _emit(handler, "next")
+    assert _files(tmp_path) == {_name(): "next\n"}
+    assert "Logging error" in capsys.readouterr().err
 
 
 @posix_only
