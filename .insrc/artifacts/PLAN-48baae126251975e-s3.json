@@ -1,0 +1,380 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1796038255005-4vpdqp",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T11:32:29.388Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 94106,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s3",
+    "lldRunId": "wf-1796035832267-z7hyqr",
+    "lldEffectiveHash": "9ecf02720d0f1c40465f4e3515da0f4f84d863f51d609dd1a99510b3f78cb907",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "d40289cc2250d2f4842be5aaabc6c6c00f7b64497fe2c3faa472dc7d03f2973c",
+        "at": "2026-11-30T11:32:29.459Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T12:00:51.321Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "fe63d043f42c00ffe202135c0cd07a9e2954a614"
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "The build adds a new identity package in five steps: the result values and the module rule, then register and remove, overwrite, and the location lookup, all working on values alone. The last step adds the one file that reads the file system to make paths canonical. No existing behaviour changes."
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Add the identity result definitions and the module rule",
+        "summary": "Add core/common/identity with the outcomes and the Registered, Overwritten, Removed and Located values, create the core/identity package, and add modules_containing in its modules file.",
+        "size": "S",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "The result values are frozen and hold the fields and outcomes the design lists.",
+          "modules_containing lists each path and its parents, shallowest first and without repeats, nothing for an empty path, and no sibling or child.",
+          "A prefix that cannot be a module path is left out with the deeper ones; a path with an empty, '.' or '..' part raises invalid_input.",
+          "mypy and the whole test suite pass."
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_identity_definitions.py: the result values of core/common/identity"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_modules.py: parents and the path itself, repeats, the empty path, unrepresentable names and malformed paths"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_modules.py: a nested path lists its directory and parents and no sibling or child"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: the import table and no-cycle test with core.identity present"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Register and remove repositories",
+        "summary": "Add register and remove to the rules file of core/identity, with every outcome, refusal and the choice among inactive holders.",
+        "size": "M",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "Each register postcondition of the design gives its outcome and project, including attaching an ID to a folder held by path alone.",
+          "A conflicting registration, an ambiguous registration without an ID and a reused new_id raise invalid_input whose message repeats no path or ID.",
+          "Removing one of several folders keeps the project active; removing the last makes it inactive and keeps that registration; an unheld folder is unchanged; a differing ID is refused.",
+          "No argument is changed.",
+          "mypy and the whole test suite pass."
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: every register branch and refusal, including unchanged, updated, reactivated and created, the choice among inactive holders, and a reused new_id"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: remove of one of several folders, of the last one, of an unheld folder and with a differing ID"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: a removed ID registered from another path is reactivated as the same project"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: a removed path-only repository registered again is reactivated as the same project"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: removing the last folder marks the project inactive and keeps its registration"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Overwrite a conflicting registration",
+        "summary": "Add overwrite to the rules file, naming the receiving project, the losing project that keeps folders and the project to delete.",
+        "size": "S",
+        "order": 3,
+        "dependsOn": [
+          "t2"
+        ],
+        "acceptanceChecks": [
+          "Where register would not refuse, overwrite returns its result with neither earlier nor deleted, and repeating an overwrite is unchanged.",
+          "Taking one of several folders returns the losing project without it; taking the only folder names it in deleted and returns no losing project.",
+          "A registration without an ID raises invalid_input.",
+          "The invariants on known projects hold after each step of a sequence mixing register, overwrite and remove.",
+          "mypy and the whole test suite pass."
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: overwrite with a refused and a not refused registration, losing one of several folders and the last one, and repetition"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: the invariants on known projects hold after each step of a sequence mixing register, overwrite and remove, and arguments are unchanged"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Find the project of a location",
+        "summary": "Add locate to the rules file, deciding by the longest registered folder that contains the location.",
+        "size": "S",
+        "order": 4,
+        "dependsOn": [
+          "t3"
+        ],
+        "acceptanceChecks": [
+          "The longest containing folder decides, by whole path parts, and the result gives the path below it, empty for the folder itself.",
+          "A location in no folder, or whose longest folder only inactive projects hold, raises unknown_project and does not fall to an outer project.",
+          "A blank or relative location or one holding '..' raises invalid_input.",
+          "mypy and the whole test suite pass."
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: locate with nested, inactive, forgotten and sibling-named folders and bad locations"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: two locations in one registered folder locate the same project"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: two unrelated repositories become and locate as different projects"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: a location in no registered folder is unknown"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_rules.py: a removed inner folder is unknown and does not fall to the outer project"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "Make paths canonical on the file system",
+        "summary": "Add canonical_path in the paths file of core/identity, the only file of the package that reads the file system, and a boundary test that holds it to that.",
+        "size": "M",
+        "order": 5,
+        "dependsOn": [
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "Links are resolved before '..', trailing separators dropped and missing parts kept as written.",
+          "On a volume that ignores case any spelling returns the stored names; on one that does not, differently cased folders stay distinct.",
+          "On Windows the drive letter is returned in upper case; the test for it runs only on Windows.",
+          "A parent that cannot be listed or examined keeps the spelling given without failing; relative or unusable input and an unusable result raise invalid_input.",
+          "A session path and a query path spelled differently locate the same project.",
+          "A test fails if any other file of core/identity imports os.",
+          "mypy and the whole test suite pass."
+        ],
+        "derivedFrom": [
+          "c2",
+          "c3",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "tests/test_identity_paths.py: links, '..' after a link, trailing separators, missing parts, relative and unusable input"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_identity_paths.py: a differently cased spelling returns the stored names where the volume ignores case, and stays distinct where it does not"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_identity_paths.py: a parent that cannot be listed or examined keeps the spelling given"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_identity_paths.py: a session path and a query path spelled differently locate the same project"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: only the paths module of core/identity imports os"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "tests/test_identity_rules.py: every register branch and refusal, including unchanged, updated, reactivated and created, the choice among inactive holders, and a reused new_id",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_rules.py: overwrite with a refused and a not refused registration, losing one of several folders and the last one, and repetition",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_rules.py: remove of one of several folders, of the last one, of an unheld folder and with a differing ID",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_rules.py: locate with nested, inactive, forgotten and sibling-named folders and bad locations",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_rules.py: the invariants on known projects hold after each step of a sequence mixing register, overwrite and remove, and arguments are unchanged",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_modules.py: parents and the path itself, repeats, the empty path, unrepresentable names and malformed paths",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_definitions.py: the result values of core/common/identity",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_paths.py: links, '..' after a link, trailing separators, missing parts, relative and unusable input",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_paths.py: a differently cased spelling returns the stored names where the volume ignores case, and stays distinct where it does not",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_paths.py: a parent that cannot be listed or examined keeps the spelling given",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_identity_paths.py: a session path and a query path spelled differently locate the same project",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py: the import table and no-cycle test with core.identity present",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py: only the paths module of core/identity imports os",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2"
+      ],
+      "findings": "s1: s3 consumes Registration, Project, ProjectId, the failure kinds and the definition checks and changes none of them; Project needs at least one registration, and a module path must pass require_relative_path. s2: s3 uses none of its contracts and core.identity may not import its packages. The tests of both stories, including the import table and no-cycle test, must keep passing after every task.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S003/LLD.md",
+        "tests/test_architecture.py"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s3 contractDetails"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s3 dataModelChanges"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s3 errorPaths"
+    },
+    {
+      "id": "c4",
+      "kind": "prior-artifact",
+      "ref": "LLD s3 testStrategy"
+    }
+  ]
+}
