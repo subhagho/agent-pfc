@@ -11,7 +11,7 @@
     "epicHash": "48baae126251975e",
     "storyId": "s2",
     "envelope": {
-      "description": "Resolve the home and temporary folders strictly, with a per-user log folder",
+      "description": "Try the usual temporary folders before the variables on Linux and macOS",
       "parent": {
         "entityId": "STORY-48baae126251975e-s2",
         "type": "STORY",
@@ -22,17 +22,26 @@
           "entityId": "PLAN-48baae126251975e-s2",
           "type": "PLAN",
           "relation": "derived-from",
-          "fragment": "revision 2"
+          "fragment": "revision 3"
         }
       ],
-      "attachments": []
+      "attachments": [],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#4",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 3,
+        "posted": []
+      }
     },
     "lifecycle": {
       "status": "draft",
       "revision": {
-        "number": 2,
-        "contentHash": "ba4ec4a5d8eef3b38790042d33614973f347e12122c1b1b41967e9d65b4b91a7",
-        "at": "2026-11-30T05:04:10.791Z",
+        "number": 3,
+        "contentHash": "c9987fc254d9875b7b8de1ca085f71ac3a0edd2b3b2342428373a69141b0652d",
+        "at": "2026-11-30T08:40:58.182Z",
         "by": {
           "id": "insrc:approval",
           "kind": "system",
@@ -50,57 +59,28 @@
         "at": "2026-11-29T12:11:19.505Z"
       }
     },
-    "revision": 2
+    "revision": 3
   },
   "body": {
-    "title": "Resolve the home and temporary folders strictly, with a per-user log folder",
-    "summary": "Give locate an optional user ID. Make current_locations reject an unreliable home, take the first usable temporary folder from the variables and the platform's usual folders, and pass the effective user ID where there is one. Update the location tests and the activity tests that rely on the old log folder name.",
-    "size": "M",
+    "title": "Try the usual temporary folders before the variables on Linux and macOS",
+    "summary": "Change the candidate order in the layout module: /tmp, /var/tmp and /usr/tmp, then TMPDIR, TEMP and TMP, on Linux and macOS; Windows keeps its order. Update the location tests and the activity test that moved the default log folder through TMPDIR.",
+    "size": "S",
     "order": 1,
     "acceptanceChecks": [
-      "Logs are under .agent-pfc-<user ID>/logs when a user ID is given and under .agent-pfc/logs without one, for POSIX and Windows path types.",
-      "An undeterminable, empty, relative or root home fails with invalid_configuration.",
-      "Unusable temporary candidates are skipped in the designed order, and with none usable the call fails with invalid_configuration.",
-      "Finding the locations creates and writes nothing.",
-      "Starting activity fails when the locations cannot be found, also with another log directory set, and the default folder checks apply to the per-user folder.",
+      "On Linux and macOS a writable usual folder is chosen even when a variable names another writable folder.",
+      "With no writable usual folder the first usable variable is chosen, and with nothing usable the call fails with invalid_configuration.",
+      "On Windows the variables come first, then its usual folders.",
+      "Finding the locations creates and writes nothing, and no test writes outside its temporary folder.",
       "mypy and the whole test suite pass."
     ],
     "tests": [
       {
         "level": "unit",
-        "name": "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths"
+        "name": "tests/test_locations.py: on Linux and macOS the usual temporary folders come before the variables, and on Windows after them"
       },
       {
         "level": "unit",
-        "name": "tests/test_locations.py: a user ID names the temporary subfolder and nothing else"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_locations.py: current locations pass the user ID only where the platform has one"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_locations.py: an undeterminable, empty, relative or root home fails"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_locations.py: no usable temporary folder fails"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_locations.py: finding the current locations writes and creates nothing"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_activity.py: starting activity fails when the current locations cannot be found"
+        "name": "tests/test_locations.py: unusable temporary folders are skipped and none usable fails"
       },
       {
         "level": "unit",

@@ -11,7 +11,7 @@
     "epicHash": "48baae126251975e",
     "storyId": "s2",
     "envelope": {
-      "description": "Send warnings and errors to standard error while logs cannot be written",
+      "description": "Reject bad events and messages, and name unusable library loggers",
       "parent": {
         "entityId": "STORY-48baae126251975e-s2",
         "type": "STORY",
@@ -22,7 +22,7 @@
           "entityId": "PLAN-48baae126251975e-s2",
           "type": "PLAN",
           "relation": "derived-from",
-          "fragment": "revision 2"
+          "fragment": "revision 3"
         },
         {
           "entityId": "TASK-48baae126251975e-s2-t1",
@@ -30,14 +30,23 @@
           "relation": "depends-on"
         }
       ],
-      "attachments": []
+      "attachments": [],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#5",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 3,
+        "posted": []
+      }
     },
     "lifecycle": {
       "status": "draft",
       "revision": {
-        "number": 2,
-        "contentHash": "b07803d594e49ccd36dbfe7f72b8ad5b60d7269258adbf63e2c5b555d6146fab",
-        "at": "2026-11-30T05:04:10.798Z",
+        "number": 3,
+        "contentHash": "805fec11d08c7e53190e75466be4b347db45633ad0394632568969d83c6955fe",
+        "at": "2026-11-30T08:40:58.190Z",
         "by": {
           "id": "insrc:approval",
           "kind": "system",
@@ -55,37 +64,27 @@
         "at": "2026-11-29T12:11:19.510Z"
       }
     },
-    "revision": 2
+    "revision": 3
   },
   "body": {
-    "title": "Send warnings and errors to standard error while logs cannot be written",
-    "summary": "In the dated file handler, write warning and error lines to standard error when a record cannot be written to a file, drop lower levels, and give the notice again at the first failure after a successful write. State in the activity record and record descriptions that the no conversation wording or entry text rule covers agent-pfc's own records.",
-    "size": "M",
+    "title": "Reject bad events and messages, and name unusable library loggers",
+    "summary": "Make record reject an event the shared text check refuses and a message that is not text, whatever the level and after close, and make the formatter record a library logger whose name the check refuses as unnamed.",
+    "size": "S",
     "order": 2,
     "acceptanceChecks": [
-      "While files fail, each warning and error appears on standard error as the same JSON line and debug and info records do not.",
-      "The notice appears once per failure and again after a successful write followed by a failure.",
-      "A missing or failing standard error stops nothing and nothing reaches standard output.",
-      "Private permissions, link and owner refusals and partial-line removal behave as before.",
-      "The descriptions limit the text rule to agent-pfc's own records.",
+      "A blank, non-text or unusable event and a non-text message each raise invalid_input naming the field and write nothing, below the set level and after close too.",
+      "A blank message is accepted.",
+      "A library record from a logger named blank, with a NUL character or with a lone surrogate is written with the event unnamed and its message.",
       "mypy and the whole test suite pass."
     ],
     "tests": [
       {
         "level": "unit",
-        "name": "tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped"
+        "name": "tests/test_activity.py: record rejects an unusable event and a message that is not text, whatever the level and after close"
       },
       {
         "level": "unit",
-        "name": "tests/test_log_files.py: a failure is reported once and again after a recovery"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_log_files.py: a missing or failing standard error stops nothing"
-      },
-      {
-        "level": "unit",
-        "name": "tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output"
+        "name": "tests/test_activity.py: a library logger with an unusable name is recorded as unnamed"
       },
       {
         "level": "integration",

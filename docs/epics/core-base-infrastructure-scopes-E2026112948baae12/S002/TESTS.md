@@ -4,89 +4,33 @@
 
 What the build validation gate ran for each Task of this Story, and what each test case did. The gate runs the tests itself; a result here is never a builder's statement unless it says so. `not found` means no test of that title ran in that file.
 
-**Totals:** 141 pass, 0 fail, 0 skipped, 0 not found; 0 reported by the builder and not run by the gate.
+**Totals:** 132 pass, 0 fail, 0 skipped, 0 not found; 0 reported by the builder and not run by the gate.
 
 ## t1
 
-Run at 2026-11-30T06:04:17.480Z on commit `605ee43`. Tests check: **passed**. 27 pass, 0 fail, 0 skipped, 0 not found; 0 reported by the builder and not run by the gate.
+Run at 2026-11-30T08:48:46.241Z on commit `9e13ba8`. Tests check: **passed**. 20 pass, 0 fail, 0 skipped, 0 not found; 0 reported by the builder and not run by the gate.
 
 tests/test_activity.py: judged by its exit code alone: its test cases are not checked individually; tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_locations.py: judged by its exit code alone: its test cases are not checked individually; tests/test_log_files.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually
 
-**unit: tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths**
+**unit: tests/test_locations.py: on Linux and macOS the usual temporary folders come before the variables, and on Windows after them**
 
 _Not checked per case: each case below takes the exit code of its file as its result._
 
 | Result | Test | File |
 | :--- | :--- | :--- |
-| pass | test_locations_are_under_the_home_and_temporary_folders | `tests/test_locations.py` |
+| pass | test_the_usual_folders_come_before_the_variables_except_on_windows | `tests/test_locations.py` |
+| pass | test_a_usual_folder_wins_over_a_variable_naming_another | `tests/test_locations.py` |
 
-**unit: tests/test_locations.py: a user ID names the temporary subfolder and nothing else**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_a_user_id_names_the_temporary_subfolder_and_nothing_else | `tests/test_locations.py` |
-
-**unit: tests/test_locations.py: current locations pass the user ID only where the platform has one**
+**unit: tests/test_locations.py: unusable temporary folders are skipped and none usable fails**
 
 _Not checked per case: each case below takes the exit code of its file as its result._
 
 | Result | Test | File |
 | :--- | :--- | :--- |
-| pass | test_current_locations_pass_the_user_id_only_where_the_platform_has_one | `tests/test_locations.py` |
-
-**unit: tests/test_locations.py: an undeterminable, empty, relative or root home fails**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_an_undeterminable_home_fails | `tests/test_locations.py` |
-| pass | test_an_empty_relative_or_root_home_fails_and_nothing_is_created | `tests/test_locations.py` |
-| pass | test_an_empty_home_variable_fails | `tests/test_locations.py` |
-
-**unit: tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_the_first_usable_temporary_variable_is_chosen | `tests/test_locations.py` |
 | pass | test_an_unusable_temporary_variable_is_skipped | `tests/test_locations.py` |
 | pass | test_a_temporary_folder_that_cannot_be_written_in_is_skipped | `tests/test_locations.py` |
-
-**unit: tests/test_locations.py: without a usable variable the platform's usual folders are tried in order**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_without_a_usable_variable_the_platforms_usual_folders_are_tried_in_order | `tests/test_locations.py` |
-
-**unit: tests/test_locations.py: no usable temporary folder fails**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
+| pass | test_an_unusable_usual_folder_gives_way_to_the_next | `tests/test_locations.py` |
 | pass | test_no_usable_temporary_folder_fails | `tests/test_locations.py` |
-
-**unit: tests/test_locations.py: finding the current locations writes and creates nothing**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_finding_the_current_locations_writes_and_creates_nothing | `tests/test_locations.py` |
-
-**unit: tests/test_activity.py: starting activity fails when the current locations cannot be found**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_starting_activity_fails_when_the_current_locations_cannot_be_found | `tests/test_activity.py` |
 
 **unit: the whole test suite passes**
 
@@ -115,56 +59,40 @@ _Not checked per case: each case below takes the exit code of its file as its re
 | :--- | :--- | :--- | :--- | :--- |
 | `tests/test_activity.py` | 0 | 0 | 0.8 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_architecture.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_checkpoints.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_config.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_embedding_cache.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_entries.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_failures.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_import.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_locations.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_checkpoints.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_config.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_embedding_cache.py` | 0 | 0 | 0.7 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_entries.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_failures.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_import.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_locations.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_log_files.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_projects.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_scopes.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_settings.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_validation.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_projects.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_scopes.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_settings.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_validation.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
 
 ## t2
 
-Run at 2026-11-30T06:24:26.721Z on commit `818cf45`. Tests check: **passed**. 19 pass, 0 fail, 0 skipped, 0 not found; 0 reported by the builder and not run by the gate.
+Run at 2026-11-30T09:01:50.532Z on commit `5ea1410`. Tests check: **passed**. 17 pass, 0 fail, 0 skipped, 0 not found; 0 reported by the builder and not run by the gate.
 
 tests/test_activity.py: judged by its exit code alone: its test cases are not checked individually; tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_locations.py: judged by its exit code alone: its test cases are not checked individually; tests/test_log_files.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually
 
-**unit: tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped**
+**unit: tests/test_activity.py: record rejects an unusable event and a message that is not text, whatever the level and after close**
 
 _Not checked per case: each case below takes the exit code of its file as its result._
 
 | Result | Test | File |
 | :--- | :--- | :--- |
-| pass | test_while_files_cannot_be_written_warnings_and_errors_go_to_standard_error | `tests/test_log_files.py` |
+| pass | test_record_rejects_an_unusable_event_and_a_message_that_is_not_text | `tests/test_activity.py` |
 
-**unit: tests/test_log_files.py: a failure is reported once and again after a recovery**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_a_failure_is_reported_once_and_again_after_a_recovery | `tests/test_log_files.py` |
-
-**unit: tests/test_log_files.py: a missing or failing standard error stops nothing**
+**unit: tests/test_activity.py: a library logger with an unusable name is recorded as unnamed**
 
 _Not checked per case: each case below takes the exit code of its file as its result._
 
 | Result | Test | File |
 | :--- | :--- | :--- |
-| pass | test_a_missing_or_failing_standard_error_stops_nothing | `tests/test_log_files.py` |
-
-**unit: tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output**
-
-_Not checked per case: each case below takes the exit code of its file as its result._
-
-| Result | Test | File |
-| :--- | :--- | :--- |
-| pass | test_another_librarys_warning_reaches_standard_error_while_files_fail | `tests/test_activity.py` |
+| pass | test_a_library_logger_with_an_unusable_name_is_recorded_as_unnamed | `tests/test_activity.py` |
 
 **integration: tests/test_activity.py: two processes write records of the same shape that name their process**
 
@@ -199,16 +127,16 @@ _Not checked per case: each case below takes the exit code of its file as its re
 
 | File | Exit code | Titles | Time | Note |
 | :--- | :--- | :--- | :--- | :--- |
-| `tests/test_activity.py` | 0 | 0 | 2.2 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_architecture.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_activity.py` | 0 | 0 | 0.9 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_architecture.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_checkpoints.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_config.py` | 0 | 0 | 0.7 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_config.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_embedding_cache.py` | 0 | 0 | 0.7 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_entries.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_failures.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_import.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_locations.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
-| `tests/test_log_files.py` | 0 | 0 | 0.7 s | judged by its exit code alone: its test cases are not checked individually |
+| `tests/test_log_files.py` | 0 | 0 | 0.6 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_projects.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_scopes.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
 | `tests/test_settings.py` | 0 | 0 | 0.5 s | judged by its exit code alone: its test cases are not checked individually |
