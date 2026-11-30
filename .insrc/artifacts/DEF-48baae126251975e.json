@@ -22,11 +22,11 @@
     "epicSlug": "core-base-infrastructure-scopes",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "draft",
       "revision": {
-        "number": 1,
-        "contentHash": "8722b8dc02f65d4ce4d34b942fc75b3586fec6b53dd3abca315c489ab177846d",
-        "at": "2026-11-29T09:19:53.536Z",
+        "number": 2,
+        "contentHash": "3f566ff85090a26bbd7ad5ea6b136810ad18561706499ce61cc97c5704173908",
+        "at": "2026-11-30T16:59:26.656Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -44,7 +44,7 @@
         "at": "2026-11-29T09:29:53.058Z"
       }
     },
-    "revision": 1,
+    "revision": 2,
     "envelope": {
       "description": "",
       "references": [],
@@ -664,6 +664,55 @@
               "k2",
               "k3"
             ]
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "title": "Configure local or external inference and embedding models",
+        "userValue": "A user can choose in the settings file whether inference and embedding each run locally or externally, and knows that conversation history is sent to an external model only if they allow it.",
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "no model settings in the configuration file",
+            "when": "settings are loaded",
+            "then": "inference is the local Gemma 4 E2B model, embedding is the local Qwen3 Embedding 0.6B model, and sending history to an external model is not allowed",
+            "operationalizes": []
+          },
+          {
+            "id": "ac2",
+            "given": "a configuration file that sets inference to an external provider and model and leaves embedding unset",
+            "when": "settings are loaded",
+            "then": "inference is that external choice and embedding stays the local default, each with its own mode, provider and model",
+            "operationalizes": []
+          },
+          {
+            "id": "ac3",
+            "given": "a configuration file that sets only the embedding choice",
+            "when": "settings are loaded",
+            "then": "the inference choice is unaffected",
+            "operationalizes": []
+          },
+          {
+            "id": "ac4",
+            "given": "a configuration file that turns on sending history to an external model",
+            "when": "settings are loaded",
+            "then": "the setting is reported as allowed",
+            "operationalizes": []
+          },
+          {
+            "id": "ac5",
+            "given": "a model choice with an unknown mode, a missing field or a field that does not belong to it",
+            "when": "settings are loaded",
+            "then": "they are rejected with an invalid_configuration failure that names the setting and does not repeat its value",
+            "operationalizes": []
+          },
+          {
+            "id": "ac6",
+            "given": "the earlier models.extraction table",
+            "when": "settings are loaded",
+            "then": "it is rejected as an unknown setting rather than silently ignored",
+            "operationalizes": []
           }
         ]
       }
