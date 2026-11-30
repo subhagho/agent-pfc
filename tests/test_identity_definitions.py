@@ -19,6 +19,7 @@ from agent_pfc.core.common.identity import (
 from agent_pfc.core.common.projects import Project, Registration
 
 ID = ProjectId("p-1")
+LOSER = ProjectId("p-2")
 PROJECT = Project(
     id=ID,
     registrations=(Registration(path=str(Path.cwd() / "repo")),),
@@ -29,8 +30,8 @@ VALID: dict[type, dict[str, Any]] = {
     Overwritten: {
         "project": PROJECT,
         "outcome": RegisterOutcome.UPDATED,
-        "earlier": PROJECT,
-        "deleted": ID,
+        "earlier": None,
+        "deleted": LOSER,
     },
     Removed: {"project": PROJECT, "outcome": RemoveOutcome.REMOVED},
     Located: {"project": ID, "relative_path": "a/b"},
@@ -59,9 +60,9 @@ def test_results_hold_their_fields_and_are_frozen(definition: type) -> None:
 
 
 def test_absent_projects_and_the_project_folder_itself_are_accepted() -> None:
-    overwritten = Overwritten(
-        **(VALID[Overwritten] | {"earlier": None, "deleted": None})
-    )
+    kept = Overwritten(**(VALID[Overwritten] | {"earlier": PROJECT, "deleted": None}))
+    assert kept.earlier == PROJECT
+    overwritten = Overwritten(**(VALID[Overwritten] | {"deleted": None}))
     assert (overwritten.earlier, overwritten.deleted) == (None, None)
     assert Removed(project=None, outcome=RemoveOutcome.UNCHANGED).project is None
     assert Located(project=ID, relative_path="").relative_path == ""
@@ -88,3 +89,27 @@ def test_a_value_of_the_wrong_type_is_rejected_naming_the_field(
     definition: type, field: str, value: object
 ) -> None:
     assert_invalid(field, lambda: definition(**(VALID[definition] | {field: value})))
+
+
+@pytest.mark.parametrize(
+    ("definition", "field", "changes"),
+    [
+        (Overwritten, "deleted", {"deleted": ID}),
+        (Overwritten, "deleted", {"earlier": PROJECT}),
+        (Removed, "project", {"project": None}),
+        (Removed, "project", {"outcome": RemoveOutcome.UNCHANGED}),
+        (Located, "relative_path", {"relative_path": "/a"}),
+        (Located, "relative_path", {"relative_path": "/"}),
+        (Located, "relative_path", {"relative_path": ".."}),
+        (Located, "relative_path", {"relative_path": "a/../b"}),
+    ],
+)
+def test_an_impossible_result_is_rejected_naming_the_field(
+    definition: type, field: str, changes: dict[str, Any]
+) -> None:
+    assert_invalid(field, lambda: definition(**(VALID[definition] | changes)))
+
+
+@pytest.mark.parametrize("path", ["a..b", "..a/b..", "...", "c:", "a\\.."])
+def test_names_that_only_resemble_leaving_the_folder_are_accepted(path: str) -> None:
+    assert Located(project=ID, relative_path=path).relative_path == path
