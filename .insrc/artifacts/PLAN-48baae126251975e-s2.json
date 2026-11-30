@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1796014491037-926u4p",
+    "runId": "wf-1796027630901-j16lre",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-11-30T04:56:08.977Z",
+    "createdAt": "2026-11-30T08:34:52.352Z",
     "epicCreatedAt": "2026-11-29T09:19:53.523Z",
     "attribution": {
       "outputs": [
@@ -15,21 +15,21 @@
         }
       ]
     },
-    "elapsedMs": 77504,
+    "elapsedMs": 61171,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "48baae126251975e",
     "epicSlug": "core-base-infrastructure-scopes",
     "storyId": "s2",
-    "lldRunId": "wf-1796013008563-6h87r0",
+    "lldRunId": "wf-1796025732344-w8vusd",
     "lldEffectiveHash": "7346a32a52b369816b514e90edd7322c65379d64edabfba79521cfa83555a352",
     "authoredBy": "controller",
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 2,
-        "contentHash": "ce064c00b3e8b6e4acb5bd3ec7a14f13037c53fc99c6c4036fa1ea9bf5c3fc09",
-        "at": "2026-11-30T04:56:09.105Z",
+        "number": 3,
+        "contentHash": "29c6e687d15c72f2077c1bb40c00ab8dadbbddee89d15ce35211c935fef487d4",
+        "at": "2026-11-30T08:34:52.420Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -38,13 +38,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 2,
+        "revision": 3,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-11-30T05:04:10.050Z"
+        "at": "2026-11-30T08:40:57.418Z"
       }
     },
     "envelope": {
@@ -52,70 +52,40 @@
       "references": [],
       "attachments": []
     },
-    "revision": 2,
-    "rangeBase": "dbe860f9c7b77de31aae6e9e07f2156b8aaea657"
+    "revision": 3,
+    "rangeBase": "7de510ff2ac24d00e7cd1287d9dfbc7840a6c626"
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "Story s2 is already built, so this plan covers only what its revised design changes. First the home and temporary folders are resolved strictly and the default log folder becomes per user; then logging sends warnings and errors to standard error while files cannot be written, and the text rule is restated for agent-pfc's own records. Settings and their loading do not change and are checked by the whole test suite."
+      "prose": "Story s2 is already built, so this plan covers only what its latest revision changes. First Linux and macOS processes look at the usual temporary folders before the variables; then record rejects bad events and messages and the formatter keeps records from loggers with unusable names. Everything else is checked by the whole test suite."
     },
     "tasks": [
       {
         "id": "t1",
-        "title": "Resolve the home and temporary folders strictly, with a per-user log folder",
-        "summary": "Give locate an optional user ID. Make current_locations reject an unreliable home, take the first usable temporary folder from the variables and the platform's usual folders, and pass the effective user ID where there is one. Update the location tests and the activity tests that rely on the old log folder name.",
-        "size": "M",
+        "title": "Try the usual temporary folders before the variables on Linux and macOS",
+        "summary": "Change the candidate order in the layout module: /tmp, /var/tmp and /usr/tmp, then TMPDIR, TEMP and TMP, on Linux and macOS; Windows keeps its order. Update the location tests and the activity test that moved the default log folder through TMPDIR.",
+        "size": "S",
         "order": 1,
         "dependsOn": [],
         "acceptanceChecks": [
-          "Logs are under .agent-pfc-<user ID>/logs when a user ID is given and under .agent-pfc/logs without one, for POSIX and Windows path types.",
-          "An undeterminable, empty, relative or root home fails with invalid_configuration.",
-          "Unusable temporary candidates are skipped in the designed order, and with none usable the call fails with invalid_configuration.",
-          "Finding the locations creates and writes nothing.",
-          "Starting activity fails when the locations cannot be found, also with another log directory set, and the default folder checks apply to the per-user folder.",
+          "On Linux and macOS a writable usual folder is chosen even when a variable names another writable folder.",
+          "With no writable usual folder the first usable variable is chosen, and with nothing usable the call fails with invalid_configuration.",
+          "On Windows the variables come first, then its usual folders.",
+          "Finding the locations creates and writes nothing, and no test writes outside its temporary folder.",
           "mypy and the whole test suite pass."
         ],
         "derivedFrom": [
-          "c1",
-          "c3"
+          "c1"
         ],
         "tests": [
           {
             "level": "unit",
-            "name": "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths"
+            "name": "tests/test_locations.py: on Linux and macOS the usual temporary folders come before the variables, and on Windows after them"
           },
           {
             "level": "unit",
-            "name": "tests/test_locations.py: a user ID names the temporary subfolder and nothing else"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_locations.py: current locations pass the user ID only where the platform has one"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_locations.py: an undeterminable, empty, relative or root home fails"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_locations.py: no usable temporary folder fails"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_locations.py: finding the current locations writes and creates nothing"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_activity.py: starting activity fails when the current locations cannot be found"
+            "name": "tests/test_locations.py: unusable temporary folders are skipped and none usable fails"
           },
           {
             "level": "unit",
@@ -125,41 +95,30 @@
       },
       {
         "id": "t2",
-        "title": "Send warnings and errors to standard error while logs cannot be written",
-        "summary": "In the dated file handler, write warning and error lines to standard error when a record cannot be written to a file, drop lower levels, and give the notice again at the first failure after a successful write. State in the activity record and record descriptions that the no conversation wording or entry text rule covers agent-pfc's own records.",
-        "size": "M",
+        "title": "Reject bad events and messages, and name unusable library loggers",
+        "summary": "Make record reject an event the shared text check refuses and a message that is not text, whatever the level and after close, and make the formatter record a library logger whose name the check refuses as unnamed.",
+        "size": "S",
         "order": 2,
         "dependsOn": [
           "t1"
         ],
         "acceptanceChecks": [
-          "While files fail, each warning and error appears on standard error as the same JSON line and debug and info records do not.",
-          "The notice appears once per failure and again after a successful write followed by a failure.",
-          "A missing or failing standard error stops nothing and nothing reaches standard output.",
-          "Private permissions, link and owner refusals and partial-line removal behave as before.",
-          "The descriptions limit the text rule to agent-pfc's own records.",
+          "A blank, non-text or unusable event and a non-text message each raise invalid_input naming the field and write nothing, below the set level and after close too.",
+          "A blank message is accepted.",
+          "A library record from a logger named blank, with a NUL character or with a lone surrogate is written with the event unnamed and its message.",
           "mypy and the whole test suite pass."
         ],
         "derivedFrom": [
-          "c2",
-          "c3"
+          "c2"
         ],
         "tests": [
           {
             "level": "unit",
-            "name": "tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped"
+            "name": "tests/test_activity.py: record rejects an unusable event and a message that is not text, whatever the level and after close"
           },
           {
             "level": "unit",
-            "name": "tests/test_log_files.py: a failure is reported once and again after a recovery"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_log_files.py: a missing or failing standard error stops nothing"
-          },
-          {
-            "level": "unit",
-            "name": "tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output"
+            "name": "tests/test_activity.py: a library logger with an unusable name is recorded as unnamed"
           },
           {
             "level": "integration",
@@ -174,49 +133,19 @@
     ],
     "testStrategyCoverage": [
       {
-        "lldStrategyItem": "tests/test_locations.py: locations are under the home and temporary folders for POSIX and Windows paths",
+        "lldStrategyItem": "tests/test_locations.py: on Linux and macOS the usual temporary folders come before the variables, and on Windows after them",
         "coveredByTaskIds": [
           "t1"
         ]
       },
       {
-        "lldStrategyItem": "tests/test_locations.py: a user ID names the temporary subfolder and nothing else",
+        "lldStrategyItem": "tests/test_locations.py: unusable temporary folders are skipped and none usable fails",
         "coveredByTaskIds": [
           "t1"
         ]
       },
       {
-        "lldStrategyItem": "tests/test_locations.py: current locations pass the user ID only where the platform has one",
-        "coveredByTaskIds": [
-          "t1"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_locations.py: an undeterminable, empty, relative or root home fails",
-        "coveredByTaskIds": [
-          "t1"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_locations.py: the first usable temporary variable is chosen and unusable ones are skipped",
-        "coveredByTaskIds": [
-          "t1"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_locations.py: without a usable variable the platform's usual folders are tried in order",
-        "coveredByTaskIds": [
-          "t1"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_locations.py: no usable temporary folder fails",
-        "coveredByTaskIds": [
-          "t1"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_locations.py: finding the current locations writes and creates nothing",
+        "lldStrategyItem": "Location layout, user ID and home folder rules",
         "coveredByTaskIds": [
           "t1"
         ]
@@ -244,43 +173,33 @@
       {
         "lldStrategyItem": "Dated, size-limited, private files and cleanup",
         "coveredByTaskIds": [
+          "t1",
           "t2"
         ]
       },
       {
         "lldStrategyItem": "Linked and foreign-owned log folders and files, and partial writes",
         "coveredByTaskIds": [
+          "t1",
           "t2"
         ]
       },
       {
-        "lldStrategyItem": "tests/test_log_files.py: while files cannot be written warnings and errors go to standard error as JSON lines and lower levels are dropped",
+        "lldStrategyItem": "Standard error fallback, notices and the guard against feeding itself",
         "coveredByTaskIds": [
           "t2"
         ]
       },
       {
-        "lldStrategyItem": "tests/test_log_files.py: a failure is reported once and again after a recovery",
+        "lldStrategyItem": "tests/test_activity.py: record rejects an unusable event and a message that is not text, whatever the level and after close",
         "coveredByTaskIds": [
           "t2"
         ]
       },
       {
-        "lldStrategyItem": "tests/test_log_files.py: a missing or failing standard error stops nothing",
+        "lldStrategyItem": "tests/test_activity.py: a library logger with an unusable name is recorded as unnamed",
         "coveredByTaskIds": [
           "t2"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_activity.py: another library's warning reaches standard error while files fail and nothing reaches standard output",
-        "coveredByTaskIds": [
-          "t2"
-        ]
-      },
-      {
-        "lldStrategyItem": "tests/test_activity.py: starting activity fails when the current locations cannot be found",
-        "coveredByTaskIds": [
-          "t1"
         ]
       },
       {
@@ -309,10 +228,10 @@
       "storiesCovered": [
         "s1"
       ],
-      "findings": "s1's failure type and definition checks are used unchanged. The planned changes touch only this story's location and activity modules, one definition comment and their tests; no s1 file, shared contract signature or import table entry changes, and the s1 tests must keep passing. s1 was verified on macOS only.",
+      "findings": "s1's failure type and definition checks are used as they now are, including the approved bug fix that made the text check stricter. The planned changes touch only this story's location and activity modules and their tests; no s1 file, shared contract signature or import table entry changes, and the s1 tests must keep passing. Verified on macOS only so far.",
       "sources": [
         ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
-        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S001/TESTS.md",
+        ".insrc/artifacts/BUILD-9bcc3bd977813122-s1.json",
         "tests/test_architecture.py"
       ]
     }
@@ -327,11 +246,6 @@
       "id": "c2",
       "kind": "prior-artifact",
       "ref": "LLD s2 contract ActivityRecord"
-    },
-    {
-      "id": "c3",
-      "kind": "prior-artifact",
-      "ref": "LLD s2 data model changes"
     }
   ]
 }
