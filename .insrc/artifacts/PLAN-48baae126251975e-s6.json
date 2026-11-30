@@ -1,0 +1,203 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1796060009029-a6l6pr",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T17:34:12.842Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 43536,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s6",
+    "lldRunId": "wf-1796059845512-bot10u",
+    "lldEffectiveHash": "3177b8bb55fc911c8089c17df95e639b2ff3bec57ca16fb2676e7f00d2780e76",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "ebc7debc1a7843d1028e9fafd082060f9712bcf285009cd8c53bc7e24e28b24a",
+        "at": "2026-11-30T17:34:12.935Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T17:46:15.446Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "25cd4ab0864cc642c0710fdae6d18169d95061c8"
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "One change replaces the model settings: the definitions, the loader with its defaults, and their tests move together to local or external inference and embedding choices with a history setting that is off by default."
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Replace the model settings with local or external inference and embedding choices",
+        "summary": "Add ModelMode, give ModelChoice mode, provider, model and an optional file, rename the extraction setting to inference, add send_history, and update the loader, its defaults and both test files together, since the rename breaks them at once.",
+        "size": "M",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "ModelChoice refuses an unknown mode and a blank or non-text provider or model, requires a file for a local choice, refuses one for an external choice, and requires a local model and file to be relative paths; failures start with the field name and repeat no value.",
+          "With no model settings the loader returns both local defaults named by the design and send_history false.",
+          "Each model table is read on its own; a choice stated in part or an empty table is rejected, and a models.inference table holding only send_history keeps the default choice.",
+          "send_history is accepted only in models.inference, in either mode, and only as true or false.",
+          "models.extraction, source and other unknown names are rejected as invalid_configuration naming the file and setting without repeating a value.",
+          "mypy and the whole test suite pass."
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_settings.py: local and external model choices, a missing or surplus file, unsafe local names, wrong types and the history flag"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_config.py: no model settings give the local defaults and no history"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_config.py: external inference leaves embedding at its default"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_config.py: setting only embedding leaves inference unaffected"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_config.py: sending history is reported when allowed, alone or with a choice"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_config.py: bad, partial and misplaced model settings are refused naming the setting and no value"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_config.py: the earlier extraction table is refused as unknown"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: the import table and no-cycle test"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "tests/test_settings.py: local and external model choices, a missing or surplus file, unsafe local names, wrong types and the history flag",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_config.py: no model settings give the local defaults and no history",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_config.py: external inference leaves embedding at its default",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_config.py: setting only embedding leaves inference unaffected",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_config.py: sending history is reported when allowed, alone or with a choice",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_config.py: bad, partial and misplaced model settings are refused naming the setting and no value",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_config.py: the earlier extraction table is refused as unknown",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py: the import table and no-cycle test",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "findings": "s2: the plan changes the model settings it built and their tests, keeping its loader rules (invalid_configuration naming file and setting without values, unknown names rejected, whole defaults, no half choice completed). s1: Failure, the text check and the relative path check are used unchanged. s3: nothing consumed; tests/test_architecture.py must keep passing.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s3.json",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S006/LLD.md"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s6 contractDetails and dataModelChanges"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s6 errorPaths"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s6 testStrategy"
+    }
+  ]
+}
