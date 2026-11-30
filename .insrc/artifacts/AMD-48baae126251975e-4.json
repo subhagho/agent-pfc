@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-c692daee-a017-49df-b31b-ba9598c96a94",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T17:29:56.344Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "17b0cd341aba8e708f79162a5133e6dea7521664ed2c284f10ae460a26a8c36e",
+        "at": "2026-11-30T17:29:56.345Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T17:30:33.271Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-48baae126251975e-4",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "amendment": {
+      "type": "sharedContract.fieldAdd",
+      "contractId": "sc4",
+      "field": {
+        "name": "inferenceModel",
+        "type": "ModelChoice",
+        "optional": false,
+        "purpose": "Replaces extractionModel, which no longer exists, and is used for all inference work. ModelChoice is now { mode: 'local' | 'external'; provider: string; model: string; file?: string } in place of { source; file }: file is required for a local choice and absent for an external one, and a local model and file are relative paths. embeddingModel keeps its name and takes the same shape. Settings also gains sendHistory: boolean, written as models.inference.send_history, default false, which allows conversation history to be sent to an external inference model. Both choices default to local: huggingface, google/gemma-4-E2B-it-qat-q4_0-gguf with gemma-4-E2B_q4_0-it.gguf for inference and Qwen/Qwen3-Embedding-0.6B-GGUF with Qwen3-Embedding-0.6B-Q8_0.gguf for embedding."
+      },
+      "breaking": false
+    },
+    "rationale": "Requirements 0.11 (M11 to M13) have inference and embedding configured separately, local or external. One amendment describes the whole replacement because a design proposes only one; the project owner chose this over re-running the high-level design. The change is not compatible with the earlier settings shape, although the amendment type requires it to be marked not breaking.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1796059400816-ajstpq",
+      "storyId": "s6",
+      "stepId": "s4"
+    },
+    "proposedAt": "2026-11-30T17:29:56.339Z"
+  },
+  "citations": []
+}
