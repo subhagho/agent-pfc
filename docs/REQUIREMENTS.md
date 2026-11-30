@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.10. 30 November 2026.
+Version 0.11. 30 November 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -44,11 +44,14 @@ Not in scope:
 | E7 | An entry is created only from what the user states or accepts. An agent's unaccepted proposal is not an entry. | Agreed |
 | E8 | A newer decision replaces the outdated entry of the same scope. The old one is retired, and the time is recorded. An entry can also be retired with no replacement. A retired entry is not reactivated. | Agreed |
 | E9 | A rule already stored in the same scope is not stored again. | Agreed |
-| E10 | A retired entry is moved to history, without its embedding or keyword index. It can be purged after a configured period; purging is off by default. | Agreed |
+| E10 | A retired entry is moved to history without its embeddings, including those of its related terms, or its keyword index. It can be purged after a configured period; purging is off by default. | Agreed |
 | E11 | For now, a global entry applies to all registered repos. | Agreed |
 | E12 | A module is any directory of a project, identified as `project:relative/path`. A module entry also covers its subdirectories. | Agreed |
 | E13 | A scope's reasoning is one sentence of at most 200 characters. It does not quote the user and is not searched. | Proposed |
 | E14 | Entries of a module whose directory was renamed or removed are reported. | Proposed |
+| E15 | An instruction has related terms naming decisions it bears on. Each term is embedded in the vector index and points to the instruction. | Agreed |
+| E16 | Data points get related terms in the same way. | Proposed |
+| E17 | Normalization states a rule in standard engineering terms and keeps every entity, condition and negation. | Agreed |
 
 E1: that design decisions count as instructions is agreed.
 
@@ -56,7 +59,7 @@ E1: that design decisions count as instructions is agreed.
 
 | ID | Requirement | Status |
 |---|---|---|
-| C1 | The coding agent does not write memory. Entries come from parsing chat history with a local model. | Agreed |
+| C1 | The coding agent does not write memory. Entries come from parsing chat history with the configured inference model. | Agreed |
 | C2 | Parsing is a batch run, started by timed triggers in the agent-pfc daemon. | Agreed |
 | C3 | A run covers all available conversation histories. | Agreed |
 | C4 | Each session is processed from its last checkpoint up to 5 minutes before the run. Earlier messages may be read again as context. | Agreed |
@@ -70,16 +73,17 @@ E1: that design decisions count as instructions is agreed.
 | C12 | When sessions overlap, the later message wins. | Proposed |
 | C13 | Support Claude Code history first, then Codex. | Proposed |
 | C14 | A history reader reports records it does not recognise instead of skipping them silently. | Proposed |
-| C15 | Raw chat history stays on the user's machine. Only entries and source references reach the memory server. | Proposed |
-| C16 | The local model breaks each turn into simple directives and facts, one per entry, each keeping the condition or scope that applies to it. A turn is not stored whole as one entry. | Agreed |
+| C15 | Raw history leaves the machine only as M13 allows. Only entries, related terms and source references reach the memory server. | Proposed |
+| C16 | The inference model breaks each turn into simple directives and facts, one per entry, each keeping the condition or scope that applies to it. A turn is not stored whole as one entry. | Agreed |
 | C17 | A setting, off by default, turns on local archiving of Claude sessions, so that an entry's source can be looked up after the agent deletes its history. Remote archiving may follow. | Agreed |
-| C18 | The local model compares each new entry with similar stored entries of the same scope, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. When the user explicitly moves a rule to another scope, the old entry is retired and replaced at the new one. | Agreed |
-| C19 | The local model generates each entry's scope while classifying it. The reach is project unless stated otherwise, and the model may refine it. Its reasoning is stored with the scope. | Agreed |
+| C18 | The inference model compares each new entry with similar stored entries of the same scope, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. When the user explicitly moves a rule to another scope, the old entry is retired and replaced at the new one. | Agreed |
+| C19 | The inference model generates each entry's scope while classifying it. The reach is project unless stated otherwise, and the model may refine it. Its reasoning is stored with the scope. | Agreed |
 | C20 | Only histories of registered repos are parsed, which narrows C3. A repo registered again resumes from its checkpoints. | Proposed |
 | C21 | Image content in a prompt is not processed. The agent is expected to have processed the image, so what it showed is taken from the agent's later responses. | Agreed |
 | C22 | An image's place in a message is marked. If no response in the window says what the image showed, no entry that depends on it is made. | Proposed |
 | C23 | Whether the user stated or accepted something is judged from the conversation, including the agent's messages. A reply such as "yes" or "no" is read with the question or proposal it answers, and the entry states the resulting rule in full. | Agreed |
 | C24 | An entry is kept only if at least one of its sources is a new turn, one after the checkpoint, so that reading earlier turns again does not bring back an old rule. | Proposed |
+| C25 | The parser worker generates related terms and sends them with the entry. | Agreed |
 
 ## 5. Querying
 
@@ -100,6 +104,7 @@ E1: that design decisions count as instructions is agreed.
 | Q13 | By default the count limit is on and the score threshold is off. A result says how many entries the limits cut. | Proposed |
 | Q14 | Scope does not affect ranking. | Proposed |
 | Q15 | Only registered repos can be queried. | Proposed |
+| Q16 | A query searches entries' text and related terms. Each entry appears once, ranked by its best match. | Agreed |
 
 ## 6. Projects and registration
 
@@ -132,16 +137,21 @@ E1: that design decisions count as instructions is agreed.
 
 | ID | Requirement | Status |
 |---|---|---|
-| M1 | Two local models: one for embeddings, one for classification and normalization. | Agreed |
-| M2 | Classification and normalization use Gemma 4 E2B. A 17 GB model is not needed. | Agreed |
-| M3 | Embeddings use Qwen3 Embedding 0.6B. | Agreed |
-| M4 | Both models are chosen by configuration and downloaded if not present. | Agreed |
+| M1 | Two models are used, one for inference and one for embeddings. Each may be local or external. | Agreed |
+| M2 | The local inference choice is Gemma 4 E2B. A 17 GB model is not needed. | Agreed |
+| M3 | The local embedding choice is Qwen3 Embedding 0.6B. | Agreed |
+| M4 | Both models are chosen by configuration. A local model is downloaded if not present. | Agreed |
 | M5 | No dependency on Ollama. | Agreed |
 | M6 | The memory service installer installs llama.cpp, used as a Python library. | Agreed |
 | M7 | Support Linux, macOS and Windows. | Agreed |
 | M8 | First targets: macOS on Apple silicon, Linux x64 and ARM64, Windows x64. | Proposed |
 | M9 | Downloads are pinned to a revision and verified by checksum. A failure never substitutes another model. | Proposed |
 | M10 | Entries embedded by different embedding models are never mixed. Changing the model means re-embedding. | Proposed |
+| M11 | Model calls go through interfaces that name no provider. Configuration routes each call to a local or external model. | Agreed |
+| M12 | Inference and embedding are configured separately, each with its own mode, provider and model. All inference work uses the one inference setting. | Agreed |
+| M13 | Conversation history is sent to an external model only when a separate setting, off by default, allows it. | Agreed |
+| M14 | Without that setting, extraction with an external inference model fails with a configuration error. | Proposed |
+| M15 | Both default to local models. Keys for external providers come from the environment and never appear in the configuration file or logs. A failed model is never replaced by another. | Proposed |
 
 ## 9. Engineering constraints
 
@@ -216,14 +226,14 @@ Module 1 comes first because the others build on it. Its contents are:
 
 | Order | Module | Covers |
 |---|---|---|
-| 1 | Core and base infrastructure | E1 to E9, E11 to E14, P2, P5 to P8, V6, N1 to N6, N9 |
+| 1 | Core and base infrastructure | E1 to E9, E11 to E17, P2, P5 to P8, M11, M12, V6, N1 to N6, N9 |
 | 2 | Model management | M1 to M4, M9 |
-| 3 | Model runtime | M5, M6 |
-| 4 | Store | V2, V3, V8, V9, E10, M10, P8, Q10 to Q14 |
+| 3 | Model runtime | M5, M6, M11 to M15 |
+| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16 |
 | 5 | Process lifecycle | N7, N8, C11 |
 | 6 | Memory server | V1, V3 to V7, P1, P3 to P8, Q15 |
 | 7 | MCP adapter | Q1 to Q9 |
 | 8 | History readers | C3, C8, C9, C13 to C15, C17, C22 |
-| 9 | Parser | C5, C6, C16, C18, C19, C21 to C24, E4, E5, E7 to E9, E13 |
+| 9 | Parser | C5, C6, C16, C18, C19, C21 to C25, E4, E5, E7 to E9, E13, E15 to E17, M13, M14 |
 | 10 | Daemon | C2, C4, C7, C10, C12, C20 |
 | 11 | Installer | M6 to M8, S4 |
