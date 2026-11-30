@@ -254,6 +254,27 @@ activity.close()
     assert len(list(directory.iterdir())) == 2
 
 
+def test_another_librarys_warning_reaches_standard_error_while_files_fail(
+    directory: Path, start: Start, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory.touch()
+    activity = start()
+    library = logging.getLogger("some.library")
+    library.info("dropped")
+    library.warning("copied %s", "as written")
+    activity.record(ActivityLevel.ERROR, "failed", "ours")
+    output = capsys.readouterr()
+    assert output.out == ""
+    notice, *lines = output.err.split("\n")[:-1]
+    assert "cannot write activity logs" in notice
+    records = [json.loads(line) for line in lines]
+    assert all(list(record) == FIELDS for record in records)
+    assert [(each["event"], each["message"]) for each in records] == [
+        ("some.library", "copied as written"),
+        ("failed", "ours"),
+    ]
+
+
 @pytest.mark.parametrize("level", [ActivityLevel.DEBUG, ActivityLevel.ERROR])
 def test_close_removes_only_what_start_activity_added(
     directory: Path, start: Start, level: ActivityLevel

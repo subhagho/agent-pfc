@@ -1,6 +1,8 @@
 """Dated, size-limited activity files."""
 
 import errno
+import io
+import json
 import logging
 import os
 import stat
@@ -11,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from agent_pfc.core.activity.files import DatedFileHandler
+from agent_pfc.core.activity.formatting import ActivityFormatter
 
 TODAY = datetime.now().astimezone().date()
 PID = os.getpid()
@@ -29,8 +32,13 @@ def _handler(
     )
 
 
-def _emit(handler: DatedFileHandler, message: object, day: date = TODAY) -> None:
-    record = logging.LogRecord("test", logging.INFO, __file__, 1, message, None, None)
+def _emit(
+    handler: DatedFileHandler,
+    message: object,
+    day: date = TODAY,
+    level: int = logging.INFO,
+) -> None:
+    record = logging.LogRecord("test", level, __file__, 1, message, None, None)
     record.created = datetime.combine(day, time(12)).timestamp()
     handler.handle(record)
 
@@ -259,12 +267,100 @@ def test_a_removed_directory_is_made_again(tmp_path: Path) -> None:
     assert _files(directory) == {_name(): "two\n"}
 
 
-def test_a_missing_standard_error_stops_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_while_files_cannot_be_written_warnings_and_errors_go_to_standard_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (tmp_path / "file").touch()
-    monkeypatch.setattr("sys.stderr", None)
-    _emit(_handler(tmp_path / "file"), "one")
+    blocked = tmp_path / _name()
+    blocked.mkdir()
+    handler = _handler(tmp_path, max_bytes=10**9)
+    handler.setFormatter(ActivityFormatter("worker"))
+    levels = [
+        logging.DEBUG,
+        logging.INFO,
+        logging.WARNING - 5,
+        logging.WARNING,
+        logging.ERROR,
+        logging.CRITICAL,
+    ]
+    for level in levels:
+        _emit(handler, f"দুই\n\udcff {level}", level=level)
+    output = capsys.readouterr()
+    notice, *lines = output.err.split("\n")[:-1]
+    assert output.out == ""
+    assert notice.startswith("agent-pfc: cannot write activity logs in ")
+    assert [json.loads(line)["message"] for line in lines] == [
+        f"দুই\n\udcff {level}" for level in levels[3:]
+    ]
+    assert [json.loads(line)["level"] for line in lines] == [
+        "warning",
+        "error",
+        "error",
+    ]
+    # The same record gives the same line in a file once there is one again.
+    blocked.rmdir()
+    _emit(handler, f"দুই\n\udcff {logging.WARNING}", level=logging.WARNING)
+    assert _files(tmp_path) == {_name(): f"{lines[0]}\n"}
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("at_start", [True, False])
+def test_a_failure_is_reported_once_and_again_after_a_recovery(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], at_start: bool
+) -> None:
+    directory = tmp_path / "logs"
+    if at_start:
+        directory.touch()
+    handler = _handler(directory, max_bytes=10**9)
+    if not at_start:
+        _emit(handler, "written")
+        (directory / _name()).unlink()
+        directory.rmdir()
+        directory.touch()
+    notice = "agent-pfc: cannot write activity logs in "
+    for _ in range(2):
+        _emit(handler, "lost")
+        _emit(handler, "seen", level=logging.ERROR)
+        _emit(handler, "seen again", level=logging.ERROR)
+        lines = capsys.readouterr().err.split("\n")[:-1]
+        assert lines[0].startswith(notice)
+        assert lines[1:] == ["seen", "seen again"]
+        directory.unlink()
+        _emit(handler, "recovered")
+        assert capsys.readouterr().err == ""
+        assert _files(directory) == {_name(): "recovered\n"}
+        (directory / _name()).unlink()
+        directory.rmdir()
+        directory.touch()
+
+
+class _Refusing(io.StringIO):
+    def write(self, text: str) -> int:
+        raise OSError(errno.EPIPE, "Broken pipe")
+
+
+def _closed() -> io.StringIO:
+    stream = io.StringIO()
+    stream.close()
+    return stream
+
+
+@pytest.mark.parametrize("stream", [None, _Refusing(), _closed()])
+def test_a_missing_or_failing_standard_error_stops_nothing(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    stream: io.StringIO | None,
+) -> None:
+    directory = tmp_path / "logs"
+    directory.touch()
+    with monkeypatch.context() as patch:
+        patch.setattr("sys.stderr", stream)
+        handler = _handler(directory)
+        _emit(handler, "lost", level=logging.ERROR)
+        directory.unlink()
+        _emit(handler, "next")
+    assert _files(directory) == {_name(): "next\n"}
+    assert capsys.readouterr() == ("", "")
 
 
 def test_a_message_that_cannot_be_formatted_loses_only_that_record(

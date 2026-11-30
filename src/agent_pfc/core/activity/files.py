@@ -29,11 +29,13 @@ _APPEND_FLAGS = (
 class DatedFileHandler(logging.Handler):
     """Writes each record as a line of `process-date-processid[-number].jsonl`.
 
-    Logging never stops the process: a directory or file that cannot be used is
-    reported once on standard error, the record is dropped and later records are
-    tried again. The directory is checked, and made if missing, before every
-    opening, and nothing is written through a link, into another user's folder or
-    into anything but a file of this user with one name.
+    Logging never stops the process. While a record cannot be written because of
+    the file system, a warning or error goes to standard error as the same line, a
+    lower record is dropped, and later records are tried in files again. A notice
+    on standard error says when this starts, and says so again if it starts anew
+    after a record has reached a file. The directory is checked, and made if
+    missing, before every opening, and nothing is written through a link, into
+    another user's folder or into anything but a file of this user with one name.
 
     Files, and the directory when made here, are private to their owner. With
     `above`, both folders are agent-pfc's own and are made private if they were
@@ -63,7 +65,8 @@ class DatedFileHandler(logging.Handler):
         )
         self._day = datetime.now().astimezone().date()
         self._number = 0
-        self._reported = False
+        # Whether a failure has been reported since a record last reached a file.
+        self._failing = False
         try:
             self._prepare()
             self._delete_old_files()
@@ -88,6 +91,10 @@ class DatedFileHandler(logging.Handler):
             self._append(self._file_with_room(len(line)), line)
         except OSError as error:
             self._report(error)
+            if record.levelno >= logging.WARNING:
+                _to_standard_error(line.decode("utf-8"))
+        else:
+            self._failing = False
 
     def _prepare(self) -> None:
         # Outermost first: nothing is made inside a folder that fails the checks.
@@ -144,16 +151,19 @@ class DatedFileHandler(logging.Handler):
                     path.unlink()
 
     def _report(self, error: OSError) -> None:
-        if self._reported:
+        if self._failing:
             return
-        self._reported = True
-        # There may be no standard error to write to.
-        if sys.stderr is not None:
-            with suppress(OSError, ValueError):
-                sys.stderr.write(
-                    f"agent-pfc: cannot write activity logs in "
-                    f"{self._directory}: {error}\n"
-                )
+        self._failing = True
+        _to_standard_error(
+            f"agent-pfc: cannot write activity logs in {self._directory}: {error}\n"
+        )
+
+
+def _to_standard_error(line: str) -> None:
+    # There may be no standard error to write to, or it may refuse.
+    if sys.stderr is not None:
+        with suppress(OSError, ValueError):
+            sys.stderr.write(line)
 
 
 def _require_own_folder(folder: Path) -> None:

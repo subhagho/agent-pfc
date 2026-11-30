@@ -35,7 +35,11 @@ class Activity:
         self._closed = False
 
     def record(self, level: ActivityLevel, event: str, message: str) -> None:
-        """Records one event. `message` never holds conversation or entry text."""
+        """Records one of agent-pfc's own events.
+
+        `message` never holds conversation or entry text. That rule is for these
+        records only: other libraries' messages are copied as written.
+        """
         if not isinstance(level, ActivityLevel):
             raise Failure(FailureKind.INVALID_INPUT, "level must be an ActivityLevel")
         number = LEVEL_NUMBERS[level]

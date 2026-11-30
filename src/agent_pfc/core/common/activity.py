@@ -25,8 +25,9 @@ class ActivityRecord:
     level: ActivityLevel
     # A short fixed name for what happened.
     event: str
-    # Words for a person, never conversation wording or entry text. May be empty,
-    # as another library's message can be.
+    # Words for a person. agent-pfc's own records never hold conversation wording
+    # or entry text; another library's message is copied as written, so it may. May
+    # be empty, as another library's message can be.
     message: str
 
     def __post_init__(self) -> None:
