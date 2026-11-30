@@ -70,9 +70,10 @@
       "adapter": "github",
       "epicStatus": "open",
       "storyStatus": {
-        "s2": "open"
+        "s2": "closed",
+        "s3": "open"
       },
-      "lastSyncedAt": "2026-11-30T08:41:34.392Z"
+      "lastSyncedAt": "2026-11-30T10:50:26.920Z"
     }
   },
   "body": {
