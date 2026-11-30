@@ -1,4 +1,4 @@
-"""How registering, overwriting and removing folders change projects."""
+"""How folders join and leave projects, and which project holds a location."""
 
 import random
 from collections.abc import Callable
@@ -11,7 +11,7 @@ from agent_pfc.core.common.entries import ProjectId
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import RegisterOutcome, RemoveOutcome
 from agent_pfc.core.common.projects import Project, Registration
-from agent_pfc.core.identity.rules import overwrite, register, remove
+from agent_pfc.core.identity.rules import locate, overwrite, register, remove
 
 NEW = ProjectId("new")
 
@@ -479,3 +479,123 @@ def test_the_invariants_hold_through_mixed_sequences() -> None:
     assert seen == {(name, o) for name in ("register", "overwrite") for o in every} | {
         ("remove", o) for o in ("removed", "unchanged", "refused")
     }
+
+
+def assert_located(
+    known: list[Project], location: str, number: str, relative_path: str
+) -> None:
+    before = list(known)
+    found = locate(known, location)
+    assert (found.project, found.relative_path) == (ProjectId(number), relative_path)
+    assert known == before
+
+
+def assert_unknown(known: list[Project], location: str) -> None:
+    with pytest.raises(Failure) as raised:
+        locate(known, location)
+    assert raised.value.kind is FailureKind.UNKNOWN_PROJECT
+    assert folder("") not in raised.value.message
+
+
+NESTED = [
+    project("outer", reg("app")),
+    project("inner", reg("app/lib", "id-x")),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "number", "relative_path"),
+    [
+        ("app", "outer", ""),
+        ("app/src/main.py", "outer", "src/main.py"),
+        # A sibling whose name starts like the inner folder's.
+        ("app/lib-old/x", "outer", "lib-old/x"),
+        ("app/lib", "inner", ""),
+        ("app/lib/a/b", "inner", "a/b"),
+    ],
+)
+def test_the_longest_containing_folder_decides(
+    name: str, number: str, relative_path: str
+) -> None:
+    for known in (NESTED, NESTED[::-1]):
+        assert_located(known, folder(name), number, relative_path)
+
+
+def test_a_trailing_separator_does_not_change_the_answer() -> None:
+    assert_located(NESTED, folder("app/lib") + "/", "inner", "")
+
+
+@pytest.mark.parametrize("name", ["app-old", "ap", "other/app", ""])
+def test_a_location_in_no_registered_folder_is_unknown(name: str) -> None:
+    assert_unknown(NESTED, folder(name))
+    assert_unknown([], folder(name))
+
+
+def test_an_inactive_longest_folder_is_unknown_and_the_outer_one_resolves() -> None:
+    known = [
+        project("outer", reg("app")),
+        project("gone", reg("app/lib"), active=False),
+    ]
+    for order in (known, known[::-1]):
+        assert_unknown(order, folder("app/lib"))
+        assert_unknown(order, folder("app/lib/a"))
+        assert_located(order, folder("app/src"), "outer", "src")
+
+
+def test_an_active_inner_folder_resolves_inside_an_inactive_outer_one() -> None:
+    known = [project("gone", reg("app"), active=False), project("in", reg("app/lib"))]
+    assert_located(known, folder("app/lib/a"), "in", "a")
+    assert_unknown(known, folder("app/src"))
+
+
+def test_the_active_holder_of_a_folder_is_found_among_inactive_ones() -> None:
+    known = [
+        project("old", reg("app", "id-y"), active=False),
+        project("now", reg("app", "id-x")),
+    ]
+    for order in (known, known[::-1]):
+        assert_located(order, folder("app/a"), "now", "a")
+
+
+def test_a_removed_inner_folder_is_unknown_and_does_not_fall_to_the_outer() -> None:
+    gone = remove(NESTED, reg("app/lib")).project
+    assert gone is not None
+    known = [NESTED[0], gone]
+    assert_unknown(known, folder("app/lib/a"))
+    assert_located(known, folder("app/src"), "outer", "src")
+
+
+def test_a_folder_a_project_forgot_falls_to_the_outer_project() -> None:
+    known = [
+        project("outer", reg("app")),
+        project("two", reg("app/lib", "id-x"), reg("copy", "id-x")),
+    ]
+    changed = remove(known, reg("app/lib")).project
+    assert changed is not None
+    after = [known[0], changed]
+    assert_located(after, folder("app/lib/a"), "outer", "lib/a")
+    assert_located(after, folder("copy/a"), "two", "a")
+
+
+def test_two_locations_in_one_registered_folder_locate_the_same_project() -> None:
+    known = [register([], reg("a"), NEW).project]
+    first = locate(known, folder("a/src/x.py"))
+    second = locate(known, folder("a/docs"))
+    assert first.project == second.project == NEW
+
+
+def test_two_unrelated_repositories_are_and_locate_as_different_projects() -> None:
+    first = register([], reg("a"), ProjectId("one")).project
+    second = register([first], reg("b"), ProjectId("two"))
+    assert second.outcome is RegisterOutcome.CREATED
+    known = [first, second.project]
+    assert_located(known, folder("a/x"), "one", "x")
+    assert_located(known, folder("b/x"), "two", "x")
+
+
+@pytest.mark.parametrize(
+    "location",
+    ["", " ", "app/src", ".", folder("app/../app"), folder("app/.."), folder("a\0")],
+)
+def test_a_bad_location_is_refused(location: str) -> None:
+    assert_refused("location", lambda: locate(NESTED, location))

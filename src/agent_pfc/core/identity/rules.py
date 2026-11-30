@@ -1,4 +1,4 @@
-"""How registering, overwriting and removing folders change projects.
+"""The project identity rules: how folders join projects, and which holds a path.
 
 The rules read and write nothing: each takes the known projects and returns new
 values for a caller to save. Paths are already canonical, and are compared as
@@ -17,6 +17,7 @@ from pathlib import PurePath
 from agent_pfc.core.common.entries import ProjectId
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import (
+    Located,
     Overwritten,
     Registered,
     RegisterOutcome,
@@ -24,6 +25,7 @@ from agent_pfc.core.common.identity import (
     RemoveOutcome,
 )
 from agent_pfc.core.common.projects import Project, Registration
+from agent_pfc.core.utils.validation import require_text
 
 # A project and its registration of the folder in question.
 Holder = tuple[Project, Registration]
@@ -109,6 +111,36 @@ def remove(known: Sequence[Project], registration: Registration) -> Removed:
     # A project losing its last folder keeps it, to be recognised again.
     changed = _without(project, held) or replace(project, active=False)
     return Removed(project=changed, outcome=RemoveOutcome.REMOVED)
+
+
+def locate(known: Sequence[Project], location: str) -> Located:
+    """The project holding a location, decided by its longest registered folder.
+
+    A longest folder held only by inactive projects is unknown: an outer
+    project's folder does not stand in for it.
+    """
+    path = PurePath(require_text("location", location))
+    if not path.is_absolute():
+        raise _invalid("location must be absolute")
+    if ".." in path.parts:
+        raise _invalid("location must not contain '..'")
+    containing = [
+        (project, PurePath(held.path))
+        for project in known
+        for held in project.registrations
+        if path.is_relative_to(held.path)
+    ]
+    # Folders containing one path and having as many parts are the same folder.
+    longest = max((len(folder.parts) for _, folder in containing), default=0)
+    for project, folder in containing:
+        if project.active and len(folder.parts) == longest:
+            return Located(
+                project=project.id,
+                relative_path="/".join(path.parts[longest:]),
+            )
+    raise Failure(
+        FailureKind.UNKNOWN_PROJECT, "location is not in a registered repository"
+    )
 
 
 def _register_held(
