@@ -24,6 +24,11 @@ def canonical_path(path: str) -> str:
     except OSError:
         # Left as given: dropping a '..' here could name another folder.
         resolved = path
+    except RecursionError:
+        # realpath recurses once for each link in a chain.
+        raise Failure(
+            FailureKind.INVALID_INPUT, "path follows too many links"
+        ) from None
     # A name on disk need not be usable text.
     return require_text("path", _as_stored(PurePath(resolved)))
 

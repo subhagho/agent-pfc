@@ -212,6 +212,85 @@ def test_only_the_paths_module_of_core_identity_imports_os() -> None:
     assert importing == [f"{package}.paths"]
 
 
+# What the pure identity modules may import from outside the project: nothing
+# here reads files. None allows every name of the module.
+PURE_IMPORTS: dict[str, frozenset[str] | None] = {
+    "collections.abc": None,
+    "dataclasses": None,
+    "pathlib": frozenset({"PurePath"}),
+}
+IDENTITY_PATHS = f"{ROOT}.core.identity.paths"
+
+
+def _file_access(module: str, is_package: bool, source: str) -> list[str]:
+    """Ways `source` could reach the file system, itself or through paths."""
+    found = [
+        name
+        for name in _imported_names(
+            module, is_package, source, {f"{ROOT}.core.identity"}
+        )
+        if _within(name, IDENTITY_PATHS)
+    ]
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found += [a.name for a in node.names if not _within(a.name, ROOT)]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            base = node.module or ""
+            if not _within(base, ROOT):
+                allowed = PURE_IMPORTS.get(base, frozenset())
+                found += [
+                    f"{base}.{a.name}"
+                    for a in node.names
+                    if allowed is not None and a.name not in allowed
+                ]
+        elif isinstance(node, ast.Name) and node.id == "open":
+            found.append(node.id)
+    return found
+
+
+def test_only_the_paths_module_of_core_identity_can_read_the_file_system() -> None:
+    package = f"{ROOT}.core.identity"
+    modules = {
+        module: loaded
+        for module, loaded in _source_modules().items()
+        if _within(module, package) and module != IDENTITY_PATHS
+    }
+    assert f"{package}.rules" in modules and f"{package}.modules" in modules
+    for module, (source, is_package) in modules.items():
+        assert _file_access(module, is_package, source) == [], module
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from pathlib import Path",
+        "from pathlib import PurePath, Path",
+        "import pathlib",
+        "import shutil",
+        "from io import open",
+        "from glob import glob",
+        "def f():\n    return open('x').read()",
+        "from agent_pfc.core.identity.paths import canonical_path",
+        "from agent_pfc.core.identity import paths",
+        "from . import paths",
+        "from .paths import canonical_path",
+    ],
+)
+def test_examples_find_file_system_access(source: str) -> None:
+    assert _file_access(f"{ROOT}.core.identity.rules", False, source), source
+
+
+def test_examples_accept_the_pure_imports() -> None:
+    source = (
+        "from collections.abc import Sequence\n"
+        "from dataclasses import replace\n"
+        "from pathlib import PurePath\n"
+        "from agent_pfc.core.common.entries import ProjectId\n"
+        "from . import modules\n"
+    )
+    assert _file_access(f"{ROOT}.core.identity.rules", False, source) == []
+
+
 @pytest.mark.parametrize(
     "source",
     [

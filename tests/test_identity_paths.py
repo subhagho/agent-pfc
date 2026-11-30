@@ -233,6 +233,17 @@ def test_a_link_that_cannot_be_read_leaves_the_path_as_given(
     assert canonical_path(path) == path
 
 
+def test_too_long_a_chain_of_links_is_refused(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # How realpath fails on a chain of about a thousand links.
+    def recurse(path: str) -> str:
+        raise RecursionError
+
+    monkeypatch.setattr(os.path, "realpath", recurse)
+    assert_invalid("path", lambda: canonical_path(str(root)))
+
+
 def test_a_session_path_and_a_query_path_locate_the_same_project(
     root: Path,
 ) -> None:
