@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.9. 30 November 2026.
+Version 0.10. 30 November 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -108,8 +108,11 @@ E1: that design decisions count as instructions is agreed.
 | P1 | An API registers and removes repos. When agent-pfc is tied to insrc, insrc's daemon calls it as projects are added or removed. | Agreed |
 | P2 | Registration takes a path and an optional repo ID. The repo ID identifies the project when present, and the path does otherwise. | Agreed |
 | P3 | Removing a repo keeps its entries but deactivates them: they are not returned or added to. Registering it again activates them. Global entries learned there stay active. | Agreed |
-| P4 | The API offers register, remove and list. It requires an absolute path to an existing directory outside system directories. A location belongs to the registered repo with the longest path containing it. | Proposed |
-| P5 | Checkouts sharing a repo ID share memory. Adding an ID to a repo registered by path keeps its memory. | Proposed |
+| P4 | The API offers register, remove, overwrite and list. It requires an absolute path to an existing directory outside system directories. | Proposed |
+| P5 | Paths registered with the same repo ID share memory. Removing one removes only that path; the project is deactivated when its last path is removed. Adding an ID that no project uses to a repo registered by path alone keeps its memory. | Agreed |
+| P6 | A location belongs to the registered repo with the longest path containing it. If that repo has been removed, the location is unknown; it does not fall to an outer repo. | Agreed |
+| P7 | Registering a path held by an active project with an ID that points elsewhere is refused with an error asking the user to resolve it. This covers another project's ID, and a new ID where the path already has a different one. After the path is removed, a normal registration with the new ID is accepted and the earlier entries are kept. Registering a path that has an ID again without one changes nothing. | Agreed |
+| P8 | Overwrite moves such a path to the new ID's project. If that takes the earlier project's last path, its project, module and personal entries are deleted, including history; global entries learned there stay. Otherwise nothing is deleted. The deletion cannot be undone. | Agreed |
 
 ## 7. Service and storage
 
@@ -213,12 +216,12 @@ Module 1 comes first because the others build on it. Its contents are:
 
 | Order | Module | Covers |
 |---|---|---|
-| 1 | Core and base infrastructure | E1 to E9, E11 to E14, P2, V6, N1 to N6, N9 |
+| 1 | Core and base infrastructure | E1 to E9, E11 to E14, P2, P5 to P8, V6, N1 to N6, N9 |
 | 2 | Model management | M1 to M4, M9 |
 | 3 | Model runtime | M5, M6 |
-| 4 | Store | V2, V3, V8, V9, E10, M10, Q10 to Q14 |
+| 4 | Store | V2, V3, V8, V9, E10, M10, P8, Q10 to Q14 |
 | 5 | Process lifecycle | N7, N8, C11 |
-| 6 | Memory server | V1, V3 to V7, P1, P3 to P5, Q15 |
+| 6 | Memory server | V1, V3 to V7, P1, P3 to P8, Q15 |
 | 7 | MCP adapter | Q1 to Q9 |
 | 8 | History readers | C3, C8, C9, C13 to C15, C17, C22 |
 | 9 | Parser | C5, C6, C16, C18, C19, C21 to C24, E4, E5, E7 to E9, E13 |
