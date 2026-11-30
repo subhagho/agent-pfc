@@ -22,7 +22,7 @@
     "epicSlug": "core-base-infrastructure-scopes",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "draft",
+      "status": "approved",
       "revision": {
         "number": 2,
         "contentHash": "3f566ff85090a26bbd7ad5ea6b136810ad18561706499ce61cc97c5704173908",
@@ -35,13 +35,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-11-29T09:29:53.058Z"
+        "at": "2026-11-30T17:22:56.246Z"
       }
     },
     "revision": 2,
@@ -73,7 +73,7 @@
         "s2": "closed",
         "s3": "open"
       },
-      "lastSyncedAt": "2026-11-30T12:02:03.727Z"
+      "lastSyncedAt": "2026-11-30T17:22:55.492Z"
     }
   },
   "body": {

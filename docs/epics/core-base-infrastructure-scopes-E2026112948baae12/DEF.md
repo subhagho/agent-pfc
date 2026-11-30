@@ -5,6 +5,7 @@
 ## Summary
 
 **Flavor:** new-capability
+**Tracker:** [subhagho/agent-pfc#2](https://github.com/subhagho/agent-pfc/issues/2)
 
 This Epic gives every later part of agent-pfc one shared vocabulary and one set of basics: what is remembered and how far each rule reaches, which repositories are known, how the memory server is asked for knowledge, and how settings, logs, errors and files are handled. Later modules can then be designed and tested one at a time against agreed boundaries.
 
@@ -203,6 +204,21 @@ Authors of the model runtime and store can build and replace them without changi
 - **ac3:** Given a new entry and stored entries of several scopes, when it is compared for duplicates or replacement through the interfaces, then only entries of the same scope can be reported as duplicated or replaced, unless the rule is explicitly moved. _(operationalizes `k11`)_
 - **ac4:** Given the core packages, when the import direction check runs, then none of them depends on a module outside the core. _(operationalizes `k2`, `k3`)_
 
+### 6.6 STORY-48baae126251975e-s6 — Configure local or external inference and embedding models
+
+**User value:**
+
+A user can choose in the settings file whether inference and embedding each run locally or externally, and knows that conversation history is sent to an external model only if they allow it.
+
+**Acceptance criteria:**
+
+- **ac1:** Given no model settings in the configuration file, when settings are loaded, then inference is the local Gemma 4 E2B model, embedding is the local Qwen3 Embedding 0.6B model, and sending history to an external model is not allowed.
+- **ac2:** Given a configuration file that sets inference to an external provider and model and leaves embedding unset, when settings are loaded, then inference is that external choice and embedding stays the local default, each with its own mode, provider and model.
+- **ac3:** Given a configuration file that sets only the embedding choice, when settings are loaded, then the inference choice is unaffected.
+- **ac4:** Given a configuration file that turns on sending history to an external model, when settings are loaded, then the setting is reported as allowed.
+- **ac5:** Given a model choice with an unknown mode, a missing field or a field that does not belong to it, when settings are loaded, then they are rejected with an invalid_configuration failure that names the setting and does not repeat its value.
+- **ac6:** Given the earlier models.extraction table, when settings are loaded, then it is rejected as an unknown setting rather than silently ignored.
+
 ## 7. References
 
 - **[[c1]]** `doc` `docs/REQUIREMENTS.md` — "Separation of concerns and modularity are the prime directive, in code and in package structure."
@@ -228,31 +244,3 @@ Authors of the model runtime and store can build and replace them without changi
 
 - How is a user identified, for personal entries?
 - What are the default result count limit and score threshold?
-
-## Resolved questions
-
-- `qcfcaf1c8` — How is a user identified, for personal entries?
-  - **resolved**: The caller passes the user as an input to the memory server API; agent-pfc treats it as a given identifier and does not derive it. insrc already derives the user from the operating system or git and passes it. — Project owner's decision on 2026-11-29: the caller already knows the user. _(2026-11-29T10:01:13.541Z)_
-- `qdafc13c1` — What are the default result count limit and score threshold?
-  - **resolved**: Default to at most 20 results with the score threshold off. Both are configurable. — Project owner's decision on 2026-11-29: missing a relevant entry is worse than returning an extra one. _(2026-11-29T10:02:47.717Z)_
-
-## Citations
-
-- **[[c1]]** `doc` `docs/REQUIREMENTS.md` — "Separation of concerns and modularity are the prime directive, in code and in package structure."
-- **[[c2]]** `doc` `docs/REQUIREMENTS.md` — "The core is a set of packages with one responsibility each. It depends on no other module."
-- **[[c3]]** `doc` `CLAUDE.md` — "Dependencies point one way. Domain models depend on nothing in the project outside `common` and `utils`; the CLI only wires parts together."
-- **[[c4]]** `doc` `docs/REQUIREMENTS.md` — "The HTTP API is versioned."
-- **[[c5]]** `code` `src/agent_pfc/embeddings/protocol.py:26`
-- **[[c6]]** `doc` `docs/REQUIREMENTS.md` — "First targets: macOS on Apple silicon, Linux x64 and ARM64, Windows x64."
-- **[[c7]]** `doc` `docs/REQUIREMENTS.md` — "Entries are short, normalized rules or facts, not verbose statements. An entry's text is at most 500 characters."
-- **[[c8]]** `doc` `docs/REQUIREMENTS.md` — "Support Linux, macOS and Windows."
-- **[[c9]]** `doc` `CLAUDE.md` — "Do not design against a requirement marked Proposed as if it were settled."
-- **[[c10]]** `doc` `docs/REQUIREMENTS.md` — "An entry records its source (agent, session, session file, position and time) and the models that produced it."
-- **[[c11]]** `doc` `docs/REQUIREMENTS.md` — "Shared code goes in `common` and `utils` packages, organized into modules by subject."
-- **[[c12]]** `doc` `docs/REQUIREMENTS.md` — "Every entry has a scope: it reaches globally, to one project or to one module, and can also be personal to a user."
-- **[[c13]]** `doc` `docs/REQUIREMENTS.md` — "Registration takes a path and an optional repo ID. The repo ID identifies the project when present, and the path does otherwise."
-- **[[c14]]** `code` `src/agent_pfc/core/common/entries.py:88`
-- **[[c15]]** `doc` `docs/REQUIREMENTS.md` — "How is a user identified, for personal entries?"
-- **[[c16]]** `doc` `docs/REQUIREMENTS.md` — "A newer decision replaces the outdated entry of the same scope."
-- **[[c17]]** `doc` `docs/REQUIREMENTS.md` — "A retired entry is moved to history, without its embedding or keyword index. It can be purged after a configured period; purging is off by default."
-- **[[c18]]** `doc` `docs/REQUIREMENTS.md` — "Memory retrieves by context and does not decide which of two conflicting rules wins. The consumer decides."
