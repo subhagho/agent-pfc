@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-c3138b6c-e463-4eb3-9c36-a6a3fb1d7e48",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T12:00:52.057Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s3",
+    "envelope": {
+      "description": "Find the project of a location",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s3",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s3",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s3-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#10",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "def626647e76e58e289fafb3ade65e1122e5c58d140ee167ff5491fbb4b60ba6",
+        "at": "2026-11-30T12:00:52.057Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T12:00:52.059Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Find the project of a location",
+    "summary": "Add locate to the rules file, deciding by the longest registered folder that contains the location.",
+    "size": "S",
+    "order": 4,
+    "acceptanceChecks": [
+      "The longest containing folder decides, by whole path parts, and the result gives the path below it, empty for the folder itself.",
+      "A location in no folder, or whose longest folder only inactive projects hold, raises unknown_project and does not fall to an outer project.",
+      "A blank or relative location or one holding '..' raises invalid_input.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: locate with nested, inactive, forgotten and sibling-named folders and bad locations"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: two locations in one registered folder locate the same project"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: two unrelated repositories become and locate as different projects"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: a location in no registered folder is unknown"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: a removed inner folder is unknown and does not fall to the outer project"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

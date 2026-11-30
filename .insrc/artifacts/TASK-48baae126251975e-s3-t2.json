@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-da43398f-a030-4bfe-ad86-401776b5b072",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T12:00:52.049Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s3",
+    "envelope": {
+      "description": "Register and remove repositories",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s3",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s3",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s3-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#8",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "9dbda37e97d3808132e7ae4e338f608da72330d8fb5a2a354f9909424a34695c",
+        "at": "2026-11-30T12:00:52.049Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T12:00:52.051Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Register and remove repositories",
+    "summary": "Add register and remove to the rules file of core/identity, with every outcome, refusal and the choice among inactive holders.",
+    "size": "M",
+    "order": 2,
+    "acceptanceChecks": [
+      "Each register postcondition of the design gives its outcome and project, including attaching an ID to a folder held by path alone.",
+      "A conflicting registration, an ambiguous registration without an ID and a reused new_id raise invalid_input whose message repeats no path or ID.",
+      "Removing one of several folders keeps the project active; removing the last makes it inactive and keeps that registration; an unheld folder is unchanged; a differing ID is refused.",
+      "No argument is changed.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: every register branch and refusal, including unchanged, updated, reactivated and created, the choice among inactive holders, and a reused new_id"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: remove of one of several folders, of the last one, of an unheld folder and with a differing ID"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: a removed ID registered from another path is reactivated as the same project"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: a removed path-only repository registered again is reactivated as the same project"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_rules.py: removing the last folder marks the project inactive and keeps its registration"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

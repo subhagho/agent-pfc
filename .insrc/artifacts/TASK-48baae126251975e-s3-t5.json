@@ -1,0 +1,108 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-77aad4f0-94f8-4840-8381-f6b3623b7524",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-11-30T12:00:52.061Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s3",
+    "envelope": {
+      "description": "Make paths canonical on the file system",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s3",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s3",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s3-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#11",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "ee5a512ad2225365aacd7e1774371172e384426eb215027cf7f610f286fff0c5",
+        "at": "2026-11-30T12:00:52.062Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-11-30T12:00:52.064Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Make paths canonical on the file system",
+    "summary": "Add canonical_path in the paths file of core/identity, the only file of the package that reads the file system, and a boundary test that holds it to that.",
+    "size": "M",
+    "order": 5,
+    "acceptanceChecks": [
+      "Links are resolved before '..', trailing separators dropped and missing parts kept as written.",
+      "On a volume that ignores case any spelling returns the stored names; on one that does not, differently cased folders stay distinct.",
+      "On Windows the drive letter is returned in upper case; the test for it runs only on Windows.",
+      "A parent that cannot be listed or examined keeps the spelling given without failing; relative or unusable input and an unusable result raise invalid_input.",
+      "A session path and a query path spelled differently locate the same project.",
+      "A test fails if any other file of core/identity imports os.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "tests/test_identity_paths.py: links, '..' after a link, trailing separators, missing parts, relative and unusable input"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_identity_paths.py: a differently cased spelling returns the stored names where the volume ignores case, and stays distinct where it does not"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_identity_paths.py: a parent that cannot be listed or examined keeps the spelling given"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_identity_paths.py: a session path and a query path spelled differently locate the same project"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: only the paths module of core/identity imports os"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}
