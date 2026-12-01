@@ -68,6 +68,12 @@
         "status": "deferred",
         "rationale": "User chose to defer to the s4 design. The decisions already made stay as notes for s4; none changes what s5 builds. Server structure is not settled here.",
         "resolvedAt": "2026-12-01T08:50:25.474Z"
+      },
+      "q04102547": {
+        "question": "For the store design: how name matches are ordered among themselves (intended by similarity to the lookup), and how entries are embedded again after a change of embedding model (M10).",
+        "status": "deferred",
+        "rationale": "User chose to defer to the store design. Name-match ordering (intended by similarity to the lookup) and the method of re-embedding after an embedding-model change (M10) are settled there.",
+        "resolvedAt": "2026-12-01T15:20:09.654Z"
       }
     }
   },
