@@ -29,6 +29,17 @@
           "revision": 3,
           "at": "2026-12-01T06:47:50.690Z",
           "externalId": "7303287101"
+        },
+        {
+          "target": {
+            "entityId": "PLAN-48baae126251975e-s5",
+            "type": "PLAN",
+            "relation": "documents",
+            "fragment": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S005/PLAN.md"
+          },
+          "revision": 1,
+          "at": "2026-12-01T15:36:32.170Z",
+          "externalId": "7316202739"
         }
       ],
       "binding": {
