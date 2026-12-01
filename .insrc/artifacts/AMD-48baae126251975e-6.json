@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-6eb67a0e-44b1-41b9-8df2-405c75b8fc7f",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T06:30:48.860Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "652d21938951fb5bbc1ff71bd4c4d683c89d264372ba3e7d7416c293c437cacc",
+        "at": "2026-12-01T06:30:48.861Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T06:36:55.293Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-48baae126251975e-6",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc9",
+      "method": {
+        "name": "InferenceModel",
+        "signature": "interface InferenceModel { modelName: string; complete(instructions: string, text: string, answerShape: object): object }",
+        "purpose": "The one provider-neutral interface an inference backend implements. With it sc9 changes as follows, and this description replaces the sketch where they differ. Extractor keeps modelName and extract; compare moves to a Comparer interface; a TermWriter interface gives relatedTerms(text) for any entry. All three are implemented over InferenceModel. Every modelName is provider/model. An addition is { entry, vector, terms: { text, vector }[] }, and one change carries vectors of one embedding identity. A lookup is { vector, names }. EntryStore.search(eligibility, lookups, kind, fetchLimit) returns for each lookup { text, terms }, two scored lists of at most fetchLimit each; similar(scope, lookup, fetchLimit) returns the same two lists for one scope. The store applies no score threshold and does not merge the lists; the caller does. ProjectStore gains deleteProject(project), removing the project's entries, history included, then its record. In sc8, modelDigest and quantization become optional, modelName is provider/model, Embedder gains encodeQuery(texts), the cache keys queries apart from stored text, and failures are the shared Failure."
+      }
+    },
+    "rationale": "Decided by the project owner on 2026-12-01 and written in requirements 0.13: an inference model interface beneath separate task interfaces, names carried by each query phrase, text and term matches fetched separately and merged by the memory server, terms for every entry, provider-qualified model names, optional digest and quantization and a query method on the embedder. E15, C25 and P8 also need related terms and project deletion.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1796106428795-cdzk5a",
+      "storyId": "s5",
+      "stepId": "s4"
+    },
+    "proposedAt": "2026-12-01T06:30:48.843Z"
+  },
+  "citations": [
+    {
+      "id": "r1",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md"
+    }
+  ]
+}
