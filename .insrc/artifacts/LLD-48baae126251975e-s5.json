@@ -61,6 +61,14 @@
       "description": "",
       "references": [],
       "attachments": []
+    },
+    "questionResolutions": {
+      "qbf0efb82": {
+        "question": "For the s4 design, as the project owner decided: queries carry phrases with their names; the server merges the two match lists of all phrases and returns each entry once, under its best phrase; updates carry each entry's related terms; a duplicate-check request returns every similar entry of a scope; module paths are converted on every request; and an overwrite deletes the losing project before saving the receiving one.",
+        "status": "deferred",
+        "rationale": "User chose to defer to the s4 design. The decisions already made stay as notes for s4; none changes what s5 builds. Server structure is not settled here.",
+        "resolvedAt": "2026-12-01T08:50:25.474Z"
+      }
     }
   },
   "body": {

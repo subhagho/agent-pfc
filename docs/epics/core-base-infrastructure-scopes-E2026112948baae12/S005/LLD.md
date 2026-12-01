@@ -530,6 +530,11 @@ As the first shape, but search takes both limits and returns for each phrase one
 - For the store design: how name matches are ordered among themselves (intended by similarity to the lookup), and how entries are embedded again after a change of embedding model (M10).
 - For the model runtime design: setting up an external inference model while send_history is off is a configuration error (M14).
 
+## Resolved questions
+
+- `qbf0efb82` — For the s4 design, as the project owner decided: queries carry phrases with their names; the server merges the two match lists of all phrases and returns each entry once, under its best phrase; updates carry each entry's related terms; a duplicate-check request returns every similar entry of a scope; module paths are converted on every request; and an overwrite deletes the losing project before saving the receiving one.
+  - **deferred**: deferred for review — User chose to defer to the s4 design. The decisions already made stay as notes for s4; none changes what s5 builds. Server structure is not settled here. _(2026-12-01T08:50:25.474Z)_
+
 ## Citations
 
 - **[[c1]]** `prior-artifact` `docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md`
