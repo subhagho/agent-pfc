@@ -74,6 +74,12 @@
         "status": "deferred",
         "rationale": "User chose to defer to the store design. Name-match ordering (intended by similarity to the lookup) and the method of re-embedding after an embedding-model change (M10) are settled there.",
         "resolvedAt": "2026-12-01T15:20:09.654Z"
+      },
+      "q322c8eaf": {
+        "question": "For the model runtime design: setting up an external inference model while send_history is off is a configuration error (M14).",
+        "status": "deferred",
+        "rationale": "User chose to keep M14 as worded (setting up an external inference model without the setting fails with a configuration error that names it, and nothing is indexed) and leave the exact point of the check to the model runtime design.",
+        "resolvedAt": "2026-12-01T15:22:28.017Z"
       }
     }
   },

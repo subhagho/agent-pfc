@@ -536,6 +536,8 @@ As the first shape, but search takes both limits and returns for each phrase one
   - **deferred**: deferred for review — User chose to defer to the s4 design. The decisions already made stay as notes for s4; none changes what s5 builds. Server structure is not settled here. _(2026-12-01T08:50:25.474Z)_
 - `q04102547` — For the store design: how name matches are ordered among themselves (intended by similarity to the lookup), and how entries are embedded again after a change of embedding model (M10).
   - **deferred**: deferred for review — User chose to defer to the store design. Name-match ordering (intended by similarity to the lookup) and the method of re-embedding after an embedding-model change (M10) are settled there. _(2026-12-01T15:20:09.654Z)_
+- `q322c8eaf` — For the model runtime design: setting up an external inference model while send_history is off is a configuration error (M14).
+  - **deferred**: deferred for review — User chose to keep M14 as worded (setting up an external inference model without the setting fails with a configuration error that names it, and nothing is indexed) and leave the exact point of the check to the model runtime design. _(2026-12-01T15:22:28.017Z)_
 
 ## Citations
 
