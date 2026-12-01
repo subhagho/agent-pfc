@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.12. 1 December 2026.
+Version 0.13. 1 December 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -40,7 +40,7 @@ Not in scope:
 | E3 | Every entry has a scope: it reaches globally, to one project or to one module, and can also be personal to a user. | Agreed |
 | E4 | An entry keeps its scope, negation and conditions through normalization. | Agreed |
 | E5 | One entry holds one rule or fact. | Agreed |
-| E6 | An entry records its source (agent, session, session file, position and time) and the models that produced it. The original wording is not stored. | Agreed |
+| E6 | An entry records its source (agent, session, session file, position and time) and the models that produced it, each named with its provider. The original wording is not stored. | Agreed |
 | E7 | An entry is created only from what the user states or accepts. An agent's unaccepted proposal is not an entry. | Agreed |
 | E8 | A newer decision replaces the outdated entry of the same scope. The old one is retired, and the time is recorded. An entry can also be retired with no replacement. A retired entry is not reactivated. | Agreed |
 | E9 | A rule already stored in the same scope is not stored again. | Agreed |
@@ -50,7 +50,7 @@ Not in scope:
 | E13 | A scope's reasoning is one sentence of at most 200 characters. It does not quote the user and is not searched. | Proposed |
 | E14 | Entries of a module whose directory was renamed or removed are reported. | Proposed |
 | E15 | An instruction has related terms naming decisions it bears on. Each term is embedded in the vector index and points to the instruction. | Agreed |
-| E16 | Data points get related terms in the same way. | Proposed |
+| E16 | Data points get related terms in the same way. | Agreed |
 | E17 | Normalization states a rule in standard engineering terms and keeps every entity, condition and negation. | Agreed |
 
 E1: that design decisions count as instructions is agreed.
@@ -84,6 +84,7 @@ E1: that design decisions count as instructions is agreed.
 | C23 | Whether the user stated or accepted something is judged from the conversation, including the agent's messages. A reply such as "yes" or "no" is read with the question or proposal it answers, and the entry states the resulting rule in full. | Agreed |
 | C24 | An entry is kept only if at least one of its sources is a new turn, one after the checkpoint, so that reading earlier turns again does not bring back an old rule. | Proposed |
 | C25 | The parser worker generates related terms and sends them with the entry. | Agreed |
+| C26 | For the comparison in C18, up to 20 matches on entry text and up to 20 on related terms are fetched by default from the same scope, and all of them are compared. | Agreed |
 
 ## 5. Querying
 
@@ -97,15 +98,16 @@ E1: that design decisions count as instructions is agreed.
 | Q6 | A query returns global entries, the project's entries, and the entries of the modules that contain the paths the agent sends, including their parent directories. Personal entries are included at those levels. | Agreed |
 | Q7 | Results are returned as stored, labelled as instruction or data point, with scope, scope reasoning, source, date and score. | Proposed |
 | Q9 | The agent judges which results apply. Search is not expected to reject every irrelevant result. | Agreed |
-| Q10 | While normalizing an entry, the local model replaces each named entity with its official name, keeping versions, and tags it. Only tagged entities are keyword indexed. The calling agent is steered to use official names and to send them with its query. Names are matched loosely: missing a relevant entry is worse than returning an extra one. Exact matches rank first, and loose matches do not crowd out strong vector results. Generic queries rely on vector search. | Agreed |
+| Q10 | While normalizing an entry, the local model replaces each named entity with its official name, keeping versions, and tags it. Only tagged entities are keyword indexed. The calling agent is steered to use official names and to send with each phrase the names that apply to it. Names are matched loosely: missing a relevant entry is worse than returning an extra one. Exact matches rank first, and loose matches do not crowd out strong vector results. Generic queries rely on vector search. | Agreed |
 | Q11 | Memory retrieves by context and does not decide which of two conflicting rules wins. The consumer decides. | Agreed |
 | Q12 | Retrieved entries are ranked, and configurable count and score thresholds choose those returned for each phrase. | Agreed |
 | Q13 | By default the count limit is on and the score threshold is off. A result says how many entries the limits cut. | Proposed |
 | Q14 | Scope does not affect ranking. | Proposed |
 | Q15 | Only registered repos can be queried. | Proposed |
-| Q16 | A query searches entries' text and related terms. An entry appears once in a phrase's list, ranked by its best match. | Agreed |
-| Q17 | A query is a list of short context phrases that the calling agent prepares, such as "transaction scope guidelines" or "PostgreSQL access controls", not a prompt. | Agreed |
-| Q18 | Each phrase is searched on its own and gets its own ranked list of entries, at most 5 by default. An entry can appear in more than one list. | Agreed |
+| Q16 | A query searches entries' text and related terms. An entry is ranked by its best match. | Agreed |
+| Q17 | A query is a list of short context phrases that the calling agent prepares, such as "transaction scope guidelines" or "PostgreSQL access controls", not a prompt. Each phrase carries the official names that apply to it. | Agreed |
+| Q18 | The memory server merges the matches for all phrases and returns a list for each phrase, at most 5 entries by default. An entry appears once, under the phrase where it ranked highest, and the other lists fill with their next entries. | Agreed |
+| Q19 | For each phrase, up to 20 matches on entry text and up to 20 on related terms are fetched by default. Both this limit and the result limit are configurable, and the fetch limit is not below the result limit. | Agreed |
 
 ## 6. Projects and registration
 
@@ -119,6 +121,7 @@ E1: that design decisions count as instructions is agreed.
 | P6 | A location belongs to the registered repo with the longest path containing it. If that repo has been removed, the location is unknown; it does not fall to an outer repo. | Agreed |
 | P7 | Registering a path held by an active project with an ID that points elsewhere is refused with an error asking the user to resolve it. This covers another project's ID, and a new ID where the path already has a different one. After the path is removed, a normal registration with the new ID is accepted and the earlier entries are kept. Registering a path that has an ID again without one changes nothing. | Agreed |
 | P8 | Overwrite moves such a path to the new ID's project. If that takes the earlier project's last path, its project, module and personal entries are deleted, including history; global entries learned there stay. Otherwise nothing is deleted. The deletion cannot be undone. | Agreed |
+| P9 | The memory server converts the module paths it receives to their names on disk, so that stored and queried paths match. A path to a folder that no longer exists is kept as given. | Agreed |
 
 ## 7. Service and storage
 
@@ -147,11 +150,11 @@ E1: that design decisions count as instructions is agreed.
 | M7 | Support Linux, macOS and Windows. | Agreed |
 | M8 | First targets: macOS on Apple silicon, Linux x64 and ARM64, Windows x64. | Proposed |
 | M9 | Downloads are pinned to a revision and verified by checksum. A failure never substitutes another model. | Proposed |
-| M10 | Entries embedded by different embedding models are never mixed. Changing the model means re-embedding. | Proposed |
+| M10 | Entries embedded by different embedding models are never mixed. Changing the model means re-embedding. | Agreed |
 | M11 | Model calls go through interfaces that name no provider. Configuration routes each call to a local or external model. | Agreed |
 | M12 | Inference and embedding are configured separately, each with its own mode, provider and model. All inference work uses the one inference setting. | Agreed |
 | M13 | Conversation history is sent to an external model only when a separate setting, off by default, allows it. | Agreed |
-| M14 | Without that setting, extraction with an external inference model fails with a configuration error. | Proposed |
+| M14 | Without that setting, setting up an external inference model fails with a configuration error that names it, and nothing is indexed. | Agreed |
 | M15 | Both default to local models. Keys for external providers come from the environment and never appear in the configuration file or logs. A failed model is never replaced by another. | Proposed |
 
 ## 9. Engineering constraints
@@ -230,11 +233,11 @@ Module 1 comes first because the others build on it. Its contents are:
 | 1 | Core and base infrastructure | E1 to E9, E11 to E17, P2, P5 to P8, M11, M12, V6, N1 to N6, N9 |
 | 2 | Model management | M1 to M4, M9 |
 | 3 | Model runtime | M5, M6, M11 to M15 |
-| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16, Q18 |
+| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16, Q19 |
 | 5 | Process lifecycle | N7, N8, C11 |
-| 6 | Memory server | V1, V3 to V7, P1, P3 to P8, Q15 |
+| 6 | Memory server | V1, V3 to V7, P1, P3 to P9, Q15, Q18, Q19, C26 |
 | 7 | MCP adapter | Q1 to Q7, Q9, Q17 |
 | 8 | History readers | C3, C8, C9, C13 to C15, C17, C22 |
-| 9 | Parser | C5, C6, C16, C18, C19, C21 to C25, E4, E5, E7 to E9, E13, E15 to E17, M13, M14 |
+| 9 | Parser | C5, C6, C16, C18, C19, C21 to C26, E4, E5, E7 to E9, E13, E15 to E17, M13, M14 |
 | 10 | Daemon | C2, C4, C7, C10, C12, C20 |
 | 11 | Installer | M6 to M8, S4 |
