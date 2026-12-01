@@ -18,7 +18,19 @@
         "relation": "derived-from"
       },
       "references": [],
-      "attachments": [],
+      "attachments": [
+        {
+          "target": {
+            "entityId": "LLD-48baae126251975e-s5",
+            "type": "LLD",
+            "relation": "documents",
+            "fragment": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S005/LLD.md"
+          },
+          "revision": 3,
+          "at": "2026-12-01T06:47:50.690Z",
+          "externalId": "7303287101"
+        }
+      ],
       "binding": {
         "reference": {
           "entityId": "subhagho/agent-pfc#14",
