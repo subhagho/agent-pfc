@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.11. 30 November 2026.
+Version 0.12. 1 December 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -96,15 +96,16 @@ E1: that design decisions count as instructions is agreed.
 | Q5 | Agents access memory through MCP. | Agreed |
 | Q6 | A query returns global entries, the project's entries, and the entries of the modules that contain the paths the agent sends, including their parent directories. Personal entries are included at those levels. | Agreed |
 | Q7 | Results are returned as stored, labelled as instruction or data point, with scope, scope reasoning, source, date and score. | Proposed |
-| Q8 | The agent may send related concerns with a query, for example "transaction consistency" for a sharding decision. | Proposed |
 | Q9 | The agent judges which results apply. Search is not expected to reject every irrelevant result. | Agreed |
 | Q10 | While normalizing an entry, the local model replaces each named entity with its official name, keeping versions, and tags it. Only tagged entities are keyword indexed. The calling agent is steered to use official names and to send them with its query. Names are matched loosely: missing a relevant entry is worse than returning an extra one. Exact matches rank first, and loose matches do not crowd out strong vector results. Generic queries rely on vector search. | Agreed |
 | Q11 | Memory retrieves by context and does not decide which of two conflicting rules wins. The consumer decides. | Agreed |
-| Q12 | Retrieved entries are ranked, and configurable count and score thresholds choose those returned. | Agreed |
+| Q12 | Retrieved entries are ranked, and configurable count and score thresholds choose those returned for each phrase. | Agreed |
 | Q13 | By default the count limit is on and the score threshold is off. A result says how many entries the limits cut. | Proposed |
 | Q14 | Scope does not affect ranking. | Proposed |
 | Q15 | Only registered repos can be queried. | Proposed |
-| Q16 | A query searches entries' text and related terms. Each entry appears once, ranked by its best match. | Agreed |
+| Q16 | A query searches entries' text and related terms. An entry appears once in a phrase's list, ranked by its best match. | Agreed |
+| Q17 | A query is a list of short context phrases that the calling agent prepares, such as "transaction scope guidelines" or "PostgreSQL access controls", not a prompt. | Agreed |
+| Q18 | Each phrase is searched on its own and gets its own ranked list of entries, at most 5 by default. An entry can appear in more than one list. | Agreed |
 
 ## 6. Projects and registration
 
@@ -199,7 +200,7 @@ Small, throwaway tests on one Apple M3 Pro. They are indications, not acceptance
 2. What window size and overlap should parsing use?
 3. How does each agent's history reach the daemon, and which agents come first?
 4. How is a user identified, for personal entries?
-5. What are the default count limit and score threshold?
+5. What score threshold should apply, if one is turned on?
 6. Should trial decisions ("start with X") be stored differently from settled ones?
 7. What are the quality targets in section 10?
 8. How is the daemon, server and MCP side started and kept running on each platform?
@@ -229,10 +230,10 @@ Module 1 comes first because the others build on it. Its contents are:
 | 1 | Core and base infrastructure | E1 to E9, E11 to E17, P2, P5 to P8, M11, M12, V6, N1 to N6, N9 |
 | 2 | Model management | M1 to M4, M9 |
 | 3 | Model runtime | M5, M6, M11 to M15 |
-| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16 |
+| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16, Q18 |
 | 5 | Process lifecycle | N7, N8, C11 |
 | 6 | Memory server | V1, V3 to V7, P1, P3 to P8, Q15 |
-| 7 | MCP adapter | Q1 to Q9 |
+| 7 | MCP adapter | Q1 to Q7, Q9, Q17 |
 | 8 | History readers | C3, C8, C9, C13 to C15, C17, C22 |
 | 9 | Parser | C5, C6, C16, C18, C19, C21 to C25, E4, E5, E7 to E9, E13, E15 to E17, M13, M14 |
 | 10 | Daemon | C2, C4, C7, C10, C12, C20 |
