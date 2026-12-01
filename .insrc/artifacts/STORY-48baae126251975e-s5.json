@@ -18,7 +18,25 @@
         "relation": "derived-from"
       },
       "references": [],
-      "attachments": []
+      "attachments": [],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#14",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": [
+          {
+            "kind": "task-list",
+            "at": "2026-12-01T06:47:37.453Z"
+          },
+          {
+            "kind": "design",
+            "at": "2026-12-01T06:47:39.683Z"
+          }
+        ]
+      }
     },
     "lifecycle": {
       "status": "draft",

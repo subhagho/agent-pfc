@@ -1,0 +1,1231 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1796107042983-78hdu4",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T06:40:40.759Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 197451,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s5",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "hldEffectiveHash": "966bd0489fbcb28cbdb441868f9fdda0221a7092940547ff8e9ddea1b6e74c96",
+    "hldAmendmentsApplied": [
+      "AMD-48baae126251975e-1",
+      "AMD-48baae126251975e-2",
+      "AMD-48baae126251975e-3",
+      "AMD-48baae126251975e-4",
+      "AMD-48baae126251975e-6",
+      "AMD-48baae126251975e-7"
+    ],
+    "storyTitle": "Depend on models and storage through interfaces",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 3,
+        "contentHash": "2bbc844bf2efafbae01d57576617019dbf7881a7d13036a48b7c29e3f1796803",
+        "at": "2026-12-01T06:40:40.925Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 3,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T06:47:34.004Z"
+      }
+    },
+    "revision": 3,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "prose": "This Story declares in the core the interfaces through which other modules use models and storage: an embedder with a separate method for query phrases, one inference model interface that every backend implements, three task interfaces for extracting, comparing and writing related terms, and two storage interfaces that return text matches and term matches separately. The embedding code moves into the core, and the retrieval settings gain a fetch limit of 20 and a result limit of 5. No model is called and nothing is stored by this Story.",
+      "audience": "technical"
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
+      "ownedContracts": [
+        {
+          "id": "sc8",
+          "name": "Embedding interface and cache",
+          "purpose": "Turning text into vectors that say which model produced them, with an optional disk cache offering the same interface.",
+          "interfaceSketch": "interface EncoderFingerprint { modelName: string; modelDigest: string; quantization: string; backendName: string; backendVersion: string; dimension: number; textConvention: string; dtype: string }\ninterface Embedder { fingerprint: EncoderFingerprint; encode(texts: string[]): number[][] }\ninterface CachedEmbedder extends Embedder { }",
+          "ownedByStory": "s5",
+          "consumedByStories": [],
+          "assumptions": [
+            "c5"
+          ]
+        },
+        {
+          "id": "sc9",
+          "name": "Extraction and storage interfaces",
+          "purpose": "Turning conversation messages into candidate entries with their scope, comparing them within a scope, and keeping, finding and compacting entries, projects and checkpoints, without naming a runtime or store.",
+          "interfaceSketch": "// text is the original wording, read while parsing and not stored.\ninterface Message { source: Source; role: 'user' | 'agent'; text: string }\n// What a scope may be chosen from: the session's project, the module paths the window worked in with their parents, and the user when known.\ninterface ScopeContext { project: ProjectId; modules: string[]; user?: string }\n// movedFrom is present only when the user explicitly moves an existing rule to this candidate's scope.\ninterface Candidate { kind: EntryKind; text: string; entities: NamedEntity[]; sources: Source[]; scope: Scope; movedFrom?: ScopeKey }\n// replaces: ids of entries in stored. replacesEarlier: positions in earlier. A duplicate names the one it duplicates.\ninterface Comparison { outcome: 'new' | 'duplicate' | 'replacement'; duplicateOf?: string; duplicateOfEarlier?: number; replaces: string[]; replacesEarlier: number[] }\ninterface Extractor { modelName: string; extract(window: Message[], knownNames: string[], context: ScopeContext): Candidate[]; compare(candidate: Candidate, stored: Entry[], earlier: Candidate[]): Comparison }\n// Each candidate holds one directive or fact, with the condition that applies to it; one message may give several.\n// Candidate text uses official names, keeping versions, and reuses a known name where it means the same thing.\n// A scope's reach is project unless the conversation gives grounds for another; its project, module and user come from the context; its reason says why.\n// Every implementation returns only entities that appear in the candidate text, with their positions, and no text over 500 characters.\n// The caller gives compare the similar active entries and earlier candidates of the candidate's scope, and also of movedFrom when present.\n// A duplicate is always of the candidate's own scope and is not added. Only entries of the candidate's scope or of movedFrom are replaced.\n// A moved rule already present at its destination is a duplicate, and the entries of movedFrom it names are still replaced.\n// A replaced earlier candidate not yet stored is added and retired in the same change, so history keeps it.\ninterface StoredVector { fingerprint: EncoderFingerprint; values: number[] }\ninterface Change { from: Checkpoint | null; to: Checkpoint; add: { entry: Entry; vector: StoredVector }[]; retire: Retirement[] }\ninterface ChangeResult { outcome: 'applied' | 'unchanged' | 'out_of_sequence'; checkpoint: Checkpoint | null }\ninterface CompactionResult { moved: number; purged: number }\ninterface ProjectStore { projects(): Project[]; saveProject(project: Project): void }\ninterface EntryStore { checkpoint(agent: string, sessionId: string): Checkpoint | null; apply(change: Change): ChangeResult; names(project: ProjectId): string[]; search(eligibility: Eligibility, vector: StoredVector, entities: string[], kind: EntryKind | null, limit: number, minScore: number | null): { entry: Entry; score: number }[]; similar(scope: ScopeKey, vector: StoredVector, entities: string[], limit: number): Entry[]; compact(now: string, purgeAfterDays: number | null): CompactionResult }\n// Guarantees required of every implementation:\n// after a failure at any point, submitting the same change again leaves no entry stored twice;\n// an added entry is accepted only if it is active and its id is used by no active or history entry;\n// only a retirement changes an existing entry; additions are applied before retirements;\n// search returns only entries the eligibility includes; similar returns only entries whose scope key equals the one given; neither returns a retired entry, whether or not compaction has run;\n// search returns at most limit results in rank order, none scoring under minScore when one is given;\n// compact moves retired entries to history without their vector or keyword index, removes from history those retired more than purgeAfterDays before now (none when null), and removes old table versions;\n// apply, saveProject and compact are called only by the single indexer thread;\n// only tagged entities are keyword indexed;\n// an entry whose tagged entity loosely matches a name in the query is a search candidate even if vector search would not have returned it;\n// missing a relevant entry is worse than returning an extra one;\n// exact name matches rank ahead of looser ones, and looser matches do not crowd out strong vector results.\n  // + interface InferenceModel { modelName: string; complete(instructions: string, text: string, answerShape: object): object };  // The one provider-neutral interface an inference backend implements. With it sc9 changes as follows, and this description replaces the sketch where they differ. Extractor keeps modelName and extract; compare moves to a Comparer interface; a TermWriter interface gives relatedTerms(text) for any entry. All three are implemented over InferenceModel. Every modelName is provider/model. An addition is { entry, vector, terms: { text, vector }[] }, and one change carries vectors of one embedding identity. A lookup is { vector, names }. EntryStore.search(eligibility, lookups, kind, fetchLimit) returns for each lookup { text, terms }, two scored lists of at most fetchLimit each; similar(scope, lookup, fetchLimit) returns the same two lists for one scope. The store applies no score threshold and does not merge the lists; the caller does. ProjectStore gains deleteProject(project), removing the project's entries, history included, then its record. In sc8, modelDigest and quantization become optional, modelName is provider/model, Embedder gains encodeQuery(texts), the cache keys queries apart from stored text, and failures are the shared Failure. (amend:AMD-48baae126251975e-6)",
+          "ownedByStory": "s5",
+          "consumedByStories": [],
+          "assumptions": []
+        }
+      ],
+      "consumedContracts": [
+        {
+          "id": "sc1",
+          "name": "Memory definitions, scope, checkpoints and failures",
+          "purpose": "One definition of entries and their scope and named entities, sources, retirements, session checkpoints and the failures modules raise.",
+          "interfaceSketch": "type EntryKind = 'instruction' | 'data_point'; type EntryStatus = 'active' | 'retired'; type Reach = 'global' | 'project' | 'module';\ninterface ProjectId { value: string }\n// project is present for reach project and module, modulePath only for module; neither for global. user present means personal.\n// modulePath is relative to the project root, uses '/', and has no empty, '.' or '..' part.\n// Two entries are in the same scope when their keys are equal.\ninterface ScopeKey { reach: Reach; project?: ProjectId; modulePath?: string; user?: string }\n// reason: why this scope was chosen; required.\ninterface Scope { key: ScopeKey; reason: string }\n// A reference to where an entry came from. The original wording is not stored.\ninterface Source { agent: string; sessionId: string; file: string; position: number; spokenAt: string }\ninterface Provenance { extractionModel: string; embeddingModel: string }\n// An official name in an entry's text. Valid only if text equals the entry text from start up to, not including, end.\ninterface NamedEntity { text: string; start: number; end: number }\n// text is normalized, uses official names and is at most 500 characters.\ninterface Entry { id: string; scope: Scope; kind: EntryKind; text: string; entities: NamedEntity[]; sources: Source[]; provenance: Provenance; status: EntryStatus; retiredAt?: string; replacedBy?: string; retire(retiredAt: string, replacedBy?: string): void }\n// retire changes this entry, once, recording the time its caller gives; nothing else about an entry changes. A retired entry is never reactivated.\n// Entries compare by value. An empty kind or scope is invalid input naming the field.\ninterface Retirement { entryId: string; retiredAt: string; replacedBy?: string }\ninterface Checkpoint { agent: string; sessionId: string; file: string; position: number; lastMessageId: string; lastMessageAt: string }\ntype FailureKind = 'invalid_input' | 'invalid_configuration' | 'unknown_project' | 'server_unreachable' | 'incompatible_version' | 'request_failed' | 'backend_failed';\n// A failure can be copied and passed between processes without losing its kind or message.\ninterface Failure { kind: FailureKind; message: string }",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": [
+            "c14"
+          ]
+        },
+        {
+          "id": "sc11",
+          "name": "Project and eligibility definitions",
+          "purpose": "One shape for a registration, a project and the set of scopes that apply to a piece of work.",
+          "interfaceSketch": "// path is absolute. repoId is opaque text supplied by the caller.\ninterface Registration { path: string; repoId?: string }\n// id is assigned at first registration and never changes. registrations are those currently held; an inactive project keeps its last ones.\ninterface Project { id: ProjectId; registrations: Registration[]; active: boolean }\n// The scopes that apply to a piece of work. includes is true for a global key, for a project key of this project, and for a module key of this project whose modulePath is listed;\n// a personal key is included only when its user equals this user, so none is included when user is absent.\ninterface Eligibility { project: ProjectId; modules: string[]; user?: string; includes(key: ScopeKey): boolean }",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": []
+        },
+        {
+          "id": "sc2",
+          "name": "Core layout and import table",
+          "purpose": "Which core packages exist and what each may import.",
+          "interfaceSketch": "interface ImportTable { [packagePath: string]: string[] }\n// 'core.common': ['core.utils']; 'core.utils': ['core.common']\n// 'core.locations', 'core.identity', 'core.cache.embedding': ['core.common','core.utils']\n// 'core.config': ['core.common','core.utils','core.locations']\n// 'core.activity': ['core.common','core.utils','core.locations','core.config']\n// 'core.client': ['core.common','core.utils','core.config','core.activity']\n// No cycle between modules.",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": []
+        },
+        {
+          "id": "sc10",
+          "name": "Definition checks",
+          "purpose": "One implementation of each check that definitions, settings and requests apply to their values.",
+          "interfaceSketch": "// Module core.utils.validation. Each check returns the accepted value or raises an invalid_input Failure naming the field.\ninterface Validation { requireText(field: string, value: unknown): string; requirePosition(field: string, value: unknown): number; requireOffsetTime(field: string, value: unknown): string; requireRelativePath(field: string, value: unknown): string }",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s4",
+            "s5"
+          ],
+          "assumptions": []
+        }
+      ],
+      "boundary": {
+        "storyId": "s5",
+        "owns": [
+          "sc8",
+          "sc9"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc11",
+          "sc2"
+        ],
+        "internal": "The move of the embedding protocol into core/common, of its checks into core/utils and of its cache into core/cache/embedding, and the exact method signatures of the interfaces. The local model's instructions belong to the parser design and the calling agent's steering to the MCP adapter design. The loose matching technique, the ranking, the meaning of a score, how projects and history are laid out and how compaction works are left to the store design, and starting compaction on schedule to the memory server design."
+      },
+      "adjacentBoundaries": [
+        {
+          "storyId": "s1",
+          "owns": [
+            "sc1",
+            "sc11",
+            "sc2",
+            "sc10"
+          ],
+          "depends": [],
+          "internal": "How entries, scopes, named entities and projects are checked and represented in Python; the entries, projects, checkpoints and failures modules of core/common; the validation module of core/utils; changing the existing entry definitions to carry a scope; making failures copyable; and the import-direction test for nested packages and module cycles."
+        },
+        {
+          "storyId": "s2",
+          "owns": [
+            "sc3",
+            "sc4",
+            "sc5"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc2"
+          ],
+          "internal": "Per-platform location rules, the configuration file format and its validation, including the compaction interval default, and how activity is written and rotated. Session archiving itself belongs to a later module."
+        },
+        {
+          "storyId": "s3",
+          "owns": [
+            "sc6"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2"
+          ],
+          "internal": "How paths are made canonical on each platform, which project contains a location when registered paths are nested, what removing one of several registrations of a project does, and what registering an ID for a path already registered without one does. The last three touch requirements that are still proposed and are put to the project owner in this design."
+        },
+        {
+          "storyId": "s4",
+          "owns": [
+            "sc7"
+          ],
+          "depends": [
+            "sc1",
+            "sc10",
+            "sc11",
+            "sc2",
+            "sc3",
+            "sc4",
+            "sc5",
+            "sc6"
+          ],
+          "internal": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives, given that the project's entries are never returned."
+        },
+        {
+          "storyId": "s6",
+          "owns": [],
+          "depends": [],
+          "internal": "Private implementation of s6: Configure local or external inference and embedding models"
+        }
+      ],
+      "rolloutPhase": "Phase B: base infrastructure, identity and interfaces",
+      "nonFunctional": {
+        "performance": "No targets are agreed.",
+        "security": "The user is whatever the caller passes and is not authenticated, so personal entries are separated for relevance, not protected from other local callers. Access token and origin checks are designed with the memory server.",
+        "observability": "Every process records activity in the shape of sc5; the client records its calls through the activity package.",
+        "durability": "Updates are idempotent: the session checkpoint decides whether a change is applied, unchanged or out of sequence, and a checkpoint advances only with stored entries. Removing a repository deletes nothing. The store design must keep this true across a failure between writing entries and advancing the checkpoint."
+      }
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "Embedder",
+          "signature": "interface Embedder { fingerprint: EncoderFingerprint; encode(texts: Sequence<str>): ndarray; encode_query(texts: Sequence<str>): ndarray }",
+          "parameters": [
+            {
+              "name": "texts",
+              "type": "Sequence<str>",
+              "purpose": "For encode, text to be stored or compared as stored text: entry text and related terms. For encode_query, the phrases of a query.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ndarray",
+            "meaning": "One unit row per text, in input order, of the fingerprint's size and type; no rows for no texts."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "A text is blank. The message names the position and never the text."
+            },
+            {
+              "type": "Failure backend_failed",
+              "condition": "The backend cannot deliver every row as a valid vector."
+            }
+          ],
+          "preconditions": [
+            "Every text has a character that is not whitespace."
+          ],
+          "postconditions": [
+            "All rows or none.",
+            "Vectors from both methods are comparable under one fingerprint.",
+            "Whatever a model needs added to a query is added by the implementation, never by the caller.",
+            "A change in what is added to either kind of text changes the fingerprint's text_convention."
+          ]
+        },
+        {
+          "name": "EncoderFingerprint",
+          "signature": "EncoderFingerprint(*, model_name: str, backend_name: str, backend_version: str, dimension: int, text_convention: str, dtype: str, model_digest: str | None = None, quantization: str | None = None)",
+          "parameters": [
+            {
+              "name": "model_name",
+              "type": "str",
+              "purpose": "The model with its provider, as provider/model.",
+              "optional": false
+            },
+            {
+              "name": "model_digest",
+              "type": "str | None",
+              "purpose": "Identifies the model's weights; absent when the backend cannot report it.",
+              "optional": true
+            },
+            {
+              "name": "quantization",
+              "type": "str | None",
+              "purpose": "How the weights are quantized; absent when not reported.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "EncoderFingerprint",
+            "meaning": "Everything known that can change the vector produced for a text."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "A required text is blank, an optional one is present and blank, model_name has no text before and after a '/', the dimension is below one, or dtype does not name a floating type."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Two identities are equal only when every field is equal; an absent field differs from a present one."
+          ]
+        },
+        {
+          "name": "CachedEmbedder",
+          "signature": "CachedEmbedder(inner: Embedder, directory: Path) implements Embedder",
+          "parameters": [
+            {
+              "name": "inner",
+              "type": "Embedder",
+              "purpose": "Asked for what is not cached.",
+              "optional": false
+            },
+            {
+              "name": "directory",
+              "type": "Path",
+              "purpose": "Where vectors are kept; the caller chooses it.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "CachedEmbedder",
+            "meaning": "An embedder with the inner one's fingerprint."
+          },
+          "errors": [
+            {
+              "type": "Failure backend_failed",
+              "condition": "The inner embedder returns too few or invalid rows; nothing of that batch is written."
+            },
+            {
+              "type": "OSError",
+              "condition": "A vector cannot be written, as today."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The key covers the fingerprint, the text and whether it is a query, so a query and a stored text never share a vector.",
+            "An unreadable or invalid cached file is computed again.",
+            "A file appears whole or not at all."
+          ]
+        },
+        {
+          "name": "InferenceModel",
+          "signature": "interface InferenceModel { model_name: str; complete(instructions: str, text: str, answer_shape: Mapping<str, object>): Mapping<str, object> }",
+          "parameters": [
+            {
+              "name": "instructions",
+              "type": "str",
+              "purpose": "What the model is to do.",
+              "optional": false
+            },
+            {
+              "name": "text",
+              "type": "str",
+              "purpose": "What it is to do it with.",
+              "optional": false
+            },
+            {
+              "name": "answer_shape",
+              "type": "Mapping<str, object>",
+              "purpose": "A JSON Schema of an object, describing the answer wanted.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Mapping<str, object>",
+            "meaning": "The answer as a parsed JSON object."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "Blank instructions or text, or more input than the model accepts."
+            },
+            {
+              "type": "Failure backend_failed",
+              "condition": "The model cannot be reached or run, or gives no answer that parses as an object."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "model_name is provider/model.",
+            "An implementation asks its model to follow answer_shape; the caller still checks the answer before using it.",
+            "A failure is raised, never answered by another model.",
+            "No failure message repeats the instructions or the text."
+          ]
+        },
+        {
+          "name": "Extractor",
+          "signature": "interface Extractor { model_name: str; extract(window: Sequence<Message>, known_names: Sequence<str>, context: ScopeContext): tuple<Candidate> }",
+          "parameters": [
+            {
+              "name": "window",
+              "type": "Sequence<Message>",
+              "purpose": "Consecutive user and agent messages, text only.",
+              "optional": false
+            },
+            {
+              "name": "known_names",
+              "type": "Sequence<str>",
+              "purpose": "Official names already stored.",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "ScopeContext",
+              "purpose": "The project, module paths and user a scope may be chosen from.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "tuple<Candidate>",
+            "meaning": "The rules and facts the window yields, possibly none."
+          },
+          "errors": [
+            {
+              "type": "Failure backend_failed",
+              "condition": "The model fails or its answer cannot be turned into candidates."
+            }
+          ],
+          "preconditions": [
+            "Messages are in conversation order."
+          ],
+          "postconditions": [
+            "model_name is provider/model.",
+            "Each candidate holds one directive or fact with its condition, at most 500 characters, stated in standard engineering terms keeping every entity, condition and negation (E5, E17).",
+            "Only what the user states or accepts is returned, judged from the whole window including agent messages; a reply such as yes or no is read with what it answers and the candidate states the rule in full (E7, C23).",
+            "Image content is not processed; what an image showed is taken from the agent's later messages (C21).",
+            "Entities are only names that appear in the candidate text, at their positions; known names are reused where they mean the same.",
+            "A scope reaches the project unless the conversation gives grounds otherwise; its project, module and user come from the context, and its reason says why.",
+            "Every source of a candidate is the source of a message in the window."
+          ]
+        },
+        {
+          "name": "Comparer",
+          "signature": "interface Comparer { compare(candidate: Candidate, stored: Sequence<Entry>, earlier: Sequence<Candidate>): Comparison }",
+          "parameters": [
+            {
+              "name": "candidate",
+              "type": "Candidate",
+              "purpose": "The new rule or fact.",
+              "optional": false
+            },
+            {
+              "name": "stored",
+              "type": "Sequence<Entry>",
+              "purpose": "All similar active entries fetched for the candidate's scope, and for moved_from when present.",
+              "optional": false
+            },
+            {
+              "name": "earlier",
+              "type": "Sequence<Candidate>",
+              "purpose": "Similar earlier candidates of the same run, of those scopes.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Comparison",
+            "meaning": "New, a duplicate, or a replacement, naming what it duplicates and replaces."
+          },
+          "errors": [
+            {
+              "type": "Failure backend_failed",
+              "condition": "The model fails or its answer cannot be turned into a comparison that fits what was given."
+            }
+          ],
+          "preconditions": [
+            "Every stored entry and earlier candidate has the candidate's scope key or its moved_from."
+          ],
+          "postconditions": [
+            "Every stored entry given is compared; none is left out to shorten the list.",
+            "The result passes Comparison.require_fits for the same arguments."
+          ]
+        },
+        {
+          "name": "Comparison.require_fits",
+          "signature": "require_fits(candidate: Candidate, stored: Sequence<Entry>, earlier: Sequence<Candidate>): None",
+          "parameters": [
+            {
+              "name": "candidate",
+              "type": "Candidate",
+              "purpose": "The candidate compared.",
+              "optional": false
+            },
+            {
+              "name": "stored",
+              "type": "Sequence<Entry>",
+              "purpose": "The entries it was compared with.",
+              "optional": false
+            },
+            {
+              "name": "earlier",
+              "type": "Sequence<Candidate>",
+              "purpose": "The earlier candidates it was compared with.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "meaning": "The comparison names only things it may name."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "It names an id not in stored or a position not in earlier; a duplicate of another scope than the candidate's; or a replacement of a scope other than the candidate's or moved_from."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Nothing is changed."
+          ]
+        },
+        {
+          "name": "TermWriter",
+          "signature": "interface TermWriter { related_terms(text: str): tuple<str> }",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str",
+              "purpose": "The normalized text of an instruction or data point.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "tuple<str>",
+            "meaning": "Terms naming decisions the entry bears on (E15, E16)."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "The text is blank."
+            },
+            {
+              "type": "Failure backend_failed",
+              "condition": "The model fails or its answer holds no usable list."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Terms are not blank and not repeated."
+          ]
+        },
+        {
+          "name": "ProjectStore",
+          "signature": "interface ProjectStore { projects(): tuple<Project>; save_project(project: Project): None; delete_project(project: ProjectId): None }",
+          "parameters": [
+            {
+              "name": "project",
+              "type": "Project",
+              "purpose": "For save_project, the project to save.",
+              "optional": false
+            },
+            {
+              "name": "project (delete_project)",
+              "type": "ProjectId",
+              "purpose": "The project to delete.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "tuple<Project>",
+            "meaning": "projects returns every saved project, active or not; the other methods return nothing."
+          },
+          "errors": [
+            {
+              "type": "Failure backend_failed",
+              "condition": "The store cannot be read or written."
+            }
+          ],
+          "preconditions": [
+            "save_project and delete_project are called only by the single indexer thread."
+          ],
+          "postconditions": [
+            "save_project replaces the project of the same id.",
+            "delete_project removes every entry whose scope key names the project, active, retired and in history, with its vectors and keyword index, and then the project record; global entries stay.",
+            "Calling delete_project again after a failure completes it; for an unknown project it does nothing.",
+            "Deleted data is not returned from then on, and no older table version holds it after the next compaction.",
+            "On an overwrite the caller deletes the losing project before it saves the receiving one."
+          ]
+        },
+        {
+          "name": "EntryStore",
+          "signature": "interface EntryStore { checkpoint(agent: str, session_id: str): Checkpoint | None; apply(change: Change): ChangeResult; names(project: ProjectId): tuple<str>; search(eligibility: Eligibility, lookups: Sequence<Lookup>, kind: EntryKind | None, fetch_limit: int): tuple<Matches>; similar(scope: ScopeKey, lookup: Lookup, fetch_limit: int): Matches; compact(now: str, purge_after_days: int | None): CompactionResult }",
+          "parameters": [
+            {
+              "name": "change",
+              "type": "Change",
+              "purpose": "Additions with their term vectors, retirements and the checkpoint step.",
+              "optional": false
+            },
+            {
+              "name": "lookups",
+              "type": "Sequence<Lookup>",
+              "purpose": "One per query phrase: its vector and the names that apply to it.",
+              "optional": false
+            },
+            {
+              "name": "lookup",
+              "type": "Lookup",
+              "purpose": "A new entry's text vector and its names.",
+              "optional": false
+            },
+            {
+              "name": "fetch_limit",
+              "type": "int",
+              "purpose": "The most matches in each of the two lists.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "tuple<Matches> | Matches",
+            "meaning": "search returns one Matches per lookup, in the order given; similar returns one."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "An addition is not active or uses an id already used; a vector's fingerprint differs from that of the vectors stored; or fetch_limit is below one."
+            },
+            {
+              "type": "Failure backend_failed",
+              "condition": "The store cannot be read or written."
+            }
+          ],
+          "preconditions": [
+            "apply and compact are called only by the single indexer thread."
+          ],
+          "postconditions": [
+            "After a failure at any point, applying the same change again leaves no entry and no term stored twice, and the checkpoint advances only when every addition is stored with all its terms.",
+            "Only a retirement changes an existing entry; additions are applied before retirements.",
+            "Each Matches holds a list matched on entry text and a list matched on related terms, each ranked, at most fetch_limit long and holding an entry once; term matches never take places in the text list, and an entry may be in both.",
+            "Scores are comparable across both lists and all lookups of one call, and higher is better.",
+            "The store applies no score threshold, merges nothing and removes no entry because another list holds it.",
+            "search returns only entries the eligibility includes; similar returns only entries whose scope key equals the one given; neither returns a retired entry.",
+            "In the text list, a loosely matching tagged name makes an entry a candidate for the lookup that carries the name; exact name matches rank ahead of looser ones, which do not crowd out strong vector results; missing a relevant entry is worse than returning an extra one.",
+            "Only tagged entities are keyword indexed; term text is kept with its vector.",
+            "compact moves retired entries to history without their vectors, term vectors or keyword index, purges history older than purge_after_days when given, and removes old table versions."
+          ]
+        },
+        {
+          "name": "RetrievalSettings",
+          "signature": "RetrievalSettings(candidates: int = 20, max_results: int = 5, min_score: float | None = None)",
+          "parameters": [
+            {
+              "name": "candidates",
+              "type": "int",
+              "purpose": "Matches fetched on text, and on terms, for each phrase and for a comparison (Q19, C26).",
+              "optional": true
+            },
+            {
+              "name": "max_results",
+              "type": "int",
+              "purpose": "Entries returned for each phrase (Q18).",
+              "optional": true
+            },
+            {
+              "name": "min_score",
+              "type": "float | None",
+              "purpose": "As before; applied by the caller of storage.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "RetrievalSettings",
+            "meaning": "The retrieval limits."
+          },
+          "errors": [
+            {
+              "type": "Failure invalid_input",
+              "condition": "A limit is not a whole number of one or more, candidates is below max_results, or min_score is not a finite number; the loader reports it as invalid_configuration."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "candidates is not below max_results.",
+            "The settings file reads them as retrieval.candidates, retrieval.max_results and retrieval.min_score."
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "Message, ScopeContext, Candidate, Comparison",
+        "change": "new",
+        "details": "In core/common/extraction.py. Message: source, role (user or agent), text. ScopeContext: project, module paths, optional user. Candidate: kind, text, entities, sources, scope, optional moved_from, checked as an Entry checks the same fields. Comparison: outcome new, duplicate or replacement; duplicate_of or duplicate_of_earlier; replaces and replaces_earlier. New names nothing; a duplicate names exactly one it duplicates and may replace entries of moved_from; a replacement names at least one it replaces and no duplicate.",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py"
+        ]
+      },
+      {
+        "entity": "StoredVector, Term, Addition, Change, ChangeResult, CompactionResult",
+        "change": "new",
+        "details": "In core/common/storage.py. StoredVector: fingerprint and values, valid for it. Term: text and its vector. Addition: an active entry, its vector and any number of terms, each pointing to that entry by being part of the addition, one entry to many terms; all of one fingerprint. Change: from and to checkpoints of one session, additions of one fingerprint with distinct ids, and retirements. ChangeResult: applied, unchanged or out of sequence, with the stored checkpoint. Entry itself does not change.",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py",
+          "src/agent_pfc/core/common/checkpoints.py",
+          "src/agent_pfc/core/common/projects.py"
+        ]
+      },
+      {
+        "entity": "Lookup, ScoredEntry, Matches",
+        "change": "new",
+        "details": "In core/common/storage.py. Lookup: a vector and the official names that apply to it, possibly none. ScoredEntry: an entry and a finite score. Matches: the text list and the term list, each holding an entry once.",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py"
+        ]
+      },
+      {
+        "entity": "EncoderFingerprint",
+        "change": "field-modify",
+        "details": "Moves to core/common/embedding.py with the Embedder protocol; model_digest and quantization become optional; model_name must be provider/model; it checks its own fields.",
+        "callSites": [
+          "src/agent_pfc/embeddings/protocol.py",
+          "tests/fake_embedder.py"
+        ]
+      },
+      {
+        "entity": "require_texts, vector_fault",
+        "change": "invariant-change",
+        "details": "Move to core/utils/vectors.py; a blank text raises the shared invalid_input Failure instead of ValueError.",
+        "callSites": [
+          "src/agent_pfc/embeddings/protocol.py",
+          "src/agent_pfc/embeddings/cache.py",
+          "tests/fake_embedder.py"
+        ]
+      },
+      {
+        "entity": "CachedEmbedder, cache_key",
+        "change": "invariant-change",
+        "details": "Move to core/cache/embedding; the key also covers whether the text is a query. EmbeddingBackendError is removed in favour of the shared backend_failed Failure, and the package src/agent_pfc/embeddings is deleted with its import table entry.",
+        "callSites": [
+          "src/agent_pfc/embeddings/cache.py",
+          "src/agent_pfc/embeddings/errors.py",
+          "tests/test_embedding_cache.py",
+          "tests/test_architecture.py"
+        ]
+      },
+      {
+        "entity": "RetrievalSettings",
+        "change": "field-add",
+        "details": "Gains candidates with default 20, checked against max_results; the default of max_results changes from 20 to 5. A file that sets max_results above 20 without candidates is refused. README.md describes both limits.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py",
+          "src/agent_pfc/core/config/loader.py",
+          "tests/test_settings.py",
+          "tests/test_config.py",
+          "README.md"
+        ]
+      }
+    ],
+    "interactionWithShared": [
+      {
+        "contractId": "sc8",
+        "role": "implements",
+        "howDetails": "Declares the embedder and its identity in core/common and the disk cache in core/cache/embedding, with the changes approved in AMD-48baae126251975e-6."
+      },
+      {
+        "contractId": "sc9",
+        "role": "implements",
+        "howDetails": "Declares the inference, extraction, comparison, term and storage interfaces and the values they carry in core/common, as amended by AMD-48baae126251975e-6."
+      },
+      {
+        "contractId": "sc4",
+        "role": "consumes",
+        "howDetails": "Owned by s2. By the project owner's decision this Story changes its retrieval settings as AMD-48baae126251975e-7 states: a fetch limit is added and the result limit's default becomes 5."
+      },
+      {
+        "contractId": "sc1",
+        "role": "consumes",
+        "howDetails": "Carries Entry, its parts, Retirement, Checkpoint and Failure unchanged."
+      },
+      {
+        "contractId": "sc11",
+        "role": "consumes",
+        "howDetails": "Saves Project and searches by Eligibility unchanged."
+      },
+      {
+        "contractId": "sc2",
+        "role": "consumes",
+        "howDetails": "Uses the table's core.cache.embedding entry and namespace and removes the entry for the package outside the core; no new allowed import."
+      },
+      {
+        "contractId": "sc10",
+        "role": "consumes",
+        "howDetails": "The new definitions check their text, positions and paths with the shared checks."
+      }
+    ],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "A text given to an embedder is blank",
+          "detection": "require_texts finds a text with nothing but whitespace before the backend is called or the cache is touched",
+          "response": "invalid_input Failure naming the position, without the text",
+          "userImpact": "The caller's operation fails and nothing is cached",
+          "recoverable": true
+        },
+        {
+          "scenario": "A backend returns too few rows or an invalid vector",
+          "detection": "The cache counts the rows and checks each with vector_fault before writing any",
+          "response": "backend_failed Failure; nothing of the batch is written",
+          "userImpact": "The operation fails and can be retried",
+          "recoverable": true
+        },
+        {
+          "scenario": "An inference model cannot answer or its answer does not parse",
+          "detection": "The implementation finds no JSON object in what the model returned, or the call to it fails",
+          "response": "backend_failed Failure without the instructions or text; no other model is tried",
+          "userImpact": "The run that needed the answer fails for that input and its checkpoint does not advance",
+          "recoverable": true
+        },
+        {
+          "scenario": "A model is named without its provider in an identity",
+          "detection": "EncoderFingerprint looks for text before and after a '/' when created",
+          "response": "invalid_input Failure naming model_name",
+          "userImpact": "The embedder cannot be set up until it names its provider",
+          "recoverable": true
+        },
+        {
+          "scenario": "A comparison names an entry it was not given, or reports a duplicate or replacement across scopes",
+          "detection": "Comparison.require_fits checks every id and position against what was given and each named scope key against the candidate's and moved_from",
+          "response": "invalid_input Failure from the check; a Comparer turns it into backend_failed",
+          "userImpact": "Nothing is stored or retired from that comparison",
+          "recoverable": true
+        },
+        {
+          "scenario": "Vectors of two embedding identities are put into one addition or change",
+          "detection": "Addition and Change compare the fingerprints of all their vectors when created",
+          "response": "invalid_input Failure; the value cannot be created",
+          "userImpact": "Mixed vectors never reach a store",
+          "recoverable": true
+        },
+        {
+          "scenario": "A change or lookup carries a vector whose identity differs from the stored vectors",
+          "detection": "The store compares the fingerprint with that of what it holds",
+          "response": "invalid_input Failure and nothing changes",
+          "userImpact": "A changed embedding model is reported instead of giving wrong results until the entries are embedded again",
+          "recoverable": false
+        },
+        {
+          "scenario": "A stored vector's values do not fit its identity",
+          "detection": "StoredVector checks the size, finiteness and unit length when created",
+          "response": "invalid_input Failure",
+          "userImpact": "A damaged vector is refused at the interface",
+          "recoverable": true
+        },
+        {
+          "scenario": "The settings file sets a fetch limit below the result limit, or a result limit above 20 with no fetch limit",
+          "detection": "RetrievalSettings compares candidates with max_results when the loader builds it",
+          "response": "invalid_configuration naming the file and retrieval.candidates",
+          "userImpact": "The process does not start until the file is corrected",
+          "recoverable": true
+        },
+        {
+          "scenario": "Writing stops partway through a change",
+          "detection": "The same change is applied again and the store compares it with the checkpoint and what it already holds",
+          "response": "No entry or term is stored twice and the checkpoint advances only when all additions and their terms are stored",
+          "userImpact": "The retry completes the change",
+          "recoverable": true
+        },
+        {
+          "scenario": "Deleting a project stops partway",
+          "detection": "The project record is still saved, because entries are removed before it",
+          "response": "Calling delete_project again completes the deletion",
+          "userImpact": "The overwrite can be repeated",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "No texts to either embedder method",
+          "expected": "No rows, of the fingerprint's size, and no backend call"
+        },
+        {
+          "input": "The same text embedded as stored text and as a query",
+          "expected": "Two separate cache files"
+        },
+        {
+          "input": "An addition with no terms",
+          "expected": "Accepted; the entry is found by its text"
+        },
+        {
+          "input": "A search with no lookups",
+          "expected": "No Matches and no store read is required"
+        },
+        {
+          "input": "A lookup with no names",
+          "expected": "Matched by vectors only"
+        },
+        {
+          "input": "A lookup matching nothing",
+          "expected": "Two empty lists in its place"
+        },
+        {
+          "input": "An entry matching by its text and by several terms",
+          "expected": "Once in the text list and once in the term list, by its best term"
+        },
+        {
+          "input": "One entry matching two lookups",
+          "expected": "It is in the lists of both; the caller removes repeats"
+        },
+        {
+          "input": "Many term matches scoring above a text match",
+          "expected": "The text match keeps its place in the text list"
+        },
+        {
+          "input": "A candidates value equal to max_results",
+          "expected": "Accepted"
+        },
+        {
+          "input": "A moved rule already present at its destination",
+          "expected": "A duplicate that also replaces the named entries of moved_from, which passes require_fits"
+        },
+        {
+          "input": "A candidate replacing an earlier candidate not yet stored",
+          "expected": "Both are in one change: the earlier is added and retired"
+        },
+        {
+          "input": "An external embedder reporting neither digest nor quantization",
+          "expected": "A valid identity, different from one that reports either"
+        },
+        {
+          "input": "A model name containing more than one '/'",
+          "expected": "Accepted"
+        },
+        {
+          "input": "Deleting a project that has no entries",
+          "expected": "Only its record is removed"
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "The core depends on no module outside it and the import table test passes with no new allowed import.",
+          "source": "c3"
+        },
+        {
+          "text": "A cached vector file appears whole or not at all, and a bad batch writes nothing.",
+          "source": "c5"
+        },
+        {
+          "text": "The definitions of s1, including Entry and its fields, are unchanged and their tests pass.",
+          "source": "c7"
+        },
+        {
+          "text": "No failure message repeats conversation text, entry text or a query.",
+          "source": "c7"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testFramework": "pytest, with test files named test_*.py under tests/ and mypy and ruff as already used",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Each new definition accepts its valid values and refuses invalid ones, naming the field without repeating the value.",
+          "subjects": [
+            "EncoderFingerprint with and without digest and quantization, a model name with and without a provider, and its equality",
+            "require_texts and vector_fault in core/utils/vectors",
+            "Message, ScopeContext, Candidate and Comparison",
+            "Comparison.require_fits for every refusal and for a moved rule",
+            "StoredVector, Term, Addition, Change, ChangeResult, Lookup, ScoredEntry, Matches and CompactionResult"
+          ],
+          "fixturesNeeded": [
+            "builders for entries, scopes and vectors"
+          ]
+        },
+        {
+          "level": "unit",
+          "purpose": "The retrieval settings carry both limits.",
+          "subjects": [
+            "RetrievalSettings defaults 20 and 5, each limit refused below one, and a fetch limit below the result limit refused",
+            "load_settings reading retrieval.candidates, and refusing a result limit above the default fetch limit with the file and setting named"
+          ]
+        },
+        {
+          "level": "unit",
+          "purpose": "The moved cache keeps its behaviour and keys queries apart.",
+          "subjects": [
+            "CachedEmbedder encode and encode_query: reuse, corrupt files, atomic writes, bad batches, order and empty input",
+            "cache_key over every identity field, absent against present, text and query"
+          ],
+          "fixturesNeeded": [
+            "a fake embedder whose query vectors differ from its text vectors"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "The interfaces can be implemented and used using only core imports.",
+          "subjects": [
+            "minimal fakes of InferenceModel, Extractor, Comparer, TermWriter, ProjectStore and EntryStore that mypy accepts as the protocols"
+          ],
+          "fixturesNeeded": []
+        },
+        {
+          "level": "unit",
+          "purpose": "Boundaries hold.",
+          "subjects": [
+            "the import table without the outer embeddings package",
+            "the new core/common modules importing nothing but common, utils and outside libraries, with no named product",
+            "its example cases rewritten to show the same rules still apply"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "Fakes of every model and storage interface import only core and are accepted by mypy as those protocols",
+            "No module of core imports llama_cpp or lancedb"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "An addition or change holding vectors of two identities cannot be created",
+            "Identities differing in any one field, including an absent digest, are unequal and give different cache keys"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "require_fits refuses a duplicate of another scope and a replacement outside the candidate's scope and moved_from",
+            "require_fits accepts a moved rule that replaces entries of moved_from"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "The import direction test passes over the source tree with the embedding code inside core"
+          ]
+        }
+      ]
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Layered models, storage returns two match lists",
+        "oneLineSummary": "The amended contracts as approved: an inference model interface beneath task interfaces, and storage fetching text and term matches separately for its caller to merge.",
+        "approach": "core/common declares Embedder with a method for queries and a provider-qualified identity, an InferenceModel that returns a structured answer, narrow Extractor, Comparer and TermWriter interfaces, and ProjectStore and EntryStore. EntryStore.search takes one lookup per phrase and returns for each the scored matches on text and on terms, each at most the fetch limit; similar returns the same two lists for one scope. RetrievalSettings gains a fetch limit and its result limit becomes 5.",
+        "pros": [
+          "Follows the approved amendments exactly.",
+          "A duplicate matched by text cannot be pushed out by term matches.",
+          "Backends implement two small interfaces and the task rules exist once."
+        ],
+        "cons": [
+          "Callers of storage must merge the two lists themselves."
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a2",
+        "name": "Layered models, storage returns merged lists",
+        "oneLineSummary": "The same model interfaces, with storage merging text and term matches and choosing each phrase's results.",
+        "approach": "As the first shape, but search takes both limits and returns for each phrase one merged list with no entry repeated across phrases.",
+        "pros": [
+          "Callers get finished results."
+        ],
+        "cons": [
+          "Every store implementation repeats the merging rules.",
+          "Contradicts AMD-48baae126251975e-6 and requirement Q18."
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Violates the amended sc9, which says the store does not merge, and requirement Q18."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [
+      "For the s4 design, as the project owner decided: queries carry phrases with their names; the server merges the two match lists of all phrases and returns each entry once, under its best phrase; updates carry each entry's related terms; a duplicate-check request returns every similar entry of a scope; module paths are converted on every request; and an overwrite deletes the losing project before saving the receiving one.",
+      "For the store design: how name matches are ordered among themselves (intended by similarity to the lookup), and how entries are embedded again after a change of embedding model (M10).",
+      "For the model runtime design: setting up an external inference model while send_history is off is a configuration error (M14)."
+    ],
+    "componentDependencyDefinition": {
+      "narrative": "Which modules depend on which core interfaces; every arrow points into the core.",
+      "components": [
+        {
+          "id": "common",
+          "name": "core/common",
+          "path": "src/agent_pfc/core/common",
+          "description": "Protocols and the values they carry."
+        },
+        {
+          "id": "cache",
+          "name": "core/cache/embedding",
+          "description": "Disk cache offering the embedder interface."
+        },
+        {
+          "id": "utils",
+          "name": "core/utils",
+          "path": "src/agent_pfc/core/utils",
+          "description": "Shared checks, including vector checks."
+        },
+        {
+          "id": "runtime",
+          "name": "model runtime (later)",
+          "description": "Implements InferenceModel and Embedder."
+        },
+        {
+          "id": "parser",
+          "name": "parser (later)",
+          "description": "Implements the task interfaces over InferenceModel."
+        },
+        {
+          "id": "store",
+          "name": "store (later)",
+          "description": "Implements the storage interfaces."
+        },
+        {
+          "id": "server",
+          "name": "memory server (later)",
+          "description": "Calls the embedder and storage, and merges matches."
+        }
+      ],
+      "dependencies": [
+        {
+          "from": "cache",
+          "to": "common",
+          "description": "Offers Embedder."
+        },
+        {
+          "from": "cache",
+          "to": "utils",
+          "description": "Checks vectors."
+        },
+        {
+          "from": "common",
+          "to": "utils",
+          "description": "Definitions check values."
+        },
+        {
+          "from": "runtime",
+          "to": "common",
+          "description": "Implements the model interfaces."
+        },
+        {
+          "from": "parser",
+          "to": "common",
+          "description": "Uses InferenceModel; implements the tasks."
+        },
+        {
+          "from": "store",
+          "to": "common",
+          "description": "Implements storage."
+        },
+        {
+          "from": "server",
+          "to": "common",
+          "description": "Calls embedder and storage."
+        }
+      ]
+    },
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2",
+        "s3",
+        "s6"
+      ],
+      "findings": "s1: the interfaces carry its Entry, ScopeKey, Retirement, Project, Eligibility, Checkpoint and Failure as they are; related terms stay outside Entry, as the project owner decided that each term is its own index value pointing to the entry. Provenance keeps its two text fields; the provider is part of the model name written there. Search must honour Eligibility.includes. Its import table and boundary tests must be changed to remove the outer embeddings package, whose examples they use, and all its tests must keep passing. s2: this story changes its RetrievalSettings, adding a fetch limit and lowering the default result limit from 20 to 5, with its assertions in tests/test_settings.py and tests/test_config.py; the generic section reader of its loader and its failure rules are kept; CompactionSettings.purge_after_days is what compaction is given. s3: overwrite answers with the receiving project, a losing project that keeps folders and a project id to delete, so storage must be able to save projects and delete one project's entries. Module paths in entries are not canonical; the project owner decided the memory server converts them, which is s4's. s6: a model is chosen as ModelChoice with mode, provider, model and optional file, plus send_history; interfaces must not name a provider, a recorded model name includes the provider, and an embedding identity must be formable for an external model, which has no digest or quantization to report. Its settings are not changed.",
+      "sources": [
+        "src/agent_pfc/core/common/entries.py",
+        "src/agent_pfc/core/common/projects.py",
+        "src/agent_pfc/core/common/settings.py",
+        "src/agent_pfc/core/common/identity.py",
+        "src/agent_pfc/core/config/loader.py",
+        "tests/test_architecture.py",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S001/BUILD.md",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S002/BUILD.md",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S003/BUILD.md",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S006/BUILD.md"
+      ]
+    },
+    "companions": [
+      {
+        "kind": "diagram-mermaid",
+        "relPath": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S005/component-dependency.html",
+        "title": "Component dependencies"
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md"
+    },
+    {
+      "id": "c2",
+      "kind": "analyze-bundle",
+      "ref": "s1 bundle: the existing embedding protocol, checks, error and cache, and their users"
+    },
+    {
+      "id": "c3",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md"
+    },
+    {
+      "id": "c4",
+      "kind": "stakeholder",
+      "ref": "Project owner's decisions on 2026-12-01, written in requirements 0.12 and 0.13 and approved as AMD-48baae126251975e-6 and AMD-48baae126251975e-7"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/embeddings/cache.py"
+    },
+    {
+      "id": "c6",
+      "kind": "step-output",
+      "ref": "s2 alternatives, s3 judgment, s4 contract detail, s5 error paths and s6 test strategy"
+    },
+    {
+      "id": "c7",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py"
+    },
+    {
+      "id": "c8",
+      "kind": "code",
+      "ref": "tests/test_architecture.py"
+    }
+  ]
+}
