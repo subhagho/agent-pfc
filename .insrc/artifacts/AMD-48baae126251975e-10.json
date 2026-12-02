@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-87487b8d-ee07-4e06-b886-91f7903d27a5",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T08:12:02.484Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "8c3db68cc8cccd4c2fe68396b09b8adacaede8e5503d3ae4f48ce0cc8d54fe3d",
+        "at": "2026-12-02T08:12:02.485Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T08:16:03.897Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-48baae126251975e-10",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc7",
+      "method": {
+        "name": "duplicateCheck",
+        "signature": "duplicateCheck(request: DuplicateCheckRequest): DuplicateCheckResponse",
+        "purpose": "Gives the worker the matches for a candidate from the candidate's own scope: up to 20 matches on entry text and up to 20 on related terms, separate, with no threshold and no merging, for the inference model to compare. The server converts nothing here; it asks the store."
+      }
+    },
+    "rationale": "The duplicate check asks the server for matches before an entry is stored; the sc7 sketch has no such operation.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1796198876756-2ezeb1",
+      "storyId": "s4",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-02T08:12:02.483Z"
+  },
+  "citations": [
+    {
+      "id": "def",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/DEF.md"
+    }
+  ]
+}

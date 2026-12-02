@@ -72,10 +72,11 @@
       "storyStatus": {
         "s2": "closed",
         "s3": "closed",
+        "s4": "open",
         "s5": "open",
         "s6": "closed"
       },
-      "lastSyncedAt": "2026-12-02T06:19:35.727Z"
+      "lastSyncedAt": "2026-12-02T08:16:03.165Z"
     }
   },
   "body": {
