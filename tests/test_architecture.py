@@ -696,3 +696,28 @@ def test_contract_error_follows_the_contract_module_restrictions() -> None:
     assert violations(module, source, is_package) == []
     assert contract_violations(source) == []
     assert contract_violations("from json import load, dump") != []
+
+
+def test_core_client_follows_its_row_of_the_import_table() -> None:
+    client = {
+        module: loaded
+        for module, loaded in _source_modules().items()
+        if _within(module, f"{ROOT}.core.client")
+    }
+    assert {m.rsplit(".", 1)[1] for m in client} >= {
+        "transport",
+        "retry",
+        "recording",
+    }
+    assert ALLOWED["core.client"] == frozenset(
+        {"core.common", "core.utils", "core.config", "core.activity"}
+    )
+    for module, (source, is_package) in client.items():
+        assert violations(module, source, is_package) == [], module
+
+
+def test_core_client_is_a_package_whose_init_holds_only_a_docstring() -> None:
+    source, is_package = _source_modules()[f"{ROOT}.core.client"]
+    assert is_package
+    assert _only_docstring(source)
+    assert "core.client" not in NAMESPACES
