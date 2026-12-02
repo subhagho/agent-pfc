@@ -542,6 +542,8 @@ CONTRACT_IMPORTS: dict[str, frozenset[str] | None] = {
     "types": None,
     "typing": None,
     "pathlib": frozenset({"PurePath"}),
+    # Only the reading of text: contract_error reads the body of a failed answer.
+    "json": frozenset({"loads"}),
 }
 # Modules and names that reach a network, a file or a process, for the examples.
 CONTRACT_PREFIX = "contract_"
@@ -601,6 +603,7 @@ def test_the_contract_modules_import_only_core_utils_no_http_file_or_backend() -
         "contract_update",
         "contract_codec",
         "contract_wire",
+        "contract_error",
     } <= names
     for module, (source, is_package) in modules.items():
         # Project imports: only core.common and core.utils, as the table says.
@@ -661,6 +664,7 @@ def test_examples_accept_what_a_contract_module_may_import() -> None:
         "import types",
         "from collections.abc import Mapping",
         "from pathlib import PurePath",
+        "from json import loads",
         "from agent_pfc.core.common.failures import Failure",
     ):
         assert contract_violations(source) == [], source
@@ -684,3 +688,11 @@ def test_the_earlier_stories_suite_still_passes_with_the_contract_modules() -> N
     # And the real tree, the contract modules included, follows the table.
     assert _contract_modules()
     test_real_source_tree_follows_table_and_has_no_module_cycle()
+
+
+def test_contract_error_follows_the_contract_module_restrictions() -> None:
+    module = f"{COMMON}.contract_error"
+    source, is_package = _contract_modules()[module]
+    assert violations(module, source, is_package) == []
+    assert contract_violations(source) == []
+    assert contract_violations("from json import load, dump") != []
