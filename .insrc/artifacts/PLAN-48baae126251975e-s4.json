@@ -1,0 +1,397 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1796202583749-kwi53u",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:11:25.880Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 101668,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s4",
+    "lldRunId": "wf-1796199871737-p29yhc",
+    "lldEffectiveHash": "f2e8f4399e22d1d66a151c81500b6a50e7ff51142a7d8bcd0e16860eeb6901dc",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "a9b031908ef40f9b8238864e167ecb198e4509eb212c6b352ff99cd58a27a83b",
+        "at": "2026-12-02T09:11:25.966Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:18.102Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "4d1b93614ebac4b3eced1d85fd68d029f24836d2"
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "The build adds the s4 contract in eight tasks, all pure values in core/common: the version and failure mapping first, then the registry, query and update values, which are independent of one another, then the wire codec in three steps that follow the same grouping, and last the architecture rules and a whole-suite check. Each task adds its own tests and keeps the 973 earlier tests passing. Nothing reads a file, calls the network or uses an HTTP library; the client is s7's."
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Contract version and failure mapping",
+        "summary": "Add ContractVersion with its compatibility rule and incompatible_version failure, and failure_for_status, each in its own core/common module by subject.",
+        "size": "S",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "Versions with different majors are incompatible whichever side is newer",
+          "A lower minor on the sender is compatible and a higher one is not, and the failure names both versions",
+          "failure_for_status keeps a named shared kind and maps any other failed answer to request_failed, and never raises"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_version.py: versions with different majors are incompatible whichever side is newer"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_version.py: a lower minor on the sender is compatible and a higher one is not, and the failure names both versions"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_failures.py: failure_for_status keeps a named shared kind such as unknown_project and maps anything else to request_failed"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_failures.py: failure_for_status never raises for any status or message"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Registry requests and answers",
+        "summary": "Add the register, remove, overwrite and resolve requests and answers, reusing Registration, Project, Located and the identity outcomes.",
+        "size": "M",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "Register, remove and overwrite requests carry the path and repository ID unchanged",
+          "The answers carry the outcome, the project, the earlier project and the deleted project, and refuse an answer with both earlier and deleted",
+          "An overwrite request without a repository ID is refused as invalid_input"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: register, remove and overwrite requests carry the path and repository ID unchanged"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: the register, remove and overwrite answers carry the outcome, the project, the earlier project and the deleted project, and refuse an answer with both earlier and deleted"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: an overwrite request without a repository ID is refused as invalid_input"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Query, names, duplicate-check and checkpoint values",
+        "summary": "Add QueryPhrase, the phrase query request and answer, the names, duplicate-check and checkpoint requests and answers.",
+        "size": "M",
+        "order": 3,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "A query with a project, phrases and no paths is accepted and asks only for global and project entries",
+          "A query with no phrases or a blank phrase is refused",
+          "A query answer with an entry under two phrases or a retired entry is refused, and a phrase with no matches gives an empty list"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a query with a project, phrases and no paths is accepted and asks only for global and project entries"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a query with no phrases or a blank phrase is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a query answer with an entry under two phrases or a retired entry is refused, and a phrase with no matches gives an empty list"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Update requests and answers",
+        "summary": "Add NewEntry, NewAddition with related terms, UpdateRequest and UpdateResponse, reusing ChangeResult and ChangeStatus.",
+        "size": "M",
+        "order": 4,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "An update answer of unchanged or out_of_sequence carries no added or retired ids",
+          "A retirement of a module or personal entry, an addition for another project and a repeated id are refused as invalid_input",
+          "NewEntry carries the extraction model and no embedding model",
+          "NewAddition holds one NewEntry and its list of Term and refuses a repeated term"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: an update answer of unchanged carries no added or retired ids"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: an update answer of out_of_sequence carries the stored checkpoint and no ids"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: an update request refuses a retirement of a module or personal entry, an addition for another project and a repeated id"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a new entry carries the extraction model and a new addition holds one entry and its terms without repeats"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "Wire codec core, operation paths and registry values",
+        "summary": "Add OPERATION_PATHS, encode_message and decode_message with the version in the body and the version check, for the registry values of t2.",
+        "size": "M",
+        "order": 5,
+        "dependsOn": [
+          "t2"
+        ],
+        "acceptanceChecks": [
+          "Every registry request and answer encodes and decodes back to an equal value",
+          "Data of the wrong form, with an unknown or missing field, is refused as invalid_input and never repaired",
+          "A message of an incompatible version raises incompatible_version",
+          "Every operation has exactly one path and no two share one"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: every registry request and answer encodes and decodes back to an equal value"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: decoding data of the wrong form is refused as invalid_input"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: decoding a message of an incompatible version raises incompatible_version"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: every operation has exactly one path and no two share one"
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "title": "Wire codec of the query, names, duplicate-check and checkpoint values",
+        "summary": "Extend the codec to the values of t3.",
+        "size": "M",
+        "order": 6,
+        "dependsOn": [
+          "t3",
+          "t5"
+        ],
+        "acceptanceChecks": [
+          "Every one of these requests and answers encodes and decodes back to an equal value",
+          "Data of the wrong form is refused as invalid_input"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: every query, names, duplicate-check and checkpoint request and answer encodes and decodes back to an equal value"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: query data with a blank phrase or an unknown field is refused as invalid_input"
+          }
+        ]
+      },
+      {
+        "id": "t7",
+        "title": "Wire codec of the update values",
+        "summary": "Extend the codec to NewEntry, NewAddition, UpdateRequest and UpdateResponse.",
+        "size": "M",
+        "order": 7,
+        "dependsOn": [
+          "t4",
+          "t5"
+        ],
+        "acceptanceChecks": [
+          "The update request and answer encode and decode back to an equal value, with related terms and a first checkpoint of none",
+          "Data of the wrong form is refused as invalid_input"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: the update request and answer encode and decode back to an equal value, with related terms and a first checkpoint of none"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: update data of the wrong form is refused as invalid_input"
+          }
+        ]
+      },
+      {
+        "id": "t8",
+        "title": "Architecture rules and whole-suite check",
+        "summary": "Extend tests/test_architecture.py so the contract modules import only core.utils and no HTTP, file or backend library, and confirm the whole suite and type check pass.",
+        "size": "S",
+        "order": 8,
+        "dependsOn": [
+          "t6",
+          "t7"
+        ],
+        "acceptanceChecks": [
+          "The contract modules import only core.utils and no HTTP, file or backend library",
+          "The whole suite of the earlier stories still passes and mypy is clean"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: the contract modules import only core.utils and no HTTP, file or backend library"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: the whole suite of the earlier stories still passes with the contract modules in core/common"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "ContractVersion and compatible_with",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "the registry, query, update and failure values",
+        "coveredByTaskIds": [
+          "t1",
+          "t2",
+          "t3",
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "OPERATION_PATHS, encode_message and decode_message",
+        "coveredByTaskIds": [
+          "t5",
+          "t6",
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py import table and library rules",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2",
+        "s3",
+        "s5",
+        "s6"
+      ],
+      "findings": "s1: Entry parts, Scope, Source, Provenance, NamedEntity, Retirement, Checkpoint, Registration, Project, Eligibility, Failure and its kinds are used unchanged, with the stricter text check; Entry needs a non-blank embedding model, so NewEntry carries none and the server builds the Entry. s2: Settings and RetrievalSettings are read by the server, not the contract; the import table already allows core.client for s7. s3: RegisterOutcome, RemoveOutcome, Located and the overwrite result are reused; canonical_path stays in core/identity, so path conversion is the server's. Its digest lists task t5 as failed although 5 of 5 task test runs passed; nothing here relies on that task. s5: Change, ChangeStatus, ChangeResult, Term, Candidate and Matches are reused, with Change.from_checkpoint None for a first change and ChangeResult.checkpoint None only when out of sequence. s6: the settings loader and model choices are not touched. The 973 earlier tests must keep passing, and tests/test_architecture.py is extended only where the new modules need it.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s3.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s5.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s6.json"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s4 contractDetails, dataModelChanges and interactionWithShared",
+      "quotedText": "s4 defines the memory server's contract as pure values in core/common"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s4 errorPaths"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s4 testStrategy"
+    }
+  ]
+}
