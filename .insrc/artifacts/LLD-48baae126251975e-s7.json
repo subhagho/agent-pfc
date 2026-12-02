@@ -78,6 +78,13 @@
         "choice": "s7 implementation with boundary disclosure",
         "rationale": "Owner decision 2026-12-02: ErrorAnswer is s7's first task, disclosed as a change to s4's core/common.",
         "resolvedAt": "2026-12-02T15:12:53.420Z"
+      },
+      "q1bd7e44f": {
+        "question": "ClientSettings adds a field to the settings of s2 (sc4), with a client table in the loader and README; the project owner chose this on 2026-12-02 and it is disclosed.",
+        "status": "resolved",
+        "choice": "Extend ClientSettings",
+        "rationale": "Owner decision 2026-12-02: time limits are settings with defaults; the field has a default so existing Settings constructors keep working.",
+        "resolvedAt": "2026-12-02T15:14:16.629Z"
       }
     }
   },

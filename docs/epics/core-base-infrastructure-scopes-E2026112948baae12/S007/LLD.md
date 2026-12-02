@@ -544,6 +544,8 @@ Keep the transport interface, the retry rule and the failure mapping, but give t
   - **resolved**: s7 owns MemoryClient — Project owner chose on 2026-12-02 that s7 owns MemoryClient, as AMD-9 states. _(2026-12-02T15:11:19.002Z)_
 - `q110cfcab` — ErrorAnswer is added to core/common, which s4 owns; the project owner chose on 2026-12-02 to build it as s7's first task and disclose it as a boundary change.
   - **resolved**: s7 implementation with boundary disclosure — Owner decision 2026-12-02: ErrorAnswer is s7's first task, disclosed as a change to s4's core/common. _(2026-12-02T15:12:53.420Z)_
+- `q1bd7e44f` — ClientSettings adds a field to the settings of s2 (sc4), with a client table in the loader and README; the project owner chose this on 2026-12-02 and it is disclosed.
+  - **resolved**: Extend ClientSettings — Owner decision 2026-12-02: time limits are settings with defaults; the field has a default so existing Settings constructors keep working. _(2026-12-02T15:14:16.629Z)_
 
 ## Citations
 
