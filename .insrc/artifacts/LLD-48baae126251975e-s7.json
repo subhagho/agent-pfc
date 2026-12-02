@@ -1,0 +1,1065 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1796212542081-8vuhxv",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T11:58:45.386Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 182846,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s7",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "hldEffectiveHash": "f2e8f4399e22d1d66a151c81500b6a50e7ff51142a7d8bcd0e16860eeb6901dc",
+    "hldAmendmentsApplied": [
+      "AMD-48baae126251975e-1",
+      "AMD-48baae126251975e-2",
+      "AMD-48baae126251975e-3",
+      "AMD-48baae126251975e-4",
+      "AMD-48baae126251975e-6",
+      "AMD-48baae126251975e-7",
+      "AMD-48baae126251975e-8",
+      "AMD-48baae126251975e-9"
+    ],
+    "storyTitle": "Call the memory server through one shared client",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "9d26693dd9766217b91d3f2a1c318d9e673141bb231bfc745224bdeb6a26144a",
+        "at": "2026-12-02T11:58:45.477Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T13:18:28.637Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "s7 builds the one client every module uses to reach the memory server: a MemoryClient in core/client with a typed method for each operation of the s4 contract, a Transport interface that sends one body to one path, and an httpx transport that is the only module importing httpx. It sends a request with the s4 codec, applies the connect and request time limits from the settings, retries only a refused connection, and turns every failure into a shared kind: server_unreachable, request_failed or incompatible_version, with no partial answer. Each call writes one activity record that never holds the request. Two small changes to earlier stories are disclosed: a pure error body value in core/common, and the two time limits in the settings."
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s7",
+        "owns": [],
+        "depends": [],
+        "internal": "Private implementation of s7: Call the memory server through one shared client"
+      },
+      "adjacentBoundaries": [
+        {
+          "storyId": "s1",
+          "owns": [
+            "sc1",
+            "sc11",
+            "sc2",
+            "sc10"
+          ]
+        },
+        {
+          "storyId": "s2",
+          "owns": [
+            "sc3",
+            "sc4",
+            "sc5"
+          ]
+        },
+        {
+          "storyId": "s3",
+          "owns": [
+            "sc6"
+          ]
+        },
+        {
+          "storyId": "s4",
+          "owns": [
+            "sc7"
+          ]
+        },
+        {
+          "storyId": "s5",
+          "owns": [
+            "sc8",
+            "sc9"
+          ]
+        },
+        {
+          "storyId": "s6",
+          "owns": []
+        }
+      ],
+      "rolloutPhase": "<not in any phase>",
+      "nonFunctional": {
+        "performance": "No targets are agreed.",
+        "security": "The user is whatever the caller passes and is not authenticated, so personal entries are separated for relevance, not protected from other local callers. Access token and origin checks are designed with the memory server.",
+        "observability": "Every process records activity in the shape of sc5; the client records its calls through the activity package.",
+        "durability": "Updates are idempotent: the session checkpoint decides whether a change is applied, unchanged or out of sequence, and a checkpoint advances only with stored entries. Removing a repository deletes nothing. The store design must keep this true across a failure between writing entries and advancing the checkpoint."
+      }
+    },
+    "contractDetails": {
+      "surfaceLevel": "public",
+      "api": [
+        {
+          "name": "ErrorAnswer",
+          "signature": "ErrorAnswer(version: ContractVersion, kind: FailureKind, message: str)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The version the server speaks.",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": "FailureKind",
+              "purpose": "The shared failure kind the server names.",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "purpose": "A message for a person, never request text.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ErrorAnswer",
+            "meaning": "The body of a failed answer, a pure value in core/common that the server writes and the client reads."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "the version is not a ContractVersion, the kind is not a FailureKind or the message is blank"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "It encodes and decodes with the s4 codec like every other message"
+          ]
+        },
+        {
+          "name": "failure_from_error_body",
+          "signature": "failure_from_error_body(status: int, body: bytes) -> Failure",
+          "parameters": [
+            {
+              "name": "status",
+              "type": "int",
+              "purpose": "The HTTP status of the failed answer.",
+              "optional": false
+            },
+            {
+              "name": "body",
+              "type": "bytes",
+              "purpose": "The body as received, which may be empty or not JSON.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Failure",
+            "meaning": "The shared failure: the kind and message of a valid ErrorAnswer, or request_failed with the status when the body is not one."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Never raises, whatever the body",
+            "A body that names a version this side cannot understand gives incompatible_version",
+            "The message is the server's, bounded in length"
+          ]
+        },
+        {
+          "name": "ClientSettings",
+          "signature": "ClientSettings(connect_timeout_seconds: float = 2.0, request_timeout_seconds: float = 30.0)",
+          "parameters": [
+            {
+              "name": "connect_timeout_seconds",
+              "type": "float",
+              "purpose": "How long to wait to reach the server.",
+              "optional": true
+            },
+            {
+              "name": "request_timeout_seconds",
+              "type": "float",
+              "purpose": "How long to wait for an answer once connected.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "ClientSettings",
+            "meaning": "A frozen setting read from the client table of the settings file."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "a limit is not a number above zero and at most 3600, or is a flag"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Settings gains a client field with these defaults when the file has no client table"
+          ]
+        },
+        {
+          "name": "TransportAnswer",
+          "signature": "TransportAnswer(status: int, body: bytes)",
+          "parameters": [
+            {
+              "name": "status",
+              "type": "int",
+              "purpose": "The HTTP status the server answered with.",
+              "optional": false
+            },
+            {
+              "name": "body",
+              "type": "bytes",
+              "purpose": "The whole body, at most the answer limit.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "TransportAnswer",
+            "meaning": "What came back, before it is understood."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "the status is not from 100 to 599 or the body is not bytes"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "Transport",
+          "signature": "class Transport(Protocol): def send(self, path: str, body: bytes) -> TransportAnswer",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "str",
+              "purpose": "The POST path of an operation, such as /v1/register.",
+              "optional": false
+            },
+            {
+              "name": "body",
+              "type": "bytes",
+              "purpose": "The encoded request.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "TransportAnswer",
+            "meaning": "The status and body of the answer."
+          },
+          "errors": [
+            {
+              "type": "Unreachable",
+              "condition": "the connection was refused or the server could not be found"
+            },
+            {
+              "type": "TimedOut",
+              "condition": "a time limit passed before the answer was complete"
+            },
+            {
+              "type": "Failure(request_failed)",
+              "condition": "the answer is longer than the answer limit, or the connection broke after it was made"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Keeps no state that one call leaves for the next",
+            "No partial body is returned"
+          ]
+        },
+        {
+          "name": "HttpxTransport",
+          "signature": "HttpxTransport(server: ServerSettings, client: ClientSettings, max_answer_bytes: int = 16777216)",
+          "parameters": [
+            {
+              "name": "server",
+              "type": "ServerSettings",
+              "purpose": "The address of the memory server.",
+              "optional": false
+            },
+            {
+              "name": "client",
+              "type": "ClientSettings",
+              "purpose": "The connect and request time limits.",
+              "optional": false
+            },
+            {
+              "name": "max_answer_bytes",
+              "type": "int",
+              "purpose": "The longest answer it will read.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "HttpxTransport",
+            "meaning": "The only module that imports httpx; a Transport."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Refused or unresolvable connections raise Unreachable, time limits raise TimedOut",
+            "An answer over the limit is not read further and is request_failed"
+          ]
+        },
+        {
+          "name": "RetryPolicy",
+          "signature": "RetryPolicy(attempts: int = 3, wait_seconds: float = 0.2)",
+          "parameters": [
+            {
+              "name": "attempts",
+              "type": "int",
+              "purpose": "How many tries a call gets in all, at least one.",
+              "optional": true
+            },
+            {
+              "name": "wait_seconds",
+              "type": "float",
+              "purpose": "The pause between tries.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "RetryPolicy",
+            "meaning": "When a failed connection is tried again."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "attempts is not a whole number from 1 to 10 or the wait is not a number from 0 to 10"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Only Unreachable is retried; a time-out or an answer is never retried"
+          ]
+        },
+        {
+          "name": "ActivityRecorder",
+          "signature": "class ActivityRecorder(Protocol): def record(self, level: ActivityLevel, event: str, message: str) -> None",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "ActivityLevel",
+              "purpose": "How much the record matters.",
+              "optional": false
+            },
+            {
+              "name": "event",
+              "type": "str",
+              "purpose": "A short fixed name of what happened.",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "purpose": "Words for a person, never request text.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "meaning": "Activity.record of s2 satisfies it."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "MemoryClient",
+          "signature": "MemoryClient(transport: Transport, activity: ActivityRecorder, retry: RetryPolicy = RetryPolicy(), sleep: Callable[[float], None] = time.sleep)",
+          "parameters": [
+            {
+              "name": "transport",
+              "type": "Transport",
+              "purpose": "How a body reaches the server.",
+              "optional": false
+            },
+            {
+              "name": "activity",
+              "type": "ActivityRecorder",
+              "purpose": "Where the record of each call goes.",
+              "optional": false
+            },
+            {
+              "name": "retry",
+              "type": "RetryPolicy",
+              "purpose": "When to try a refused connection again.",
+              "optional": true
+            },
+            {
+              "name": "sleep",
+              "type": "Callable[[float], None]",
+              "purpose": "Waits between tries; passed in so a test does not wait.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "MemoryClient",
+            "meaning": "The one way modules call the memory server."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Each method sends one request and returns the answer type of its operation, or raises a Failure"
+          ]
+        },
+        {
+          "name": "MemoryClient.register",
+          "signature": "register(request: RegisterRequest) -> RegisterResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "RegisterRequest",
+              "purpose": "A registration to make.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "RegisterResponse",
+            "meaning": "The project and what changed."
+          },
+          "errors": [
+            {
+              "type": "Failure(server_unreachable)",
+              "condition": "no connection after the tries allowed"
+            },
+            {
+              "type": "Failure(request_failed)",
+              "condition": "a time limit passed, the answer failed, was too long or was not of the defined form"
+            },
+            {
+              "type": "Failure(incompatible_version)",
+              "condition": "the server or its answer speaks a version this side cannot understand"
+            },
+            {
+              "type": "Failure(unknown_project)",
+              "condition": "the server names that kind"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "One activity record, with the operation, outcome and duration and no request text",
+            "No partial answer is returned"
+          ]
+        },
+        {
+          "name": "MemoryClient.remove",
+          "signature": "remove(request: RemoveRequest) -> RemoveResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "RemoveRequest",
+              "purpose": "A registration to remove.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "RemoveResponse",
+            "meaning": "The project and what changed."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register"
+          ]
+        },
+        {
+          "name": "MemoryClient.overwrite",
+          "signature": "overwrite(request: OverwriteRequest) -> OverwriteResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "OverwriteRequest",
+              "purpose": "A folder to move to a named project.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "OverwriteResponse",
+            "meaning": "What moved and what was deleted."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register"
+          ]
+        },
+        {
+          "name": "MemoryClient.resolve",
+          "signature": "resolve(request: ResolveRequest) -> ResolveResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "ResolveRequest",
+              "purpose": "A location to place in a project.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ResolveResponse",
+            "meaning": "The project and the path inside it."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register"
+          ]
+        },
+        {
+          "name": "MemoryClient.query_phrases",
+          "signature": "query_phrases(request: PhraseQueryRequest) -> PhraseQueryResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "PhraseQueryRequest",
+              "purpose": "The phrases to find entries for.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "PhraseQueryResponse",
+            "meaning": "One list per phrase, answering the request."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register, and request_failed when the answer holds a different number of lists than the request has phrases"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register, and the answer is checked against the request with require_answer_to"
+          ]
+        },
+        {
+          "name": "MemoryClient.names",
+          "signature": "names(request: NamesRequest) -> NamesResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "NamesRequest",
+              "purpose": "The project whose names are wanted.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "NamesResponse",
+            "meaning": "The official names in use."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register"
+          ]
+        },
+        {
+          "name": "MemoryClient.duplicate_check",
+          "signature": "duplicate_check(request: DuplicateCheckRequest) -> DuplicateCheckResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "DuplicateCheckRequest",
+              "purpose": "The candidate to look for matches of.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "DuplicateCheckResponse",
+            "meaning": "Text and term matches, separate."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register"
+          ]
+        },
+        {
+          "name": "MemoryClient.checkpoint",
+          "signature": "checkpoint(request: CheckpointRequest) -> CheckpointResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "CheckpointRequest",
+              "purpose": "The session whose checkpoint is wanted.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "CheckpointResponse",
+            "meaning": "The stored checkpoint or none."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register"
+          ]
+        },
+        {
+          "name": "MemoryClient.update",
+          "signature": "update(request: UpdateRequest) -> UpdateResponse",
+          "parameters": [
+            {
+              "name": "request",
+              "type": "UpdateRequest",
+              "purpose": "What a session found and where it leaves off.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "UpdateResponse",
+            "meaning": "What the store decided."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "as register"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "As register; sending it again after a failure is safe because the store decides by the session's checkpoint"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "ErrorAnswer and failure_from_error_body",
+        "change": "new",
+        "details": "A pure contract_error module in core/common that defines the body of a failed answer and reads one without raising. It is a change to s4's boundary, made as s7's first task and disclosed; the server will use ErrorAnswer to write errors.",
+        "callSites": [
+          "src/agent_pfc/core/common/contract_wire.py",
+          "src/agent_pfc/core/common/contract_failures.py"
+        ]
+      },
+      {
+        "entity": "ClientSettings and Settings.client",
+        "change": "field-add",
+        "details": "Settings gains a client field of ClientSettings with the two time limits and their defaults; the loader reads a client table and refuses unknown names in it, and the README describes it. A change to s2's settings, disclosed.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py",
+          "src/agent_pfc/core/config/loader.py"
+        ]
+      },
+      {
+        "entity": "Transport, TransportAnswer, Unreachable, TimedOut and HttpxTransport",
+        "change": "new",
+        "details": "core/client modules: the transport interface and its errors, and the one module that imports httpx.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py"
+        ]
+      },
+      {
+        "entity": "RetryPolicy, ActivityRecorder and MemoryClient",
+        "change": "new",
+        "details": "core/client modules: the retry rule, the interface of the recorder and the client with its typed methods.",
+        "callSites": [
+          "src/agent_pfc/core/activity/recorder.py",
+          "src/agent_pfc/core/common/contract_wire.py"
+        ]
+      }
+    ],
+    "interactionWithShared": [
+      {
+        "contractId": "sc7",
+        "role": "consumes",
+        "howDetails": "Sends and reads every request and answer of the s4 contract through encode_message, decode_message and OPERATION_PATHS; AMD-9 places MemoryClient with s7 but the HLD boundary lists no contract for s7, so ownership is an open question."
+      },
+      {
+        "contractId": "sc1",
+        "role": "consumes",
+        "howDetails": "Reports only Failure kinds server_unreachable, request_failed, incompatible_version and the kind a server names."
+      },
+      {
+        "contractId": "sc4",
+        "role": "consumes",
+        "howDetails": "Reads ServerSettings for the address and the new ClientSettings for the time limits; the second is a disclosed field added to s2's settings."
+      },
+      {
+        "contractId": "sc5",
+        "role": "consumes",
+        "howDetails": "Writes one record per call through Activity.record, with no request text."
+      },
+      {
+        "contractId": "sc2",
+        "role": "consumes",
+        "howDetails": "core.client imports only core.common, core.utils, core.config and core.activity; httpx only in the transport module."
+      }
+    ],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "The server is not running or the address cannot be reached",
+          "detection": "The transport raises Unreachable when httpx reports a refused or unresolvable connection; the client counts the tries against RetryPolicy",
+          "response": "After the last try the client raises a server_unreachable Failure naming the operation and not the request",
+          "userImpact": "The caller learns the server is not running, as distinct from one that failed",
+          "recoverable": true
+        },
+        {
+          "scenario": "The server accepts the connection but does not answer within the limit",
+          "detection": "The transport raises TimedOut when a connect or request limit of ClientSettings passes",
+          "response": "A request_failed Failure; no retry, since the server may have acted; no partial answer",
+          "userImpact": "The caller knows the call timed out and, for an update, may send it again safely",
+          "recoverable": true
+        },
+        {
+          "scenario": "The server answers with a failure status",
+          "detection": "The status is not 200 and failure_from_error_body reads the body as an ErrorAnswer",
+          "response": "A Failure of the kind and message the server named, or request_failed with the status when the body is not a valid ErrorAnswer",
+          "userImpact": "The caller sees the shared kind, for example unknown_project, not an HTTP detail",
+          "recoverable": true
+        },
+        {
+          "scenario": "The server speaks an incompatible contract version",
+          "detection": "Either an ErrorAnswer of kind incompatible_version, or decode_message of the answer finds a version this side cannot understand",
+          "response": "An incompatible_version Failure; the request was refused before it changed anything, as the server checks the version first",
+          "userImpact": "The caller is told the versions are incompatible and nothing changed",
+          "recoverable": false
+        },
+        {
+          "scenario": "The answer is not of the defined form",
+          "detection": "decode_message raises invalid_input, or the answer holds a different number of lists than the query has phrases",
+          "response": "A request_failed Failure; the decoded value is never returned",
+          "userImpact": "A broken server cannot hand the caller half an answer",
+          "recoverable": false
+        },
+        {
+          "scenario": "The answer is longer than the answer limit",
+          "detection": "The transport counts bytes as it reads and stops past max_answer_bytes",
+          "response": "A request_failed Failure and the connection is closed",
+          "userImpact": "A runaway server cannot exhaust the caller's memory",
+          "recoverable": false
+        },
+        {
+          "scenario": "The connection breaks after it was made",
+          "detection": "httpx raises a read or protocol error that is neither a refusal nor a time-out",
+          "response": "A request_failed Failure; not retried",
+          "userImpact": "The caller is told the call failed",
+          "recoverable": true
+        },
+        {
+          "scenario": "A request that the contract refuses",
+          "detection": "The request value cannot be built, so the client is never reached",
+          "response": "invalid_input from the request's own checks, before anything is sent",
+          "userImpact": "The caller learns which field is wrong",
+          "recoverable": true
+        },
+        {
+          "scenario": "The recorder fails or refuses a record",
+          "detection": "ActivityRecorder.record raises",
+          "response": "The call's own result or Failure is returned, and the recorder error is not allowed to replace it",
+          "userImpact": "A broken log never turns a good call into a failed one",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A call that succeeds on the second try after one refused connection",
+          "expected": "The answer is returned; one activity record notes two tries"
+        },
+        {
+          "input": "A time-out on the first try",
+          "expected": "Not retried"
+        },
+        {
+          "input": "A server error answer with an empty body",
+          "expected": "request_failed carrying the status"
+        },
+        {
+          "input": "A server error answer whose body is not JSON",
+          "expected": "request_failed carrying the status; the body is not repeated in the message"
+        },
+        {
+          "input": "An ErrorAnswer naming a kind of its own version that is newer",
+          "expected": "incompatible_version"
+        },
+        {
+          "input": "A very long message in an ErrorAnswer",
+          "expected": "The message is cut to a bound before it becomes the Failure message"
+        },
+        {
+          "input": "An answer of status 200 with an empty body",
+          "expected": "request_failed, as it is not of the defined form"
+        },
+        {
+          "input": "A RetryPolicy of one attempt",
+          "expected": "No retry"
+        },
+        {
+          "input": "A time limit at the boundary of the allowed range",
+          "expected": "Accepted: above zero and at most 3600 seconds"
+        },
+        {
+          "input": "Calling a method after a failed call",
+          "expected": "The client keeps no state between calls, so it works"
+        }
+      ],
+      "invariantsToPreserve": []
+    },
+    "testStrategy": {
+      "testFramework": "pytest (tests/ at the project root, run with uv run pytest; types checked with uv run mypy src tests)",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "The error body, the settings, the retry rule and the client's mapping of every outcome to an answer or a shared failure are tested against a fake transport and a fake recorder, with no network and no waiting.",
+          "subjects": [
+            "ErrorAnswer and failure_from_error_body",
+            "ClientSettings and the client table of the settings file",
+            "RetryPolicy and the retry of a refused connection",
+            "MemoryClient methods, failure mapping and activity records"
+          ],
+          "fixturesNeeded": [
+            "a fake Transport that returns scripted answers or raises Unreachable or TimedOut",
+            "a fake ActivityRecorder that keeps its records",
+            "a sleep that records the waits"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "HttpxTransport and the client run against a real server started in the tests on a free local port, for a compatible answer, an incompatible one, a failure answer, a slow answer, a too-long answer and a port nobody listens on.",
+          "subjects": [
+            "HttpxTransport against a local server"
+          ],
+          "fixturesNeeded": [
+            "a small standard-library HTTP server in a thread on port 0 that answers with scripted bodies"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "The architecture test keeps httpx inside the one transport module, keeps core.client to its table row, and keeps the error body pure.",
+          "subjects": [
+            "tests/test_architecture.py rules for core.client and contract_error"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_client.py: every operation sends its request to its path and returns an answer of the defined type",
+            "tests/test_client_httpx.py: a request sent through the httpx transport to a compatible local server returns its answer"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_client.py: an error answer of kind incompatible_version and an answer of an incompatible version both raise incompatible_version",
+            "tests/test_contract_error.py: a body that names a version this side cannot understand gives incompatible_version"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_client.py: a refused connection is tried again and then raises server_unreachable",
+            "tests/test_client_httpx.py: a call to a port nobody listens on raises server_unreachable"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_client.py: a time-out and a failure answer raise request_failed and return no partial answer",
+            "tests/test_client_httpx.py: an answer slower than the request limit raises request_failed and a too-long answer is refused"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_client.py: every call writes one activity record with the operation and outcome and never the request text",
+            "tests/test_client.py: a recorder that raises does not change the result of the call"
+          ]
+        }
+      ]
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "A client over a small transport interface, with typed methods",
+        "oneLineSummary": "One MemoryClient with a typed method for each operation, built on one generic call that works through a Transport interface; httpx sits only in the transport.",
+        "approach": "core/client holds: a Transport interface (send a body to a path with the time limits, give back the status and body, or raise an unreachable or timed-out error of its own); the HttpxTransport, the only module that imports httpx; a pure retry rule for connection failures (a count and a wait, with the wait passed in so tests do not sleep); and MemoryClient, whose one generic call encodes a request with encode_message, sends it to OPERATION_PATHS, checks the answer's status, decodes an error body with the new contract_error value and failure_for_status, or decodes the answer with decode_message, and records one activity record. Typed methods (register, remove, overwrite, resolve, query, names, duplicate_check, checkpoint, update) each fix the request and answer types. The activity recorder is passed in through a tiny interface, so the client does not need a running log. Settings supply the address and the two time limits. The error body is a pure contract_error value in core/common.",
+        "pros": [
+          "The logic is tested with a fake transport and no network; httpx is replaceable",
+          "A caller gets typed answers and a distinct failure for each case",
+          "Separation of concerns: transport, retry rule, mapping and client are separate modules",
+          "Reuses every part of s4, s2 and s1"
+        ],
+        "cons": [
+          "More modules and tests than a single class",
+          "The interface adds a layer to read"
+        ],
+        "costEstimate": "L"
+      },
+      {
+        "id": "a2",
+        "name": "One class using httpx directly",
+        "oneLineSummary": "A MemoryClient that builds an httpx.Client itself and does the mapping inline.",
+        "approach": "A single class in core/client opens an httpx.Client with the time limits, posts the encoded message, handles the exceptions of httpx and the retry loop inline, and records activity. Typed methods call a private helper.",
+        "pros": [
+          "Fewer modules and the least code to write",
+          "No interface to learn"
+        ],
+        "cons": [
+          "The logic cannot be tested without a real or faked server, and ties every test to httpx",
+          "The library leaks into the whole client, against the rule that a backend stays inside its own module",
+          "Retry and mapping cannot be tested without waiting"
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Couples all logic to httpx; violates k1 and is partial on ac4, k2 and k3."
+      },
+      {
+        "id": "a3",
+        "name": "Smallest: one generic call, no typed methods",
+        "oneLineSummary": "A client with one call(operation, request) that returns whatever the codec decodes, over the same transport interface.",
+        "approach": "Keep the transport interface, the retry rule and the failure mapping, but give the client a single call method and no typed methods; callers cast the answer.",
+        "pros": [
+          "Least public surface to design and test"
+        ],
+        "cons": [
+          "Callers receive an untyped answer and must cast it, so a wrong request or answer type is found late",
+          "Every caller writes the same wrapper, which the shared client is meant to prevent"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Leaves callers untyped; partial on ac1, k1 and k10."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [
+      "HLD ownership of MemoryClient: AMD-9 says it belongs to s7, but the HLD boundary of s7 lists no owned or consumed contract and no dependency, so s7 consumes sc7; an amendment that adds s7 as a consumer of sc7, sc1, sc4, sc5 and sc2 is not filed here.",
+      "ErrorAnswer is added to core/common, which s4 owns; the project owner chose on 2026-12-02 to build it as s7's first task and disclose it as a boundary change.",
+      "ClientSettings adds a field to the settings of s2 (sc4), with a client table in the loader and README; the project owner chose this on 2026-12-02 and it is disclosed.",
+      "httpx is a new dependency; here it installs only with uv's --system-certs flag because of a certificate error, and uv.lock must record it.",
+      "The request size limit belongs to the server design; the client limits only what it reads, at 16 MiB by default.",
+      "The retry count and wait are fixed defaults of RetryPolicy, not settings, as only the two time limits were asked to be settings.",
+      "The call sites for Transport and its entities are cited by relation, not by use, as no client code exists yet."
+    ],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "findings": "s1: Failure and its kinds server_unreachable, request_failed and incompatible_version are used unchanged, and the client reports only these. s2: ServerSettings is read for the address; the settings loader refuses unknown names, so adding client time limits changes SettingsLoader's known names, the Settings definition, the README and its tests, which s2 and s6 built; Activity.record is used for the call records and refuses nothing but expects no request text. s3: not used; the identity answers reach the client only through s4's values. s4: the contract is used as built; it lacks a body for a failed answer, which s7 adds in core/common as its first task, and the codec has no size limit, so the client limits what it reads. s5: not used. s6: its loader tests extend to the new table. 1434 tests pass and must keep passing; the test_architecture rules for the contract modules must keep holding when a pure contract_error module is added.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s3.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s4.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s5.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s6.json",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S004/TESTS.md"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md",
+      "quotedText": "Memory server contract and client"
+    },
+    {
+      "id": "c2",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/DEF.md"
+    },
+    {
+      "id": "c3",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S007/EXT.md"
+    },
+    {
+      "id": "c4",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S004/LLD.md"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_wire.py"
+    },
+    {
+      "id": "c6",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/settings.py"
+    },
+    {
+      "id": "c7",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/activity/recorder.py"
+    },
+    {
+      "id": "c8",
+      "kind": "step-output",
+      "ref": "design.story s3 alternatives.judge: winner a1"
+    }
+  ]
+}
