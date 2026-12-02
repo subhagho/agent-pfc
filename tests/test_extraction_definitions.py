@@ -1,0 +1,296 @@
+"""Messages, scope context, candidates and comparisons."""
+
+from typing import Any
+
+import pytest
+from failure_checks import assert_invalid
+from test_entries import PROJECT, SCOPE, SOURCE, SQLITE, TEXT, make
+
+from agent_pfc.core.common.entries import (
+    Entry,
+    EntryKind,
+    EntryStatus,
+    NamedEntity,
+    Reach,
+    Scope,
+    ScopeKey,
+    Source,
+)
+from agent_pfc.core.common.extraction import (
+    Candidate,
+    Comparison,
+    Message,
+    MessageRole,
+    Outcome,
+    ScopeContext,
+)
+from agent_pfc.core.common.failures import Failure
+
+SECRET = "s3cret-value"
+MODULE_KEY = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src/billing")
+OTHER_KEY = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src/orders")
+GLOBAL_KEY = ScopeKey(reach=Reach.GLOBAL)
+
+
+def scope(key: ScopeKey) -> Scope:
+    return Scope(key=key, reason="Said about it.")
+
+
+def candidate(**changes: Any) -> Candidate:
+    values: dict[str, Any] = {
+        "kind": EntryKind.INSTRUCTION,
+        "text": TEXT,
+        "entities": (SQLITE,),
+        "sources": (Source(**SOURCE),),
+        "scope": SCOPE,
+    }
+    return Candidate(**(values | changes))
+
+
+def entry(entry_id: str, key: ScopeKey) -> Entry:
+    return make(id=entry_id, scope=scope(key))
+
+
+def message(**changes: Any) -> Message:
+    values: dict[str, Any] = {
+        "source": Source(**SOURCE),
+        "role": MessageRole.USER,
+        "text": "Never use SQLite for orders.",
+    }
+    return Message(**(values | changes))
+
+
+def test_valid_messages_contexts_candidates_and_comparisons_are_accepted() -> None:
+    assert message(role=MessageRole.AGENT).role is MessageRole.AGENT
+    assert ScopeContext(project=PROJECT) == ScopeContext(
+        project=PROJECT, module_paths=(), user=None
+    )
+    context = ScopeContext(project=PROJECT, module_paths=("a", "a/b"), user="sam")
+    assert context.module_paths == ("a", "a/b")
+    assert candidate().moved_from is None
+    assert candidate(moved_from=OTHER_KEY).moved_from == OTHER_KEY
+    assert Comparison(outcome=Outcome.NEW).replaces == ()
+    assert Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-1")
+    assert Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0, replaces=("e-2",))
+    assert Comparison(outcome=Outcome.REPLACEMENT, replaces_earlier=(1,))
+    assert [role.value for role in MessageRole] == ["user", "agent"]
+    assert [outcome.value for outcome in Outcome] == ["new", "duplicate", "replacement"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("source", "s"),
+        ("role", "user"),
+        ("text", ""),
+        ("text", "  "),
+        ("text", f"{SECRET}\0"),
+    ],
+)
+def test_a_message_refuses_invalid_fields_without_the_value(
+    field: str, value: object
+) -> None:
+    assert_invalid(field, lambda: message(**{field: value}))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("project", "p-1"),
+        ("module_paths", ["a"]),
+        ("module_paths", ("/abs",)),
+        ("module_paths", ("a/../b",)),
+        ("module_paths", (f"{SECRET}\\x",)),
+        ("user", " "),
+    ],
+)
+def test_a_scope_context_refuses_invalid_fields_without_the_value(
+    field: str, value: object
+) -> None:
+    changes: dict[str, Any] = {"project": PROJECT, field: value}
+    assert_invalid(field, lambda: ScopeContext(**changes))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("kind", "instruction"),
+        ("scope", "project"),
+        ("text", " "),
+        ("text", "x" * 501),
+        ("entities", [SQLITE]),
+        ("entities", (NamedEntity(text="MySQL", start=11, end=16),)),
+        ("sources", ()),
+        ("sources", [Source(**SOURCE)]),
+        ("sources", ("source",)),
+        ("moved_from", "global"),
+    ],
+)
+def test_a_candidate_checks_its_fields_as_an_entry_does(
+    field: str, value: object
+) -> None:
+    assert_invalid(field, lambda: candidate(**{field: value}))
+    # The same field is refused by an Entry for the same reasons.
+    if field != "moved_from":
+        with pytest.raises(Failure):
+            make(**{field: value})
+
+
+def test_a_candidate_failure_never_repeats_the_text() -> None:
+    with pytest.raises(Failure) as caught:
+        candidate(text=SECRET * 100, entities=(NamedEntity(text="x", start=0, end=1),))
+    assert SECRET not in caught.value.message
+    with pytest.raises(Failure) as caught:
+        candidate(text=SECRET * 100)
+    assert SECRET not in caught.value.message
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"outcome": "new"},
+        {"outcome": Outcome.NEW, "duplicate_of": "e-1"},
+        {"outcome": Outcome.NEW, "duplicate_of_earlier": 0},
+        {"outcome": Outcome.NEW, "replaces": ("e-1",)},
+        {"outcome": Outcome.NEW, "replaces_earlier": (0,)},
+        {"outcome": Outcome.DUPLICATE},
+        {"outcome": Outcome.DUPLICATE, "duplicate_of": "e-1", "duplicate_of_earlier": 0},
+        {"outcome": Outcome.REPLACEMENT},
+        {"outcome": Outcome.REPLACEMENT, "replaces": ("e-1",), "duplicate_of": "e-2"},
+        {"outcome": Outcome.REPLACEMENT, "replaces_earlier": (0,), "duplicate_of_earlier": 1},
+    ],
+)
+def test_a_comparison_names_only_what_its_outcome_allows(
+    changes: dict[str, Any],
+) -> None:
+    assert_invalid("outcome", lambda: Comparison(**changes))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("duplicate_of", " "),
+        ("duplicate_of", 3),
+        ("duplicate_of_earlier", -1),
+        ("duplicate_of_earlier", True),
+        ("replaces", ["e-1"]),
+        ("replaces", (" ",)),
+        ("replaces_earlier", (0.5,)),
+        ("replaces_earlier", (-1,)),
+    ],
+)
+def test_a_comparison_refuses_invalid_fields_without_the_value(
+    field: str, value: object
+) -> None:
+    changes: dict[str, Any] = {"outcome": Outcome.REPLACEMENT, field: value}
+    assert_invalid(field, lambda: Comparison(**changes))
+
+
+def fits(comparison: Comparison, **changes: Any) -> None:
+    arguments: dict[str, Any] = {
+        "candidate": candidate(scope=scope(MODULE_KEY)),
+        "stored": [entry("e-1", MODULE_KEY), entry("e-2", MODULE_KEY)],
+        "earlier": [candidate(scope=scope(MODULE_KEY))],
+    }
+    comparison.require_fits(**(arguments | changes))
+
+
+def test_require_fits_accepts_what_was_given_in_the_candidates_scope() -> None:
+    fits(Comparison(outcome=Outcome.NEW))
+    fits(Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-1"))
+    fits(Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0))
+    fits(Comparison(outcome=Outcome.REPLACEMENT, replaces=("e-1", "e-2"), replaces_earlier=(0,)))
+
+
+@pytest.mark.parametrize(
+    ("field", "changes"),
+    [
+        ("duplicate_of", {"outcome": Outcome.DUPLICATE, "duplicate_of": "e-9"}),
+        ("replaces", {"outcome": Outcome.REPLACEMENT, "replaces": ("e-1", "e-9")}),
+        ("duplicate_of_earlier", {"outcome": Outcome.DUPLICATE, "duplicate_of_earlier": 1}),
+        ("replaces_earlier", {"outcome": Outcome.REPLACEMENT, "replaces_earlier": (5,)}),
+    ],
+)
+def test_require_fits_refuses_an_id_or_position_not_given(
+    field: str, changes: dict[str, Any]
+) -> None:
+    assert_invalid(field, lambda: fits(Comparison(**changes)))
+
+
+def test_require_fits_refuses_a_duplicate_of_another_scope() -> None:
+    other = entry("e-3", OTHER_KEY)
+    stored = [entry("e-1", MODULE_KEY), other]
+    assert_invalid(
+        "duplicate_of",
+        lambda: fits(Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-3"), stored=stored),
+    )
+    # Not even the moved_from scope may be duplicated.
+    moved = candidate(scope=scope(MODULE_KEY), moved_from=OTHER_KEY)
+    assert_invalid(
+        "duplicate_of",
+        lambda: fits(
+            Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-3"),
+            candidate=moved,
+            stored=stored,
+        ),
+    )
+    earlier = [candidate(scope=scope(OTHER_KEY))]
+    assert_invalid(
+        "duplicate_of_earlier",
+        lambda: fits(
+            Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0), earlier=earlier
+        ),
+    )
+
+
+def test_require_fits_refuses_a_replacement_outside_the_scope_and_moved_from() -> None:
+    stored = [entry("e-1", MODULE_KEY), entry("e-3", OTHER_KEY), entry("e-4", GLOBAL_KEY)]
+    replace_other = Comparison(outcome=Outcome.REPLACEMENT, replaces=("e-3",))
+    assert_invalid("replaces", lambda: fits(replace_other, stored=stored))
+    moved = candidate(scope=scope(MODULE_KEY), moved_from=OTHER_KEY)
+    assert_invalid(
+        "replaces",
+        lambda: fits(
+            Comparison(outcome=Outcome.REPLACEMENT, replaces=("e-4",)),
+            candidate=moved,
+            stored=stored,
+        ),
+    )
+    earlier = [candidate(scope=scope(GLOBAL_KEY))]
+    assert_invalid(
+        "replaces_earlier",
+        lambda: fits(
+            Comparison(outcome=Outcome.REPLACEMENT, replaces_earlier=(0,)),
+            candidate=moved,
+            earlier=earlier,
+        ),
+    )
+
+
+def test_require_fits_accepts_a_moved_rule_that_replaces_entries_of_moved_from() -> None:
+    moved = candidate(scope=scope(MODULE_KEY), moved_from=OTHER_KEY)
+    stored = [entry("e-1", MODULE_KEY), entry("e-3", OTHER_KEY)]
+    earlier = [candidate(scope=scope(OTHER_KEY))]
+    # A duplicate at the destination that also replaces the entries moved from.
+    fits(
+        Comparison(
+            outcome=Outcome.DUPLICATE,
+            duplicate_of="e-1",
+            replaces=("e-3",),
+            replaces_earlier=(0,),
+        ),
+        candidate=moved,
+        stored=stored,
+        earlier=earlier,
+    )
+
+
+def test_require_fits_changes_nothing() -> None:
+    comparison = Comparison(outcome=Outcome.REPLACEMENT, replaces=("e-1",))
+    stored = [entry("e-1", MODULE_KEY)]
+    earlier = [candidate(scope=scope(MODULE_KEY))]
+    wanted = candidate(scope=scope(MODULE_KEY))
+    before = (comparison, list(stored), list(earlier), wanted)
+    fits(comparison, stored=stored, earlier=earlier, candidate=wanted)
+    assert (comparison, stored, earlier, wanted) == before
+    assert stored[0].status is EntryStatus.ACTIVE
