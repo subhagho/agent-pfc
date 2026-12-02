@@ -721,3 +721,80 @@ def test_core_client_is_a_package_whose_init_holds_only_a_docstring() -> None:
     assert is_package
     assert _only_docstring(source)
     assert "core.client" not in NAMESPACES
+
+
+HTTPX_TRANSPORT = f"{ROOT}.core.client.httpx_transport"
+# What reaches the network, besides the model runtime and the store.
+NETWORK_LIBRARIES = (
+    "httpx",
+    "http",
+    "urllib",
+    "socket",
+    "ssl",
+    "requests",
+    "aiohttp",
+    "urllib3",
+    "websockets",
+)
+
+
+def test_only_the_httpx_transport_module_imports_httpx() -> None:
+    importing = sorted(
+        module
+        for module, (source, _) in _source_modules().items()
+        if _imports(source, "httpx")
+    )
+    assert importing == [HTTPX_TRANSPORT], importing
+    # A module that did would be named, whatever the form of its import.
+    for source in ("import httpx", "from httpx import Client", "import httpx.x as h"):
+        assert _imports(source, "httpx"), source
+    # What is allowed: the name only resembles it, or is a comment or text.
+    for source in ("import httpx2", "# import httpx", 'text = "import httpx"'):
+        assert not _imports(source, "httpx")
+
+
+def test_no_other_module_of_core_client_imports_a_backend_http_or_network_library() -> (
+    None
+):
+    client = {
+        module: source
+        for module, (source, _) in _source_modules().items()
+        if _within(module, f"{ROOT}.core.client") and module != HTTPX_TRANSPORT
+    }
+    assert client
+    importing = [
+        f"{module} imports {library}"
+        for module, source in client.items()
+        for library in (*BACKEND_LIBRARIES, *NETWORK_LIBRARIES)
+        if _imports(source, library)
+    ]
+    assert importing == []
+    # The one module that may import them is the transport, and only httpx.
+    transport = _source_modules()[HTTPX_TRANSPORT][0]
+    for library in (*BACKEND_LIBRARIES, *NETWORK_LIBRARIES):
+        assert _imports(transport, library) is (library == "httpx"), library
+
+
+def test_no_module_of_the_core_imports_a_model_runtime_or_store_library_with_httpx() -> (
+    None
+):
+    assert HTTPX_TRANSPORT in _source_modules()
+    test_no_module_of_the_core_imports_a_model_runtime_or_store_library()
+
+
+def test_the_contract_module_rules_still_hold_for_contract_error() -> None:
+    test_contract_error_follows_the_contract_module_restrictions()
+    names = {m.rsplit(".", 1)[1] for m in _contract_modules()}
+    assert "contract_error" in names
+
+
+def test_the_earlier_stories_suite_still_passes_with_the_client_modules() -> None:
+    # The client adds modules to core.client, a package the table already had, and
+    # no row: every rule the earlier stories set keeps holding for them.
+    assert ALLOWED["core.client"] == frozenset(
+        {"core.common", "core.utils", "core.config", "core.activity"}
+    )
+    assert not [key for key in ALLOWED if key.startswith("core.client.")]
+    test_the_earlier_stories_suite_still_passes_with_the_contract_modules()
+    test_core_client_follows_its_row_of_the_import_table()
+    test_core_client_is_a_package_whose_init_holds_only_a_docstring()
