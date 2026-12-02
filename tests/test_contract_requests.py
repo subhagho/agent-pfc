@@ -4,7 +4,21 @@ import dataclasses
 from typing import Any
 
 import pytest
+from test_entries import make
 
+from agent_pfc.core.common.checkpoints import Checkpoint
+from agent_pfc.core.common.contract_query import (
+    CheckpointRequest,
+    CheckpointResponse,
+    DuplicateCheckRequest,
+    DuplicateCheckResponse,
+    NamesRequest,
+    NamesResponse,
+    PhraseQueryRequest,
+    PhraseQueryResponse,
+    PhraseResults,
+    QueryPhrase,
+)
 from agent_pfc.core.common.contract_registry import (
     OverwriteRequest,
     OverwriteResponse,
@@ -16,9 +30,17 @@ from agent_pfc.core.common.contract_registry import (
     ResolveResponse,
 )
 from agent_pfc.core.common.contract_version import ContractVersion
-from agent_pfc.core.common.entries import ProjectId
+from agent_pfc.core.common.entries import (
+    EntryKind,
+    EntryStatus,
+    ProjectId,
+    Reach,
+    ScopeKey,
+)
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import Located, RegisterOutcome, RemoveOutcome
+from agent_pfc.core.common.projects import Eligibility
+from agent_pfc.core.common.storage import Matches, ScoredEntry
 from project_builders import folder, project, reg
 
 VERSION = ContractVersion(major=1, minor=0)
@@ -133,3 +155,138 @@ def test_a_resolve_request_carries_an_absolute_location() -> None:
     assert ResolveRequest(version=VERSION, location=folder("a")).location == folder("a")
     for location in ("", "relative/path", None, "a\0b"):
         refused(ResolveRequest, version=VERSION, location=location)
+
+
+PROJECT_ID = ProjectId("1")
+
+
+def query(**changes: Any) -> PhraseQueryRequest:
+    values: dict[str, Any] = {
+        "version": VERSION,
+        "project": PROJECT_ID,
+        "paths": (),
+        "phrases": (QueryPhrase(text="storing orders", entities=("SQLite",)),),
+    }
+    return PhraseQueryRequest(**(values | changes))
+
+
+def scored(entry_id: str, score: float = 1.0, **changes: Any) -> ScoredEntry:
+    return ScoredEntry(entry=make(id=entry_id, **changes), score=score)
+
+
+def test_a_query_with_no_paths_asks_only_for_global_and_project_entries() -> None:
+    request = query()
+    assert request.project == PROJECT_ID
+    assert request.paths == ()
+    assert request.user is None
+    assert request.kind is None
+    # The definition that decides eligibility agrees: no module applies.
+    eligibility = Eligibility(
+        project=request.project, modules=request.paths, user=request.user
+    )
+    assert eligibility.includes(ScopeKey(reach=Reach.GLOBAL))
+    assert eligibility.includes(ScopeKey(reach=Reach.PROJECT, project=PROJECT_ID))
+    module = ScopeKey(reach=Reach.MODULE, project=PROJECT_ID, module_path="src")
+    assert not eligibility.includes(module)
+    # Paths and a user widen the question; they are kept as given.
+    wider = query(paths=("src", "src/a"), user="sam", kind=EntryKind.DATA_POINT)
+    assert Eligibility(project=PROJECT_ID, modules=wider.paths).includes(module)
+    assert (wider.user, wider.kind) == ("sam", EntryKind.DATA_POINT)
+    assert query(phrases=(QueryPhrase(text="x"),)).phrases[0].entities == ()
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"phrases": ()},
+        {"phrases": [QueryPhrase(text="x")]},
+        {"phrases": ("x",)},
+        {"paths": ["src"]},
+        {"paths": ("/abs",)},
+        {"paths": ("a/../b",)},
+        {"user": ""},
+        {"kind": "instruction"},
+        {"project": "1"},
+        {"version": None},
+    ],
+)
+def test_a_query_with_no_phrases_or_a_blank_phrase_is_refused(
+    changes: dict[str, Any],
+) -> None:
+    refused(query, **changes)
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        {"text": ""},
+        {"text": "  "},
+        {"text": None},
+        {"text": "x", "entities": ("",)},
+        {"text": "x", "entities": ["a"]},
+    ],
+)
+def test_a_blank_phrase_or_entity_is_refused(phrase: dict[str, Any]) -> None:
+    refused(QueryPhrase, **phrase)
+
+
+def test_a_query_answer_refuses_repeats_and_retired_entries_and_allows_no_match() -> (
+    None
+):
+    first = PhraseResults(matches=(scored("e-1", 0.9), scored("e-2", 0.5)))
+    empty = PhraseResults()
+    answer = PhraseQueryResponse(version=VERSION, results=(first, empty))
+    assert answer.results[1].matches == ()
+    two = query(phrases=(QueryPhrase(text="a"), QueryPhrase(text="b")))
+    answer.require_answer_to(two)
+    # One list for each phrase: a query of one phrase is not answered by two.
+    refused(answer.require_answer_to, query())
+
+    # An entry may be under one phrase only.
+    again = PhraseResults(matches=(scored("e-1", 0.1),))
+    refused(PhraseQueryResponse, version=VERSION, results=(first, again))
+    # An entry may not repeat in one list, and a retired entry is never returned.
+    refused(PhraseResults, matches=(scored("e-1"), scored("e-1")))
+    retired = make(id="e-3")
+    retired.retire("2026-11-27T09:30:00Z")
+    assert retired.status is EntryStatus.RETIRED
+    refused(PhraseResults, matches=(ScoredEntry(entry=retired, score=1.0),))
+    refused(PhraseQueryResponse, version=VERSION, results=())
+    refused(PhraseQueryResponse, version=VERSION, results=[first])
+
+
+def test_names_duplicate_check_and_checkpoint_values_carry_what_they_hold() -> None:
+    assert NamesRequest(version=VERSION, project=PROJECT_ID).project == PROJECT_ID
+    names = NamesResponse(version=VERSION, names=("SQLite", "Postgres"))
+    assert names.names == ("SQLite", "Postgres")
+    assert NamesResponse(version=VERSION, names=()).names == ()
+    refused(NamesResponse, version=VERSION, names=("SQLite", "SQLite"))
+    refused(NamesResponse, version=VERSION, names=("",))
+    refused(NamesResponse, version=VERSION, names=["SQLite"])
+
+    from test_extraction_definitions import candidate
+
+    asked = DuplicateCheckRequest(
+        version=VERSION, project=PROJECT_ID, candidate=candidate()
+    )
+    assert asked.candidate == candidate()
+    refused(DuplicateCheckRequest, version=VERSION, project=PROJECT_ID, candidate=None)
+    found = Matches(by_text=(scored("e-1"),), by_terms=(scored("e-2"),))
+    assert DuplicateCheckResponse(version=VERSION, matches=found).matches == found
+    refused(DuplicateCheckResponse, version=VERSION, matches=(scored("e-1"),))
+
+    ask = CheckpointRequest(version=VERSION, agent="claude", session_id="s-1")
+    assert (ask.agent, ask.session_id) == ("claude", "s-1")
+    refused(CheckpointRequest, version=VERSION, agent="", session_id="s-1")
+    refused(CheckpointRequest, version=VERSION, agent="claude", session_id=None)
+    stored = Checkpoint(
+        agent="claude",
+        session_id="s-1",
+        file="/logs/s.jsonl",
+        position=3,
+        last_message_id="m-1",
+        last_message_at="2026-11-26T09:30:00Z",
+    )
+    assert CheckpointResponse(version=VERSION, checkpoint=stored).checkpoint == stored
+    assert CheckpointResponse(version=VERSION, checkpoint=None).checkpoint is None
+    refused(CheckpointResponse, version=VERSION, checkpoint="s-1")
