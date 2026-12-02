@@ -31,6 +31,7 @@ from agent_pfc.core.common.contract_registry import (
     ResolveRequest,
     ResolveResponse,
 )
+from agent_pfc.core.common.contract_update import UpdateRequest, UpdateResponse
 from agent_pfc.core.common.contract_version import CONTRACT_VERSION, ContractVersion
 from agent_pfc.core.common.failures import Failure, FailureKind
 
@@ -47,6 +48,7 @@ _OPERATIONS: dict[str, tuple[type, type]] = {
     "names": (NamesRequest, NamesResponse),
     "duplicate_check": (DuplicateCheckRequest, DuplicateCheckResponse),
     "checkpoint": (CheckpointRequest, CheckpointResponse),
+    "update": (UpdateRequest, UpdateResponse),
 }
 
 # One POST path for each operation.
