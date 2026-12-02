@@ -69,10 +69,14 @@ class NewEntry:
 
 @dataclass(frozen=True, kw_only=True)
 class NewAddition:
-    """One new entry and the related terms that also lead to it, possibly none."""
+    """One new entry and the related terms that also lead to it, possibly none.
+
+    The terms are text, not storage Term values: a Term holds the vector of its
+    words, which only the server, that owns the embedding model, can make. The
+    server turns each text into a Term when it builds the Addition for the store.
+    """
 
     entry: NewEntry
-    # The words of each term; the server embeds them.
     terms: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:

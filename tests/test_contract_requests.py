@@ -431,6 +431,9 @@ def test_a_new_entry_carries_the_extraction_model_and_an_addition_its_terms() ->
     addition = NewAddition(entry=entry, terms=("orders storage", "database choice"))
     assert addition.terms == ("orders storage", "database choice")
     assert NewAddition(entry=entry).terms == ()
+    # A term is its text only: the vector is the server's to make, so a stored
+    # Term, which holds one, is not what a worker sends.
+    refused(NewAddition, entry=entry, terms=(object(),))
     # A term is one text, once.
     refused(NewAddition, entry=entry, terms=("a", "a"))
     refused(NewAddition, entry=entry, terms=("",))
