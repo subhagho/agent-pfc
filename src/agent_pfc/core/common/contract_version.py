@@ -41,3 +41,7 @@ class ContractVersion:
                 f"this side speaks contract version {self} "
                 f"and cannot understand version {sender}",
             )
+
+
+# The version this code speaks. Both sides of a call take it from here.
+CONTRACT_VERSION = ContractVersion(major=1, minor=0)
