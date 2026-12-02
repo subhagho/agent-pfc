@@ -1,0 +1,1394 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1796199871737-p29yhc",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T08:28:19.881Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 227870,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s4",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "hldEffectiveHash": "f2e8f4399e22d1d66a151c81500b6a50e7ff51142a7d8bcd0e16860eeb6901dc",
+    "hldAmendmentsApplied": [
+      "AMD-48baae126251975e-1",
+      "AMD-48baae126251975e-2",
+      "AMD-48baae126251975e-3",
+      "AMD-48baae126251975e-4",
+      "AMD-48baae126251975e-6",
+      "AMD-48baae126251975e-7",
+      "AMD-48baae126251975e-8",
+      "AMD-48baae126251975e-9"
+    ],
+    "storyTitle": "Ask the memory server through one versioned contract",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 3,
+        "contentHash": "551a872ee398eac57df6a108dd1c76d8bfd283ab1de4d00f7e2840879e36cfdb",
+        "at": "2026-12-02T08:28:19.959Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 3,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:02:24.691Z"
+      }
+    },
+    "revision": 3,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "s4 defines the memory server's contract as pure values in core/common: a version with its compatibility rule, one request and one answer for each operation (register, remove, overwrite, resolve, query by phrases, names, duplicate check, checkpoint, update with related terms), the table that maps a failed answer to the shared failure kinds, and the wire form: a JSON codec for every value and one POST path per operation. It reads no files, makes no calls and uses no HTTP library. The client that sends these, with its transport, time limits and activity records, is s7, and the server that answers them is a later module. The store decides whether an update is applied, unchanged or out of sequence; the server sets the embedding model of each stored entry, applies the score threshold and converts module paths. s4's earlier DEF text about the client (ac2, ac3 and the shared client requirement) is carried out by s7."
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "agent_pfc/core holds only subpackages. core/common holds the shared definitions and core/utils the shared functions, each divided into modules by subject; locations, config, activity, identity, client and cache/embedding each do one job. The memory server owns the project registry through the storage interface; the rules that match a repository to a project and list the modules containing a path are pure functions in core/identity. An import table enforced by test keeps dependencies pointing one way.",
+      "ownedContracts": [
+        {
+          "id": "sc7",
+          "name": "Memory server contract and client",
+          "purpose": "The versioned requests and answers of the memory server and the one way to send them, with idempotent updates.",
+          "interfaceSketch": "interface ContractVersion { major: number; minor: number }\ninterface RegisterRequest { version: ContractVersion; registration: Registration }\ninterface RegisterResponse { version: ContractVersion; project: Project; outcome: RegisterOutcome }\ninterface RemoveRequest { version: ContractVersion; registration: Registration }\ninterface RemoveResponse { version: ContractVersion; project: Project | null; outcome: RemoveOutcome }\ninterface ResolveRequest { version: ContractVersion; location: string }\ninterface ResolveResponse { version: ContractVersion; located: Located }\n// paths are relative to the project and may be empty, which makes only global and project entries eligible. user absent: no personal entries.\ninterface QueryRequest { version: ContractVersion; project: ProjectId; paths: string[]; user?: string; text: string; entities: string[]; kind?: EntryKind }\n// Results are in rank order, chosen by the server's retrieval settings, and never include retired entries. Each entry carries its scope, reason and sources.\ninterface QueryResult { entry: Entry; score: number }\ninterface QueryResponse { version: ContractVersion; results: QueryResult[] }\ninterface NamesRequest { version: ContractVersion; project: ProjectId }\ninterface NamesResponse { version: ContractVersion; names: string[] }\ninterface CheckpointRequest { version: ContractVersion; agent: string; sessionId: string }\ninterface CheckpointResponse { version: ContractVersion; checkpoint: Checkpoint | null }\n// project is the session's project. An added entry's scope is global or belongs to it.\ninterface UpdateRequest { version: ContractVersion; project: ProjectId; from: Checkpoint | null; to: Checkpoint; add: Entry[]; retire: Retirement[] }\ntype UpdateOutcome = 'applied' | 'unchanged' | 'out_of_sequence';\ninterface UpdateResponse { version: ContractVersion; outcome: UpdateOutcome; checkpoint: Checkpoint | null; added: string[]; retired: string[] }\n// Decided in this order against the stored checkpoint of the session:\n// 'unchanged'       to.position is at or before the stored position\n// 'applied'         from equals the stored checkpoint (both null for a new session); the stored checkpoint becomes to\n// 'out_of_sequence' anything else; nothing changes and the stored checkpoint is returned\n// An unknown project is unknown_project. An update for an inactive project changes nothing and is unknown_project.\n// An update that would apply but adds an entry that is not active, has a used id or belongs to another project is invalid_input and nothing changes.\n// Additions are applied before retirements.\ninterface MemoryClient { register(request: RegisterRequest): RegisterResponse; remove(request: RemoveRequest): RemoveResponse; resolve(request: ResolveRequest): ResolveResponse; query(request: QueryRequest): QueryResponse; names(request: NamesRequest): NamesResponse; checkpoint(request: CheckpointRequest): CheckpointResponse; update(request: UpdateRequest): UpdateResponse }\n  // + queryPhrases(request: PhraseQueryRequest): PhraseQueryResponse;  // Replaces query: the request carries a list of phrases, each with its own official names, and the answer is one list per phrase with each entry once under its best phrase, at most max_results per phrase, after the server applies min_score. A removed or inactive project gets global entries only. Also in sc7 (this amendment): overwrite(OverwriteRequest): OverwriteResponse; duplicateCheck(DuplicateCheckRequest): DuplicateCheckResponse; UpdateRequest carries additions without provenance, since the server sets embedding_model, and related terms, and answers with ChangeStatus and ChangeResult in place of UpdateOutcome, the store deciding; every value has a JSON codec with the version in the body and one POST path per operation, defined in core/common; MemoryClient belongs to Story s7, not s4; the server converts module paths on every request. (amend:AMD-48baae126251975e-9)",
+          "ownedByStory": "s4",
+          "consumedByStories": [],
+          "assumptions": []
+        }
+      ],
+      "consumedContracts": [
+        "sc1",
+        "sc11",
+        "sc2",
+        "sc10",
+        "sc3",
+        "sc4",
+        "sc5",
+        "sc6"
+      ],
+      "boundary": {
+        "storyId": "s4",
+        "owns": [
+          "sc7"
+        ],
+        "depends": [
+          "sc1",
+          "sc10",
+          "sc11",
+          "sc2",
+          "sc3",
+          "sc4",
+          "sc5",
+          "sc6"
+        ],
+        "internal": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives, given that the project's entries are never returned."
+      },
+      "adjacentBoundaries": [
+        {
+          "storyId": "s1",
+          "owns": [
+            "sc1",
+            "sc11",
+            "sc2",
+            "sc10"
+          ]
+        },
+        {
+          "storyId": "s2",
+          "owns": [
+            "sc3",
+            "sc4",
+            "sc5"
+          ]
+        },
+        {
+          "storyId": "s3",
+          "owns": [
+            "sc6"
+          ]
+        },
+        {
+          "storyId": "s5",
+          "owns": [
+            "sc8",
+            "sc9"
+          ]
+        },
+        {
+          "storyId": "s6",
+          "owns": []
+        },
+        {
+          "storyId": "s7",
+          "owns": []
+        }
+      ],
+      "rolloutPhase": "Phase C: server contract and client",
+      "nonFunctional": {
+        "performance": "No targets are agreed.",
+        "security": "The user is whatever the caller passes and is not authenticated, so personal entries are separated for relevance, not protected from other local callers. Access token and origin checks are designed with the memory server.",
+        "observability": "Every process records activity in the shape of sc5; the client records its calls through the activity package.",
+        "durability": "Updates are idempotent: the session checkpoint decides whether a change is applied, unchanged or out of sequence, and a checkpoint advances only with stored entries. Removing a repository deletes nothing. The store design must keep this true across a failure between writing entries and advancing the checkpoint."
+      }
+    },
+    "contractDetails": {
+      "surfaceLevel": "public",
+      "api": [
+        {
+          "name": "ContractVersion",
+          "signature": "ContractVersion(major: int, minor: int)",
+          "parameters": [
+            {
+              "name": "major",
+              "type": "int",
+              "purpose": "Changes when a request or answer stops being understood by the other side.",
+              "optional": false
+            },
+            {
+              "name": "minor",
+              "type": "int",
+              "purpose": "Changes when something is added that an older side can ignore.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ContractVersion",
+            "meaning": "A frozen version value."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "major or minor is not a whole number of zero or more, or is a bool"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "compatible_with(other) is true when the majors are equal and this side's minor is not below the other's",
+            "An incompatible pair is reported with kind incompatible_version naming both versions"
+          ]
+        },
+        {
+          "name": "RegisterRequest",
+          "signature": "RegisterRequest(version: ContractVersion, registration: Registration)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The version the sender speaks.",
+              "optional": false
+            },
+            {
+              "name": "registration",
+              "type": "Registration",
+              "purpose": "Path and optional repository ID, carried as given.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "RegisterRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "a field fails its check, naming the field"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Path and repository ID are carried unchanged; the server converts the path"
+          ]
+        },
+        {
+          "name": "RegisterResponse",
+          "signature": "RegisterResponse(version: ContractVersion, project: Project, outcome: RegisterOutcome)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "Project",
+              "purpose": "The project after the change.",
+              "optional": false
+            },
+            {
+              "name": "outcome",
+              "type": "RegisterOutcome",
+              "purpose": "created, reactivated, updated or unchanged.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "RegisterResponse",
+            "meaning": "What changed."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "a field fails its check"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "RemoveRequest",
+          "signature": "RemoveRequest(version: ContractVersion, registration: Registration)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "registration",
+              "type": "Registration",
+              "purpose": "The path, and repository ID if any, to remove.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "RemoveRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "a field fails its check"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The server tries the path as given and then in canonical form"
+          ]
+        },
+        {
+          "name": "RemoveResponse",
+          "signature": "RemoveResponse(version: ContractVersion, project: Project | None, outcome: RemoveOutcome)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "Project | None",
+              "purpose": "The project after removal, none when nothing matched.",
+              "optional": false
+            },
+            {
+              "name": "outcome",
+              "type": "RemoveOutcome",
+              "purpose": "removed or unchanged.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "RemoveResponse",
+            "meaning": "What changed."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "outcome removed with no project"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "OverwriteRequest",
+          "signature": "OverwriteRequest(version: ContractVersion, registration: Registration)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "registration",
+              "type": "Registration",
+              "purpose": "A registration with a repository ID, naming a folder another project holds.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "OverwriteRequest",
+            "meaning": "A frozen request, separate from register so a move is never done by accident."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "the registration has no repository ID"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The server refuses it when the path as given and the canonical path point to different registered projects"
+          ]
+        },
+        {
+          "name": "OverwriteResponse",
+          "signature": "OverwriteResponse(version: ContractVersion, project: Project, outcome: str, earlier: Project | None, deleted: ProjectId | None)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "Project",
+              "purpose": "The project now holding the folder.",
+              "optional": false
+            },
+            {
+              "name": "outcome",
+              "type": "str",
+              "purpose": "created, reactivated, updated or unchanged.",
+              "optional": false
+            },
+            {
+              "name": "earlier",
+              "type": "Project | None",
+              "purpose": "The losing project when it keeps other folders.",
+              "optional": false
+            },
+            {
+              "name": "deleted",
+              "type": "ProjectId | None",
+              "purpose": "The losing project when this took its last folder and its entries were deleted.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "OverwriteResponse",
+            "meaning": "What moved and what was deleted."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "both earlier and deleted are given, or outcome is not one of the four"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "ResolveRequest",
+          "signature": "ResolveRequest(version: ContractVersion, location: str)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "location",
+              "type": "str",
+              "purpose": "An absolute path to place in a project.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ResolveRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "location is not text or is blank"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The server converts the location; no project guess is made"
+          ]
+        },
+        {
+          "name": "ResolveResponse",
+          "signature": "ResolveResponse(version: ContractVersion, located: Located)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "located",
+              "type": "Located",
+              "purpose": "The project and the relative path within it.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ResolveResponse",
+            "meaning": "Where the location belongs."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "A location in no active project is answered with an unknown_project failure, not a response"
+          ]
+        },
+        {
+          "name": "QueryPhrase",
+          "signature": "QueryPhrase(text: str, entities: list[str])",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str",
+              "purpose": "One short context phrase.",
+              "optional": false
+            },
+            {
+              "name": "entities",
+              "type": "list[str]",
+              "purpose": "Official names the phrase is about.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "QueryPhrase",
+            "meaning": "A frozen phrase."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "text is blank or an entity is blank"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "PhraseQueryRequest",
+          "signature": "PhraseQueryRequest(version: ContractVersion, project: ProjectId, paths: list[str], user: str | None, phrases: list[QueryPhrase], kind: EntryKind | None)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The project asked about.",
+              "optional": false
+            },
+            {
+              "name": "paths",
+              "type": "list[str]",
+              "purpose": "Paths the work touches, relative to the project; empty means only global and project entries are eligible.",
+              "optional": false
+            },
+            {
+              "name": "user",
+              "type": "str | None",
+              "purpose": "Whose personal entries are eligible; none means no personal entries.",
+              "optional": true
+            },
+            {
+              "name": "phrases",
+              "type": "list[QueryPhrase]",
+              "purpose": "Short context phrases, each with its own official names.",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": "EntryKind | None",
+              "purpose": "Restrict the answer to instructions or data points.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "PhraseQueryRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "phrases is empty, a phrase is blank, or a path fails the relative-path check"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "With paths empty, only global and project entries are asked for"
+          ]
+        },
+        {
+          "name": "PhraseQueryResponse",
+          "signature": "PhraseQueryResponse(version: ContractVersion, results: list[PhraseResults])",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "results",
+              "type": "list[PhraseResults]",
+              "purpose": "One list per phrase in request order, each in rank order, of ScoredEntry values.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "PhraseQueryResponse",
+            "meaning": "Matches per phrase."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "an entry appears under two phrases, an entry is retired, or the lists are not one per phrase"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Each entry appears once, under its best phrase",
+            "No retired entry is returned",
+            "A removed or inactive project is answered with global entries only"
+          ]
+        },
+        {
+          "name": "NamesRequest",
+          "signature": "NamesRequest(version: ContractVersion, project: ProjectId)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The project whose official names are wanted.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "NamesRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "NamesResponse",
+          "signature": "NamesResponse(version: ContractVersion, names: list[str])",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "names",
+              "type": "list[str]",
+              "purpose": "Official names in use in the project, without repeats.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "NamesResponse",
+            "meaning": "The names."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "a name is blank or repeated"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "DuplicateCheckRequest",
+          "signature": "DuplicateCheckRequest(version: ContractVersion, project: ProjectId, candidate: Candidate)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The session's project.",
+              "optional": false
+            },
+            {
+              "name": "candidate",
+              "type": "Candidate",
+              "purpose": "The new entry the worker wants to compare.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "DuplicateCheckRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "The server fetches the matches from the candidate's own scope"
+          ]
+        },
+        {
+          "name": "DuplicateCheckResponse",
+          "signature": "DuplicateCheckResponse(version: ContractVersion, matches: Matches)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "matches",
+              "type": "Matches",
+              "purpose": "Text matches and term matches, separate, no merging.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "DuplicateCheckResponse",
+            "meaning": "What the worker sends to the inference model."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Up to 20 text and 20 term matches, all from one scope"
+          ]
+        },
+        {
+          "name": "CheckpointRequest",
+          "signature": "CheckpointRequest(version: ContractVersion, agent: str, session_id: str)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "agent",
+              "type": "str",
+              "purpose": "The agent whose session it is.",
+              "optional": false
+            },
+            {
+              "name": "session_id",
+              "type": "str",
+              "purpose": "The session.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "CheckpointRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "agent or session_id is blank"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "CheckpointResponse",
+          "signature": "CheckpointResponse(version: ContractVersion, checkpoint: Checkpoint | None)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "checkpoint",
+              "type": "Checkpoint | None",
+              "purpose": "The stored checkpoint, none for a new session.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "CheckpointResponse",
+            "meaning": "Where processing proceeds from."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": []
+        },
+        {
+          "name": "NewEntry",
+          "signature": "NewEntry(id: str, scope: Scope, kind: EntryKind, text: str, entities: list[NamedEntity], sources: list[Source], extraction_model: str)",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "str",
+              "purpose": "The id chosen by the worker.",
+              "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "Scope",
+              "purpose": "Global, or belonging to the session's project.",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": "EntryKind",
+              "purpose": "Instruction or data point.",
+              "optional": false
+            },
+            {
+              "name": "text",
+              "type": "str",
+              "purpose": "Normalized text of at most 500 characters.",
+              "optional": false
+            },
+            {
+              "name": "entities",
+              "type": "list[NamedEntity]",
+              "purpose": "Official names in the text.",
+              "optional": false
+            },
+            {
+              "name": "sources",
+              "type": "list[Source]",
+              "purpose": "Where it came from.",
+              "optional": false
+            },
+            {
+              "name": "extraction_model",
+              "type": "str",
+              "purpose": "The inference model that wrote it; the embedding model is set by the server.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "NewEntry",
+            "meaning": "An entry before the server stamps its embedding model."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "any check of Entry fails for these fields"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The server builds the Entry from it with provenance.embedding_model set"
+          ]
+        },
+        {
+          "name": "UpdateRequest",
+          "signature": "UpdateRequest(version: ContractVersion, project: ProjectId, from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: list[NewAddition], retirements: list[Retirement])",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The sender's version.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The session's project.",
+              "optional": false
+            },
+            {
+              "name": "from_checkpoint",
+              "type": "Checkpoint | None",
+              "purpose": "The checkpoint the worker started from, none for a new session.",
+              "optional": false
+            },
+            {
+              "name": "to_checkpoint",
+              "type": "Checkpoint",
+              "purpose": "The checkpoint after this change.",
+              "optional": false
+            },
+            {
+              "name": "additions",
+              "type": "list[NewAddition]",
+              "purpose": "Each new entry with its related terms; a NewAddition is a NewEntry and a list of Term.",
+              "optional": false
+            },
+            {
+              "name": "retirements",
+              "type": "list[Retirement]",
+              "purpose": "Entries to retire.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "UpdateRequest",
+            "meaning": "A frozen request."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "a retirement names a module or personal entry, an addition belongs to another project, or an id is repeated"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The server turns it into a Change of the store contract; additions apply before retirements"
+          ]
+        },
+        {
+          "name": "UpdateResponse",
+          "signature": "UpdateResponse(version: ContractVersion, result: ChangeResult, added: list[str], retired: list[str])",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The server's version.",
+              "optional": false
+            },
+            {
+              "name": "result",
+              "type": "ChangeResult",
+              "purpose": "The ChangeStatus and the stored checkpoint, as the store decided.",
+              "optional": false
+            },
+            {
+              "name": "added",
+              "type": "list[str]",
+              "purpose": "Ids stored by this call.",
+              "optional": false
+            },
+            {
+              "name": "retired",
+              "type": "list[str]",
+              "purpose": "Ids retired by this call.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "UpdateResponse",
+            "meaning": "What the update did."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "added or retired is not empty when the status is unchanged or out_of_sequence"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "An update already applied is answered unchanged with nothing added or retired"
+          ]
+        },
+        {
+          "name": "failure_for_status",
+          "signature": "failure_for_status(status: int, kind_name: str | None, message: str) -> Failure",
+          "parameters": [
+            {
+              "name": "status",
+              "type": "int",
+              "purpose": "The HTTP status of a failed answer.",
+              "optional": false
+            },
+            {
+              "name": "kind_name",
+              "type": "str | None",
+              "purpose": "The failure kind the server named, if any.",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "purpose": "The server's message.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Failure",
+            "meaning": "The shared failure for what the server said."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "A kind the server names that exists is kept; any other failed answer is request_failed",
+            "Never raises"
+          ]
+        },
+        {
+          "name": "OPERATION_PATHS",
+          "signature": "OPERATION_PATHS: Mapping[str, str]",
+          "parameters": [],
+          "returns": {
+            "type": "Mapping[str, str]",
+            "meaning": "One POST path per operation, such as register to /v1/register, each starting with the major version."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Every operation has exactly one path and no two share one"
+          ]
+        },
+        {
+          "name": "encode_message",
+          "signature": "encode_message(message: object) -> dict[str, object]",
+          "parameters": [
+            {
+              "name": "message",
+              "type": "object",
+              "purpose": "Any request or answer of the contract.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "dict[str, object]",
+            "meaning": "A JSON-compatible form with the version in the body."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "the value is not a contract message"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "decode_message(operation, encode_message(m)) equals m"
+          ]
+        },
+        {
+          "name": "decode_message",
+          "signature": "decode_message(operation: str, data: object) -> object",
+          "parameters": [
+            {
+              "name": "operation",
+              "type": "str",
+              "purpose": "The operation and direction the data belongs to.",
+              "optional": false
+            },
+            {
+              "name": "data",
+              "type": "object",
+              "purpose": "A JSON-compatible form received from the other side.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "object",
+            "meaning": "The request or answer, built and checked as if constructed in code."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "the data is not of the operation's form, has an unknown or missing field, or breaks a rule of the value"
+            },
+            {
+              "type": "Failure(incompatible_version)",
+              "condition": "its version is not compatible with this side"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Data a sender could not have built is refused, never repaired"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "ContractVersion",
+        "change": "new",
+        "details": "Frozen major and minor with the compatibility rule; carried in every request and answer.",
+        "callSites": [
+          "src/agent_pfc/core/common/failures.py"
+        ]
+      },
+      {
+        "entity": "Contract requests, answers and wire form",
+        "change": "new",
+        "details": "A frozen request and answer for each operation in core/common modules by subject (version, registry, query, update, failures, wire), reusing Registration, Project, Located, Checkpoint, Retirement, Term, Candidate, ChangeResult, Matches and ScoredEntry without redefining them. NewEntry and NewAddition carry additions without the embedding model.",
+        "callSites": [
+          "src/agent_pfc/core/common/storage.py",
+          "src/agent_pfc/core/common/extraction.py",
+          "src/agent_pfc/core/common/identity.py",
+          "src/agent_pfc/core/common/entries.py"
+        ]
+      }
+    ],
+    "interactionWithShared": [
+      {
+        "contractId": "sc7",
+        "role": "implements",
+        "howDetails": "Defines every request, answer, the failure mapping, the codec and the operation paths, as extended by the approved AMD-48baae126251975e-9; the MemoryClient part belongs to s7."
+      },
+      {
+        "contractId": "sc1",
+        "role": "consumes",
+        "howDetails": "Entry fields, Retirement, Checkpoint and Failure are carried unchanged."
+      },
+      {
+        "contractId": "sc11",
+        "role": "consumes",
+        "howDetails": "Registration, Project and ProjectId are carried unchanged."
+      },
+      {
+        "contractId": "sc6",
+        "role": "consumes",
+        "howDetails": "RegisterOutcome, RemoveOutcome, Located and the overwrite outcome are reused for the answers."
+      },
+      {
+        "contractId": "sc10",
+        "role": "consumes",
+        "howDetails": "Every request applies the shared checks on construction."
+      },
+      {
+        "contractId": "sc2",
+        "role": "consumes",
+        "howDetails": "The definitions sit in core/common, which imports only core/utils."
+      },
+      {
+        "contractId": "sc4",
+        "role": "consumes",
+        "howDetails": "The contract carries no retrieval limit or threshold; the server reads RetrievalSettings."
+      }
+    ],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "A request is built with a missing or malformed field",
+          "detection": "The request's own construction runs the shared checks and raises before anything is sent",
+          "response": "invalid_input Failure naming the field and not its value",
+          "userImpact": "The caller learns which field is wrong before a call is made",
+          "recoverable": true
+        },
+        {
+          "scenario": "An answer breaks its own rules",
+          "detection": "The answer's construction checks its rules",
+          "response": "invalid_input Failure naming the rule",
+          "userImpact": "A broken server answer is a failure and never reaches the caller as data",
+          "recoverable": false
+        },
+        {
+          "scenario": "Received data is not of the operation's form",
+          "detection": "decode_message checks each field before building the value",
+          "response": "invalid_input Failure naming the field; data is never repaired",
+          "userImpact": "A garbled message is a failure, not a half-built value",
+          "recoverable": false
+        },
+        {
+          "scenario": "Two sides on versions that cannot work together",
+          "detection": "ContractVersion.compatible_with is false when decode_message reads the version",
+          "response": "incompatible_version Failure naming both versions",
+          "userImpact": "The caller is told the versions are incompatible and the client (s7) sends nothing further",
+          "recoverable": false
+        },
+        {
+          "scenario": "A server answers a failed call with a status and kind the contract does not know",
+          "detection": "failure_for_status finds no matching shared kind for the name",
+          "response": "request_failed Failure carrying the status and the server's message",
+          "userImpact": "The caller still gets a failure of a shared kind",
+          "recoverable": true
+        },
+        {
+          "scenario": "A server names a kind that exists, such as unknown_project",
+          "detection": "failure_for_status matches the name to a FailureKind",
+          "response": "A Failure of that kind with the message",
+          "userImpact": "An unknown project is told apart from a server fault",
+          "recoverable": true
+        },
+        {
+          "scenario": "The server is not running",
+          "detection": "Not detected here; the client (s7) builds a server_unreachable Failure from the transport error",
+          "response": "server_unreachable Failure",
+          "userImpact": "Not running is told apart from failing",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A query with empty paths",
+          "expected": "Valid; only global and project entries are asked for"
+        },
+        {
+          "input": "A query for a removed or inactive project",
+          "expected": "Answered with global entries only, not a failure"
+        },
+        {
+          "input": "A query answer with a phrase that matched nothing",
+          "expected": "That phrase's list is empty and the answer is still valid"
+        },
+        {
+          "input": "An update whose from_checkpoint is none (a new session)",
+          "expected": "Valid; the stored checkpoint is none too, so it applies"
+        },
+        {
+          "input": "An update already applied, sent again",
+          "expected": "Answered unchanged with nothing added or retired, as the store decided"
+        },
+        {
+          "input": "A major version higher on the server than on the client",
+          "expected": "Incompatible, whichever side is newer"
+        },
+        {
+          "input": "A minor version lower on the sender than on the receiver",
+          "expected": "Compatible, since a minor change only adds what an older side can ignore"
+        },
+        {
+          "input": "An overwrite request without a repository ID",
+          "expected": "Refused as invalid_input"
+        },
+        {
+          "input": "A retirement of a module or personal entry",
+          "expected": "Refused as invalid_input; retirements are restricted to project and global entries"
+        }
+      ],
+      "invariantsToPreserve": []
+    },
+    "testStrategy": {
+      "testFramework": "pytest (tests/ at the project root, run with uv run pytest; types checked with uv run mypy src tests)",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Each request, answer, the version rule, the failure mapping and the codec accept what the contract allows and refuse what it forbids, each refusal naming the field and not its value.",
+          "subjects": [
+            "ContractVersion and compatible_with",
+            "the registry, query, update and failure values",
+            "OPERATION_PATHS, encode_message and decode_message"
+          ],
+          "fixturesNeeded": [
+            "tests/project_builders.py for registrations and projects",
+            "an entry builder and a change builder in the tests"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "The architecture test keeps the contract modules inside core/common: they import only core.utils, no HTTP, file or backend library.",
+          "subjects": [
+            "tests/test_architecture.py import table and library rules"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_contract_requests.py: every request and answer is built from valid values and keeps each field as given",
+            "tests/test_contract_wire.py: every request and answer encodes and decodes back to an equal value",
+            "tests/test_contract_wire.py: decoding data of the wrong form is refused as invalid_input"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_contract_version.py: versions with different majors are incompatible whichever side is newer",
+            "tests/test_contract_version.py: a lower minor on the sender is compatible and a higher one is not, and the failure names both versions",
+            "tests/test_contract_wire.py: decoding a message of an incompatible version raises incompatible_version"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_contract_failures.py: failure_for_status keeps a named shared kind such as unknown_project and maps anything else to request_failed",
+            "tests/test_contract_failures.py: failure_for_status never raises for any status or message"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_contract_requests.py: register, remove and overwrite requests carry the path and repository ID unchanged",
+            "tests/test_contract_requests.py: the register, remove and overwrite answers carry the outcome, the project, the earlier project and the deleted project, and refuse an answer with both earlier and deleted"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_contract_requests.py: a query with a project, phrases and no paths is accepted and asks only for global and project entries",
+            "tests/test_contract_requests.py: a query with no phrases or a blank phrase is refused"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "tests/test_contract_requests.py: an update answer of unchanged carries no added or retired ids",
+            "tests/test_contract_requests.py: an update answer of out_of_sequence carries the stored checkpoint and no ids",
+            "tests/test_architecture.py: the whole suite of the earlier stories still passes with the contract modules in core/common"
+          ]
+        }
+      ]
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "A typed request/answer pair per operation, with a codec and path table beside them",
+        "oneLineSummary": "Frozen self-checking values per operation in core/common modules by subject, plus one codec module and one table of operation paths.",
+        "approach": "Modules by subject in core/common: version (ContractVersion and the compatibility rule), registry (register, remove, overwrite, resolve), query (phrase query, names, duplicate check), update (checkpoint, update with an input type for additions that carries no provenance), failures (failure_for_status) and wire (the JSON codec for every value, with the version in the body, and one POST path per operation). Requests check their fields on construction with the shared checks. Answers reuse ChangeStatus, ChangeResult, Matches, Located and the identity outcomes. No I/O, no HTTP library, no path conversion; s7 and the server only apply them.",
+        "pros": [
+          "One spelling of every outcome, field name and path, shared by client and server",
+          "A bad request is refused where it is built",
+          "Reuses every existing definition; testable without a server"
+        ],
+        "cons": [
+          "The most values and tests to write",
+          "The codec must be kept in step with every value"
+        ],
+        "costEstimate": "L"
+      },
+      {
+        "id": "a2",
+        "name": "Typed values without a codec; s7 and the server each encode",
+        "oneLineSummary": "Define the Python values and leave JSON and paths to the client and the server.",
+        "approach": "Define the same values and the failure mapping but no codec or path table. The client (s7) and the server write their own encoding.",
+        "pros": [
+          "Less in s4",
+          "No codec to keep in step"
+        ],
+        "cons": [
+          "Two encodings that can drift; the import table does not let the server import from core.client",
+          "Contradicts the approved AMD-9, which puts the codec and paths in core/common"
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Leaves the wire form to two encoders, against AMD-9; partial on ac1, sc7, sc2, k1, k3, k4 and k8."
+      },
+      {
+        "id": "a3",
+        "name": "Smallest: the HLD sc7 sketch as first written",
+        "oneLineSummary": "Define only the operations the original sketch lists, with a single-text query and UpdateOutcome.",
+        "approach": "Keep the original sketch and ignore the approved amendment AMD-9: no phrase queries, related terms, duplicate check, overwrite or wire form.",
+        "pros": [
+          "Least to write now"
+        ],
+        "cons": [
+          "Contradicts the approved AMD-9 and decisions already made, and would force a breaking second version",
+          "Duplicates ChangeStatus as UpdateOutcome",
+          "Leaves the server and client designs on an outdated contract"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Ignores the approved AMD-9: violates ac5, sc7 and k13 and would force a breaking second version."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [
+      "The DEF has no amendment type, so s4's DEF text that names the client (ac2, ac3 and the shared client requirement) is narrowed only by this LLD and the s7 definition.",
+      "The call site src/agent_pfc/core/common/failures.py for ContractVersion is only where incompatible_version is defined, not a use of the version.",
+      "The s3 digest lists task t5 as failed although 5 of 5 task test runs passed; its records have not been opened and nothing here relies on that task.",
+      "NewAddition is named in UpdateRequest as a NewEntry with its related terms; its exact fields are fixed when the code is built."
+    ],
+    "epicImpact": {
+      "applies": true,
+      "storiesCovered": [
+        "s1",
+        "s2",
+        "s3",
+        "s5",
+        "s6"
+      ],
+      "findings": "s1: Entry, Scope, Source, Provenance, NamedEntity, Retirement, Checkpoint, Registration, Project, Eligibility, Failure and its kinds are used unchanged, with the stricter text check. Entry needs a non-blank embedding model name, so an input type without provenance is needed for additions. s2: Settings and RetrievalSettings (candidates, max_results, min_score) are read by the server, not by the contract; the activity record and locations are used by s7; the import table already allows core.client. s3: RegisterOutcome, RemoveOutcome, Located and the overwrite result are reused in the answers; canonical_path reads the file system, so path conversion stays in the server. The s3 digest lists task t5 as failed although 5 of 5 task test runs passed; its records were not opened and nothing here relies on that task. s5: Change, ChangeStatus, ChangeResult, Addition, Term, Candidate, Comparison and Matches are reused; Change.from_checkpoint may be None for a first change and ChangeResult.checkpoint is None only when out of sequence; tests/test_architecture.py forbids llama_cpp and lancedb in core. s6: ModelChoice and the loader are not touched. All 973 tests pass and must keep passing.",
+      "sources": [
+        ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s3.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s5.json",
+        ".insrc/artifacts/BUILD-48baae126251975e-s6.json",
+        "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S005/TESTS.md"
+      ]
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md",
+      "quotedText": "Memory server contract and client"
+    },
+    {
+      "id": "c2",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/DEF.md"
+    },
+    {
+      "id": "c3",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S007/EXT.md"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/extraction.py"
+    },
+    {
+      "id": "c6",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/identity.py"
+    },
+    {
+      "id": "c7",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py"
+    },
+    {
+      "id": "c8",
+      "kind": "code",
+      "ref": "tests/test_architecture.py"
+    },
+    {
+      "id": "c9",
+      "kind": "step-output",
+      "ref": "design.story s3 alternatives.judge: winner a1"
+    },
+    {
+      "id": "c10",
+      "kind": "prior-artifact",
+      "ref": ".insrc/artifacts/AMD-48baae126251975e-9.json"
+    }
+  ]
+}
