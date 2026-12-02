@@ -566,10 +566,13 @@ def contract_violations(source: str) -> list[str]:
     found: list[str] = []
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
+            # A whole module is taken only where every name of it is safe: with
+            # `import pathlib` the whole of pathlib, Path.read_text included, is in.
             found += [
                 a.name
                 for a in node.names
-                if not _within(a.name, ROOT) and a.name not in CONTRACT_IMPORTS
+                if not _within(a.name, ROOT)
+                and CONTRACT_IMPORTS.get(a.name, frozenset()) is not None
             ]
         elif isinstance(node, ast.ImportFrom) and not node.level:
             base = node.module or ""
@@ -581,7 +584,7 @@ def contract_violations(source: str) -> list[str]:
                 for a in node.names
                 if allowed is not None and a.name not in allowed
             ]
-        elif isinstance(node, ast.Name) and node.id in {"open", "__import__"}:
+        elif isinstance(node, ast.Name) and node.id in {"open", "__import__", "eval", "exec"}:
             found.append(node.id)
     return found
 
@@ -629,11 +632,19 @@ def test_the_contract_modules_import_only_core_utils_no_http_file_or_backend() -
         "import subprocess",
         "import shutil",
         "from pathlib import Path",
+        "import pathlib",
+        "import pathlib as p",
+        "import dataclasses, pathlib",
+        "from pathlib import PurePath, Path",
         "from os import path",
         "import llama_cpp",
         "import lancedb",
         "data = open('x').read()",
         "mod = __import__('socket')",
+        "eval('1')",
+        "exec('import socket')",
+        "import importlib",
+        "import builtins",
     ],
 )
 def test_examples_find_an_http_file_process_or_backend_use_in_a_contract(
