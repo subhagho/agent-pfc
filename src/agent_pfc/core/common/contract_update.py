@@ -68,22 +68,37 @@ class NewEntry:
 
 
 @dataclass(frozen=True, kw_only=True)
+class RelatedTerm:
+    """A term that names a decision an entry bears on, as the worker words it.
+
+    It is the text of the term only. s5's storage Term also holds the vector of
+    those words, which only the server, that owns the embedding model, can make;
+    the server turns each RelatedTerm into a Term when it builds the Addition.
+    """
+
+    text: str
+
+    def __post_init__(self) -> None:
+        require_text("text", self.text)
+
+
+@dataclass(frozen=True, kw_only=True)
 class NewAddition:
     """One new entry and the related terms that also lead to it, possibly none.
 
-    The terms are text, not storage Term values: a Term holds the vector of its
-    words, which only the server, that owns the embedding model, can make. The
-    server turns each text into a Term when it builds the Addition for the store.
-    The project owner decided this on 2026-12-02, where the plan's check says
-    "its list of Term": it means the related terms of the entry, as text.
+    The plan's check, "its list of Term", is carried out with RelatedTerm, as the
+    project owner decided on 2026-12-02.
     """
 
     entry: NewEntry
-    terms: tuple[str, ...] = ()
+    terms: tuple[RelatedTerm, ...] = ()
 
     def __post_init__(self) -> None:
         require_instance("entry", self.entry, NewEntry)
-        _require_texts("terms", self.terms, unique=True)
+        _require_tuple("terms", self.terms, RelatedTerm)
+        texts = [term.text for term in self.terms]
+        if len(set(texts)) != len(texts):
+            raise _invalid("terms must not repeat")
 
 
 @dataclass(frozen=True, kw_only=True)

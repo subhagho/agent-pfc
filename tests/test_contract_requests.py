@@ -33,6 +33,7 @@ from agent_pfc.core.common.contract_version import ContractVersion
 from agent_pfc.core.common.contract_update import (
     NewAddition,
     NewEntry,
+    RelatedTerm,
     ScopedRetirement,
     UpdateRequest,
     UpdateResponse,
@@ -338,7 +339,9 @@ def update(**changes: Any) -> UpdateRequest:
         "project": PROJECT,
         "from_checkpoint": None,
         "to_checkpoint": stored_checkpoint(),
-        "additions": (NewAddition(entry=new_entry(), terms=("orders storage",)),),
+        "additions": (
+            NewAddition(entry=new_entry(), terms=(RelatedTerm(text="orders storage"),)),
+        ),
     }
     return UpdateRequest(**(values | changes))
 
@@ -428,14 +431,18 @@ def test_a_new_entry_carries_the_extraction_model_and_an_addition_its_terms() ->
     refused(new_entry, entities=(NamedEntity(text="Mongo", start=0, end=5),))
     refused(new_entry, sources=())
 
-    addition = NewAddition(entry=entry, terms=("orders storage", "database choice"))
-    assert addition.terms == ("orders storage", "database choice")
+    terms = (RelatedTerm(text="orders storage"), RelatedTerm(text="database choice"))
+    addition = NewAddition(entry=entry, terms=terms)
+    assert [term.text for term in addition.terms] == [
+        "orders storage",
+        "database choice",
+    ]
     assert NewAddition(entry=entry).terms == ()
-    # A term is its text only: the vector is the server's to make, so a stored
-    # Term, which holds one, is not what a worker sends.
-    refused(NewAddition, entry=entry, terms=(object(),))
-    # A term is one text, once.
-    refused(NewAddition, entry=entry, terms=("a", "a"))
-    refused(NewAddition, entry=entry, terms=("",))
-    refused(NewAddition, entry=entry, terms=["a"])
+    # A term is its text only: the vector is the server's to make.
+    refused(RelatedTerm, text="")
+    refused(NewAddition, entry=entry, terms=("orders storage",))
+    refused(NewAddition, entry=entry, terms=[RelatedTerm(text="a")])
+    # A term is used once.
+    twice = (RelatedTerm(text="a"), RelatedTerm(text="a"))
+    refused(NewAddition, entry=entry, terms=twice)
     refused(NewAddition, entry="e-1")
