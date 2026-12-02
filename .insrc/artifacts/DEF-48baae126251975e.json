@@ -22,11 +22,11 @@
     "epicSlug": "core-base-infrastructure-scopes",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "draft",
       "revision": {
-        "number": 2,
-        "contentHash": "3f566ff85090a26bbd7ad5ea6b136810ad18561706499ce61cc97c5704173908",
-        "at": "2026-11-30T16:59:26.656Z",
+        "number": 3,
+        "contentHash": "0b937613883df558d35744b770a633dbf55b0a926ba01fb961e0afdc88bf7175",
+        "at": "2026-12-02T06:14:54.032Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -44,7 +44,7 @@
         "at": "2026-11-30T17:22:56.246Z"
       }
     },
-    "revision": 2,
+    "revision": 3,
     "envelope": {
       "description": "",
       "references": [],
@@ -75,7 +75,7 @@
         "s5": "open",
         "s6": "closed"
       },
-      "lastSyncedAt": "2026-12-01T06:37:18.277Z"
+      "lastSyncedAt": "2026-12-01T15:36:41.138Z"
     }
   },
   "body": {
@@ -714,6 +714,48 @@
             "given": "the earlier models.extraction table",
             "when": "settings are loaded",
             "then": "it is rejected as an unknown setting rather than silently ignored",
+            "operationalizes": []
+          }
+        ]
+      },
+      {
+        "id": "s7",
+        "title": "Call the memory server through one shared client",
+        "userValue": "Authors of the MCP adapter, daemon, worker and registration callers reach the memory server through one client that sends the contract's requests, applies its time limits and reports an unreachable, failing or incompatible server in the shared failure kinds.",
+        "acceptanceCriteria": [
+          {
+            "id": "ac1",
+            "given": "A request that matches the contract",
+            "when": "it is sent through the shared client to a server of a compatible version",
+            "then": "the caller receives an answer of the defined form.",
+            "operationalizes": []
+          },
+          {
+            "id": "ac2",
+            "given": "A client and a server on incompatible contract versions",
+            "when": "the client calls the server",
+            "then": "the caller is told the versions are incompatible and no change is made.",
+            "operationalizes": []
+          },
+          {
+            "id": "ac3",
+            "given": "A memory server that is not running",
+            "when": "a module calls it",
+            "then": "the caller receives a distinct unreachable failure.",
+            "operationalizes": []
+          },
+          {
+            "id": "ac4",
+            "given": "A server that does not answer within the time limit or answers with a failure",
+            "when": "a module calls it",
+            "then": "the caller receives a request failure of the shared kind and no partial answer.",
+            "operationalizes": []
+          },
+          {
+            "id": "ac5",
+            "given": "A call made through the client",
+            "when": "it finishes or fails",
+            "then": "an activity record of the call is written without the text of the request.",
             "operationalizes": []
           }
         ]
