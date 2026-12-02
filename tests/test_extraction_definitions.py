@@ -1,5 +1,6 @@
 """Messages, scope context, candidates and comparisons."""
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -30,6 +31,14 @@ SECRET = "s3cret-value"
 MODULE_KEY = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src/billing")
 OTHER_KEY = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src/orders")
 GLOBAL_KEY = ScopeKey(reach=Reach.GLOBAL)
+
+
+def refused(field: str, action: Callable[[], object]) -> None:
+    """`action` is refused naming `field`, and the message holds no secret."""
+    assert_invalid(field, action)
+    with pytest.raises(Failure) as caught:
+        action()
+    assert SECRET not in caught.value.message
 
 
 def scope(key: ScopeKey) -> Scope:
@@ -80,8 +89,8 @@ def test_valid_messages_contexts_candidates_and_comparisons_are_accepted() -> No
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("source", "s"),
-        ("role", "user"),
+        ("source", SECRET),
+        ("role", SECRET),
         ("text", ""),
         ("text", "  "),
         ("text", f"{SECRET}\0"),
@@ -90,46 +99,47 @@ def test_valid_messages_contexts_candidates_and_comparisons_are_accepted() -> No
 def test_a_message_refuses_invalid_fields_without_the_value(
     field: str, value: object
 ) -> None:
-    assert_invalid(field, lambda: message(**{field: value}))
+    refused(field, lambda: message(**{field: value}))
 
 
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("project", "p-1"),
-        ("module_paths", ["a"]),
-        ("module_paths", ("/abs",)),
-        ("module_paths", ("a/../b",)),
+        ("project", SECRET),
+        ("module_paths", [SECRET]),
+        ("module_paths", (f"/{SECRET}",)),
+        ("module_paths", (f"{SECRET}/../b",)),
         ("module_paths", (f"{SECRET}\\x",)),
         ("user", " "),
+        ("user", f"{SECRET}\0"),
     ],
 )
 def test_a_scope_context_refuses_invalid_fields_without_the_value(
     field: str, value: object
 ) -> None:
     changes: dict[str, Any] = {"project": PROJECT, field: value}
-    assert_invalid(field, lambda: ScopeContext(**changes))
+    refused(field, lambda: ScopeContext(**changes))
 
 
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("kind", "instruction"),
-        ("scope", "project"),
+        ("kind", SECRET),
+        ("scope", SECRET),
         ("text", " "),
         ("text", "x" * 501),
         ("entities", [SQLITE]),
         ("entities", (NamedEntity(text="MySQL", start=11, end=16),)),
         ("sources", ()),
         ("sources", [Source(**SOURCE)]),
-        ("sources", ("source",)),
-        ("moved_from", "global"),
+        ("sources", (SECRET,)),
+        ("moved_from", SECRET),
     ],
 )
 def test_a_candidate_checks_its_fields_as_an_entry_does(
     field: str, value: object
 ) -> None:
-    assert_invalid(field, lambda: candidate(**{field: value}))
+    refused(field, lambda: candidate(**{field: value}))
     # The same field is refused by an Entry for the same reasons.
     if field != "moved_from":
         with pytest.raises(Failure):
@@ -170,11 +180,13 @@ def test_a_comparison_names_only_what_its_outcome_allows(
     ("field", "value"),
     [
         ("duplicate_of", " "),
+        ("duplicate_of", f"{SECRET}\0"),
         ("duplicate_of", 3),
         ("duplicate_of_earlier", -1),
         ("duplicate_of_earlier", True),
-        ("replaces", ["e-1"]),
+        ("replaces", [SECRET]),
         ("replaces", (" ",)),
+        ("replaces", (f"{SECRET}\0",)),
         ("replaces_earlier", (0.5,)),
         ("replaces_earlier", (-1,)),
     ],
@@ -183,7 +195,7 @@ def test_a_comparison_refuses_invalid_fields_without_the_value(
     field: str, value: object
 ) -> None:
     changes: dict[str, Any] = {"outcome": Outcome.REPLACEMENT, field: value}
-    assert_invalid(field, lambda: Comparison(**changes))
+    refused(field, lambda: Comparison(**changes))
 
 
 def fits(comparison: Comparison, **changes: Any) -> None:
