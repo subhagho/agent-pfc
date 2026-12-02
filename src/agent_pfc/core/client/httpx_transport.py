@@ -4,9 +4,7 @@ This is the only module that imports httpx, so no other part of the client
 knows how a body reaches the server.
 """
 
-import socket
 import threading
-import time
 
 import httpx
 
@@ -49,21 +47,35 @@ class HttpxTransport:
         self._max_answer_bytes = max_answer_bytes
 
     def send(self, path: str, body: bytes) -> TransportAnswer:
-        """The status and whole body of the answer to a POST of `body`."""
-        try:
-            return self._post(path, body)
-        except httpx.TimeoutException:
-            raise TimedOut("a time limit passed") from None
-        except httpx.ConnectError:
-            raise Unreachable("the server could not be reached") from None
-        except httpx.HTTPError:
-            raise _failed("the connection broke") from None
-        except httpx.InvalidURL:
-            raise _failed("the path is not one that can be sent to") from None
+        """The status and whole body of the answer to a POST of `body`.
 
-    def _post(self, path: str, body: bytes) -> TransportAnswer:
-        # The limit of httpx is for each wait; this one is for the whole request.
-        deadline = time.monotonic() + self._request_seconds
+        The call runs in a thread of its own, so that the whole of it, from the
+        connection to the last byte, can be held to the request limit whatever the
+        server does; a call that passes it is given up and ends by itself.
+        """
+        outcome: list[TransportAnswer | BaseException] = []
+        given_up = threading.Event()
+
+        def work() -> None:
+            try:
+                outcome.append(self._post(path, body, given_up))
+            except BaseException as error:
+                outcome.append(error)
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        worker.join(self._request_seconds)
+        if worker.is_alive():
+            given_up.set()
+            raise TimedOut("the whole request took too long")
+        result = outcome[0]
+        if isinstance(result, BaseException):
+            raise _translated(result) from None
+        return result
+
+    def _post(
+        self, path: str, body: bytes, given_up: threading.Event
+    ) -> TransportAnswer:
         # The environment's proxies are not used: the server is on this machine.
         with httpx.Client(
             base_url=self._base_url, timeout=self._timeout, trust_env=False
@@ -78,46 +90,30 @@ class HttpxTransport:
                 if declared.isdigit() and int(declared) > self._max_answer_bytes:
                     raise _failed("the answer is longer than the limit")
                 received = bytearray()
-                expired = threading.Event()
-                watchdog = threading.Timer(
-                    max(deadline - time.monotonic(), 0), _expire, (response, expired)
-                )
-                watchdog.daemon = True
-                watchdog.start()
-                try:
-                    for chunk in response.iter_bytes():
-                        received += chunk
-                        if len(received) > self._max_answer_bytes:
-                            raise _failed("the answer is longer than the limit")
-                except httpx.HTTPError:
-                    # Cut off by the watchdog, which is not a broken connection.
-                    if expired.is_set():
-                        raise TimedOut("the whole request took too long") from None
-                    raise
-                finally:
-                    watchdog.cancel()
-                if expired.is_set():
-                    raise TimedOut("the whole request took too long")
+                for chunk in response.iter_bytes():
+                    received += chunk
+                    if len(received) > self._max_answer_bytes:
+                        raise _failed("the answer is longer than the limit")
+                    if given_up.is_set():
+                        raise TimedOut("the whole request took too long")
                 return TransportAnswer(
                     status=response.status_code, body=bytes(received)
                 )
 
 
-def _expire(response: httpx.Response, expired: threading.Event) -> None:
-    """Ends the read of an answer that took longer than the whole request may.
-
-    Shutting the socket down wakes a read that is waiting, which closing alone
-    does not do on every platform.
-    """
-    expired.set()
-    try:
-        stream = response.extensions.get("network_stream")
-        sock = stream.get_extra_info("socket") if stream is not None else None
-        if sock is not None:
-            sock.shutdown(socket.SHUT_RDWR)
-    except OSError:
-        pass
-    response.close()
+def _translated(error: BaseException) -> BaseException:
+    """What the client is told for an error of the call."""
+    if isinstance(error, TimedOut | Unreachable | Failure):
+        return error
+    if isinstance(error, httpx.TimeoutException):
+        return TimedOut("a time limit passed")
+    if isinstance(error, httpx.ConnectError):
+        return Unreachable("the server could not be reached")
+    if isinstance(error, httpx.HTTPError):
+        return _failed("the connection broke")
+    if isinstance(error, httpx.InvalidURL):
+        return _failed("the path is not one that can be sent to")
+    return _failed("the request could not be completed")
 
 
 def _failed(message: str) -> Failure:

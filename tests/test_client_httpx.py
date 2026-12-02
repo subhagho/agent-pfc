@@ -91,6 +91,9 @@ def test_pyproject_toml_and_uv_lock_both_name_httpx() -> None:
     assert any(d.startswith("httpx") for d in project["project"]["dependencies"])
     lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
     assert "httpx" in {package["name"] for package in lock["package"]}
+    # The way it was added is written down where a person sets the project up.
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "uv add --system-certs httpx" in readme
     # And it is what the code imports.
     import httpx  # noqa: F401
 
@@ -152,6 +155,17 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
             if release.is_set():
                 return
 
+    def late_headers(handler: BaseHTTPRequestHandler, body: bytes) -> None:
+        # The headers arrive a little at a time, each part within the read limit.
+        handler.wfile.write(b"HTTP/1.1 200 OK\r\n")
+        handler.wfile.flush()
+        for _ in range(100):
+            release.wait(0.2)
+            if release.is_set():
+                return
+            handler.wfile.write(b"X-Slow: 1\r\n")
+            handler.wfile.flush()
+
     def stalled(handler: BaseHTTPRequestHandler, body: bytes) -> None:
         # Each wait is below the limit but together they pass it: the second wait
         # must be cut to what is left of the whole request.
@@ -164,7 +178,7 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
         release.wait(5)
 
     try:
-        for behaviour in (slow, trickle, stalled):
+        for behaviour in (slow, trickle, late_headers, stalled):
             with serving(behaviour) as settings:
                 transport = HttpxTransport(settings, LIMITS)
                 started = time.monotonic()

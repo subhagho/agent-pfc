@@ -9,6 +9,10 @@ uv sync
 uv run pytest
 ```
 
+If `uv` stops with a certificate error, as it does on some machines, add
+`--system-certs` so that it uses the certificates of the system. The memory
+client's dependency, httpx, was added that way: `uv add --system-certs httpx`.
+
 ## Model settings
 
 Settings are read from `~/.agent-pfc/config.toml`. A missing file or table gives
