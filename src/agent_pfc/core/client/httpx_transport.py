@@ -4,6 +4,8 @@ This is the only module that imports httpx, so no other part of the client
 knows how a body reaches the server.
 """
 
+import socket
+import threading
 import time
 
 import httpx
@@ -76,30 +78,46 @@ class HttpxTransport:
                 if declared.isdigit() and int(declared) > self._max_answer_bytes:
                     raise _failed("the answer is longer than the limit")
                 received = bytearray()
-                chunks = response.iter_bytes()
-                while True:
-                    # Each wait for more is cut to the time that is left.
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        raise TimedOut("the whole request took too long")
-                    _limit_next_read(response, remaining)
-                    chunk = next(chunks, None)
-                    if chunk is None:
-                        break
-                    received += chunk
-                    if len(received) > self._max_answer_bytes:
-                        raise _failed("the answer is longer than the limit")
+                expired = threading.Event()
+                watchdog = threading.Timer(
+                    max(deadline - time.monotonic(), 0), _expire, (response, expired)
+                )
+                watchdog.daemon = True
+                watchdog.start()
+                try:
+                    for chunk in response.iter_bytes():
+                        received += chunk
+                        if len(received) > self._max_answer_bytes:
+                            raise _failed("the answer is longer than the limit")
+                except httpx.HTTPError:
+                    # Cut off by the watchdog, which is not a broken connection.
+                    if expired.is_set():
+                        raise TimedOut("the whole request took too long") from None
+                    raise
+                finally:
+                    watchdog.cancel()
+                if expired.is_set():
+                    raise TimedOut("the whole request took too long")
                 return TransportAnswer(
                     status=response.status_code, body=bytes(received)
                 )
 
 
-def _limit_next_read(response: httpx.Response, seconds: float) -> None:
-    """Lowers the wait of the connection's next read to `seconds`, if it can."""
-    stream = response.extensions.get("network_stream")
-    sock = stream.get_extra_info("socket") if stream is not None else None
-    if sock is not None:
-        sock.settimeout(seconds)
+def _expire(response: httpx.Response, expired: threading.Event) -> None:
+    """Ends the read of an answer that took longer than the whole request may.
+
+    Shutting the socket down wakes a read that is waiting, which closing alone
+    does not do on every platform.
+    """
+    expired.set()
+    try:
+        stream = response.extensions.get("network_stream")
+        sock = stream.get_extra_info("socket") if stream is not None else None
+        if sock is not None:
+            sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    response.close()
 
 
 def _failed(message: str) -> Failure:
