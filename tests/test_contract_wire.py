@@ -5,7 +5,22 @@ from typing import Any
 
 import pytest
 from project_builders import folder, project, reg
+from test_entries import PROJECT, make
+from test_extraction_definitions import candidate
 
+from agent_pfc.core.common.checkpoints import Checkpoint
+from agent_pfc.core.common.contract_query import (
+    CheckpointRequest,
+    CheckpointResponse,
+    DuplicateCheckRequest,
+    DuplicateCheckResponse,
+    NamesRequest,
+    NamesResponse,
+    PhraseQueryRequest,
+    PhraseQueryResponse,
+    PhraseResults,
+    QueryPhrase,
+)
 from agent_pfc.core.common.contract_registry import (
     OverwriteRequest,
     OverwriteResponse,
@@ -23,9 +38,10 @@ from agent_pfc.core.common.contract_wire import (
     encode_message,
     message_name,
 )
-from agent_pfc.core.common.entries import ProjectId
+from agent_pfc.core.common.entries import EntryKind, ProjectId
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import Located, RegisterOutcome, RemoveOutcome
+from agent_pfc.core.common.storage import Matches, ScoredEntry
 
 SECRET = "s3cret-value"
 VERSION = CONTRACT_VERSION
@@ -69,6 +85,57 @@ def registry_messages() -> list[object]:
     ]
 
 
+def scored(entry_id: str, score: float = 0.5) -> ScoredEntry:
+    return ScoredEntry(entry=make(id=entry_id), score=score)
+
+
+def query_messages() -> list[object]:
+    stored = Checkpoint(
+        agent="claude",
+        session_id="s-1",
+        file="/logs/s.jsonl",
+        position=3,
+        last_message_id="m-1",
+        last_message_at="2026-11-26T09:30:00Z",
+    )
+    phrases = (
+        QueryPhrase(text="storing orders", entities=("SQLite",)),
+        QueryPhrase(text="the billing module"),
+    )
+    return [
+        PhraseQueryRequest(
+            version=VERSION, project=PROJECT, paths=(), phrases=phrases
+        ),
+        PhraseQueryRequest(
+            version=VERSION,
+            project=PROJECT,
+            paths=("src/billing", "src/a/b"),
+            phrases=phrases[:1],
+            user="sam",
+            kind=EntryKind.DATA_POINT,
+        ),
+        PhraseQueryResponse(
+            version=VERSION,
+            results=(
+                PhraseResults(matches=(scored("e-1", 0.9), scored("e-2", 1))),
+                PhraseResults(),
+            ),
+        ),
+        NamesRequest(version=VERSION, project=PROJECT),
+        NamesResponse(version=VERSION, names=("SQLite", "Postgres")),
+        NamesResponse(version=VERSION, names=()),
+        DuplicateCheckRequest(version=VERSION, project=PROJECT, candidate=candidate()),
+        DuplicateCheckResponse(
+            version=VERSION,
+            matches=Matches(by_text=(scored("e-1"),), by_terms=(scored("e-2"),)),
+        ),
+        DuplicateCheckResponse(version=VERSION, matches=Matches()),
+        CheckpointRequest(version=VERSION, agent="claude", session_id="s-1"),
+        CheckpointResponse(version=VERSION, checkpoint=stored),
+        CheckpointResponse(version=VERSION, checkpoint=None),
+    ]
+
+
 def decode_as_sent(message: object) -> object:
     # Through real JSON, so that nothing but JSON can have been carried.
     sent = json.loads(json.dumps(encode_message(message)))
@@ -97,6 +164,51 @@ def test_every_registry_message_encodes_and_decodes_to_an_equal_value() -> None:
     answer = encode_message(registry_messages()[5])
     assert answer["project"] is None
     assert answer["outcome"] == "unchanged"
+
+
+def test_every_query_names_duplicate_and_checkpoint_message_round_trips() -> None:
+    for message in query_messages():
+        assert decode_as_sent(message) == message
+    asked = encode_message(query_messages()[1])
+    assert asked["paths"] == ["src/billing", "src/a/b"]
+    assert asked["kind"] == "data_point"
+    assert asked["phrases"] == [
+        {"text": "storing orders", "entities": ["SQLite"]}
+    ]
+    # An answer keeps a phrase that matched nothing as an empty list.
+    answer = encode_message(query_messages()[2])
+    assert answer["results"][1] == {"matches": []}  # type: ignore[index]
+
+
+def test_query_data_with_a_blank_phrase_or_an_unknown_field_is_refused() -> None:
+    request = good(query_messages()[0])
+    name = "query.request"
+    blank = {"text": " ", "entities": []}
+    failure = refused(name, request | {"phrases": [blank]})
+    assert "phrases[0]" in failure.message
+    assert "text" in failure.message
+    refused(name, request | {"phrases": []})
+    refused(name, request | {"phrases": [{"text": "x", "entities": [""]}]})
+    refused(name, request | {"phrases": [{"text": "x"}]})
+    refused(name, request | {"phrases": [{"text": "x", "entities": [], "z": 1}]})
+    refused(name, request | {"paths": ["/abs"]})
+    refused(name, request | {"paths": "src"})
+    refused(name, request | {"kind": "other"})
+    refused(name, request | {"extra": True})
+    # Answers: an entry under two phrases, and a wrong type of score.
+    answer = good(query_messages()[2])
+    first = answer["results"][0]["matches"]
+    twice = [{"matches": first}, {"matches": first}]
+    refused("query.response", answer | {"results": twice})
+    bad = [dict(first[0]) | {"score": "high"}]
+    refused("query.response", answer | {"results": [{"matches": bad}]})
+    refused("query.response", answer | {"results": []})
+    names = good(query_messages()[4])
+    refused("names.response", names | {"names": ["a", "a"]})
+    refused("names.response", names | {"names": [SECRET, 3]})
+    refused("checkpoint.request", good(query_messages()[9]) | {"agent": ""})
+    refused("checkpoint.response", good(query_messages()[10]) | {"checkpoint": 5})
+    refused("duplicate_check.request", good(query_messages()[6]) | {"candidate": None})
 
 
 def test_decoding_data_of_the_wrong_form_is_refused_as_invalid_input() -> None:
@@ -183,7 +295,8 @@ def test_an_incompatible_version_raises_incompatible_version() -> None:
 
 
 def test_every_operation_has_exactly_one_path_and_no_two_share_one() -> None:
-    operations = {message_name(m).split(".")[0] for m in registry_messages()}
+    messages = registry_messages() + query_messages()
+    operations = {message_name(m).split(".")[0] for m in messages}
     assert set(OPERATION_PATHS) >= operations
     paths = list(OPERATION_PATHS.values())
     assert len(set(paths)) == len(paths)

@@ -11,6 +11,16 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from agent_pfc.core.common.contract_codec import decode_value, encode_value
+from agent_pfc.core.common.contract_query import (
+    CheckpointRequest,
+    CheckpointResponse,
+    DuplicateCheckRequest,
+    DuplicateCheckResponse,
+    NamesRequest,
+    NamesResponse,
+    PhraseQueryRequest,
+    PhraseQueryResponse,
+)
 from agent_pfc.core.common.contract_registry import (
     OverwriteRequest,
     OverwriteResponse,
@@ -33,6 +43,10 @@ _OPERATIONS: dict[str, tuple[type, type]] = {
     "remove": (RemoveRequest, RemoveResponse),
     "overwrite": (OverwriteRequest, OverwriteResponse),
     "resolve": (ResolveRequest, ResolveResponse),
+    "query": (PhraseQueryRequest, PhraseQueryResponse),
+    "names": (NamesRequest, NamesResponse),
+    "duplicate_check": (DuplicateCheckRequest, DuplicateCheckResponse),
+    "checkpoint": (CheckpointRequest, CheckpointResponse),
 }
 
 # One POST path for each operation.
