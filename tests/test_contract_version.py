@@ -51,3 +51,14 @@ def test_a_version_is_frozen_and_prints_as_major_dot_minor() -> None:
     assert str(version) == "3.2"
     with pytest.raises(dataclasses.FrozenInstanceError):
         version.minor = 5  # type: ignore[misc]
+
+
+def test_a_version_number_is_bounded_so_a_hostile_one_cannot_break_a_message() -> None:
+    biggest = 2**31 - 1
+    assert str(ContractVersion(major=biggest, minor=biggest)) == f"{biggest}.{biggest}"
+    for number in (biggest + 1, 10**5000):
+        for field in ("major", "minor"):
+            with pytest.raises(Failure) as raised:
+                ContractVersion(**{"major": 1, "minor": 0, field: number})
+            assert raised.value.kind is FailureKind.INVALID_INPUT
+            assert field in raised.value.message

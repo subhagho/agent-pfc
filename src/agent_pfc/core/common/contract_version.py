@@ -5,6 +5,11 @@ from dataclasses import dataclass
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import require_position
 
+# A version number is a small whole number. The bound keeps a hostile value from
+# making a message, or the text of one, enormous: printing a number of thousands
+# of digits raises.
+MAX_VERSION_NUMBER = 2**31 - 1
+
 
 @dataclass(frozen=True, kw_only=True, order=True)
 class ContractVersion:
@@ -19,8 +24,13 @@ class ContractVersion:
     minor: int
 
     def __post_init__(self) -> None:
-        require_position("major", self.major)
-        require_position("minor", self.minor)
+        for field in ("major", "minor"):
+            number = require_position(field, getattr(self, field))
+            if number > MAX_VERSION_NUMBER:
+                raise Failure(
+                    FailureKind.INVALID_INPUT,
+                    f"{field} must be at most {MAX_VERSION_NUMBER}",
+                )
 
     def __str__(self) -> str:
         return f"{self.major}.{self.minor}"
