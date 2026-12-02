@@ -68,6 +68,8 @@ request_timeout_seconds = 30.0    # how long to wait for the whole request
 ```
 
 - Both are numbers of seconds above 0 and at most 3600, and both may be left out.
+- The connection is part of the request, so a `connect_timeout_seconds` above
+  `request_timeout_seconds` is held to the request limit.
 - A request that outlasts `request_timeout_seconds` fails with `request_failed`;
   a server that cannot be reached within `connect_timeout_seconds` fails with
   `server_unreachable`, after the client has tried again a few times.

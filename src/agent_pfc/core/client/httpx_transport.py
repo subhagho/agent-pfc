@@ -13,6 +13,8 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.settings import ClientSettings, ServerSettings
 
 DEFAULT_MAX_ANSWER_BYTES = 16 * 1024 * 1024
+# The name of the thread of a call, which tests and a debugger can look for.
+WORKER_NAME = "agent-pfc-client-call"
 
 
 class HttpxTransport:
@@ -41,8 +43,12 @@ class HttpxTransport:
         host = f"[{server.host}]" if ":" in server.host else server.host
         self._base_url = f"http://{host}:{server.port}"
         self._request_seconds = client.request_timeout_seconds
+        # The connection is part of the request, so it never waits longer than it.
         self._timeout = httpx.Timeout(
-            client.request_timeout_seconds, connect=client.connect_timeout_seconds
+            client.request_timeout_seconds,
+            connect=min(
+                client.connect_timeout_seconds, client.request_timeout_seconds
+            ),
         )
         self._max_answer_bytes = max_answer_bytes
 
@@ -51,22 +57,34 @@ class HttpxTransport:
 
         The call runs in a thread of its own, so that the whole of it, from the
         connection to the last byte, can be held to the request limit whatever the
-        server does; a call that passes it is given up and ends by itself.
+        server does. A call that passes it is given up: its connection is closed so
+        that its thread ends at once, and the thread is a daemon in any case.
         """
         outcome: list[TransportAnswer | BaseException] = []
         given_up = threading.Event()
+        # The proxies of the environment are not used: the server is on this machine.
+        client = httpx.Client(
+            base_url=self._base_url, timeout=self._timeout, trust_env=False
+        )
 
         def work() -> None:
             try:
-                outcome.append(self._post(path, body, given_up))
+                outcome.append(self._post(client, path, body, given_up))
             except BaseException as error:
                 outcome.append(error)
+            finally:
+                client.close()
 
-        worker = threading.Thread(target=work, daemon=True)
+        worker = threading.Thread(target=work, name=WORKER_NAME, daemon=True)
         worker.start()
         worker.join(self._request_seconds)
         if worker.is_alive():
             given_up.set()
+            try:
+                client.close()
+            except Exception:
+                # The thread ends by its own limits then.
+                pass
             raise TimedOut("the whole request took too long")
         result = outcome[0]
         if isinstance(result, BaseException):
@@ -74,31 +92,29 @@ class HttpxTransport:
         return result
 
     def _post(
-        self, path: str, body: bytes, given_up: threading.Event
+        self,
+        client: httpx.Client,
+        path: str,
+        body: bytes,
+        given_up: threading.Event,
     ) -> TransportAnswer:
-        # The environment's proxies are not used: the server is on this machine.
-        with httpx.Client(
-            base_url=self._base_url, timeout=self._timeout, trust_env=False
-        ) as client:
-            with client.stream(
-                "POST",
-                path,
-                content=body,
-                headers={"Content-Type": "application/json"},
-            ) as response:
-                declared = response.headers.get("content-length", "")
-                if declared.isdigit() and int(declared) > self._max_answer_bytes:
+        with client.stream(
+            "POST",
+            path,
+            content=body,
+            headers={"Content-Type": "application/json"},
+        ) as response:
+            declared = response.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > self._max_answer_bytes:
+                raise _failed("the answer is longer than the limit")
+            received = bytearray()
+            for chunk in response.iter_bytes():
+                received += chunk
+                if len(received) > self._max_answer_bytes:
                     raise _failed("the answer is longer than the limit")
-                received = bytearray()
-                for chunk in response.iter_bytes():
-                    received += chunk
-                    if len(received) > self._max_answer_bytes:
-                        raise _failed("the answer is longer than the limit")
-                    if given_up.is_set():
-                        raise TimedOut("the whole request took too long")
-                return TransportAnswer(
-                    status=response.status_code, body=bytes(received)
-                )
+                if given_up.is_set():
+                    raise TimedOut("the whole request took too long")
+            return TransportAnswer(status=response.status_code, body=bytes(received))
 
 
 def _translated(error: BaseException) -> BaseException:

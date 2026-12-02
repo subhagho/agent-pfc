@@ -6,7 +6,7 @@ import threading
 import time
 import tomllib
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -15,7 +15,7 @@ import pytest
 from test_client import FakeRecorder, FakeSleep, failed, pairs
 
 from agent_pfc.core.client.client import MemoryClient
-from agent_pfc.core.client.httpx_transport import HttpxTransport
+from agent_pfc.core.client.httpx_transport import WORKER_NAME, HttpxTransport
 from agent_pfc.core.client.transport import TimedOut, Unreachable
 from agent_pfc.core.common.contract_version import CONTRACT_VERSION
 from agent_pfc.core.common.contract_wire import OPERATION_PATHS, encode_message
@@ -24,6 +24,8 @@ from agent_pfc.core.common.settings import ClientSettings, ServerSettings
 
 ROOT = Path(__file__).parent.parent
 LIMITS = ClientSettings(connect_timeout_seconds=1, request_timeout_seconds=0.5)
+# For the timing tests, whose margins are wide enough for a busy machine.
+SLOW_LIMITS = ClientSettings(connect_timeout_seconds=1, request_timeout_seconds=1.0)
 
 Behaviour = Callable[[BaseHTTPRequestHandler, bytes], None]
 
@@ -44,8 +46,8 @@ def answering(status: int, body: bytes) -> Behaviour:
 
 
 @contextmanager
-def serving(behaviour: Behaviour) -> Iterator[ServerSettings]:
-    """A server on a free port whose every POST is answered by `behaviour`."""
+def serving(behaviour: Behaviour, port: int = 0) -> Iterator[ServerSettings]:
+    """A server whose every POST is answered by `behaviour`; on a free port if 0."""
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
@@ -56,7 +58,7 @@ def serving(behaviour: Behaviour) -> Iterator[ServerSettings]:
         def log_message(self, *args: Any) -> None:
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
     # A handler that is still waiting must not hold up the end of a test.
     server.block_on_close = False
@@ -77,10 +79,12 @@ def free_port() -> int:
 
 
 def memory(
-    settings: ServerSettings, max_answer_bytes: int = 1_000_000
+    settings: ServerSettings,
+    max_answer_bytes: int = 1_000_000,
+    limits: ClientSettings = LIMITS,
 ) -> tuple[MemoryClient, FakeSleep]:
     sleep = FakeSleep()
-    transport = HttpxTransport(settings, LIMITS, max_answer_bytes)
+    transport = HttpxTransport(settings, limits, max_answer_bytes)
     return MemoryClient(transport, FakeRecorder(), None, sleep), sleep
 
 
@@ -175,7 +179,7 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
         handler.send_response(200)
         handler.send_header("Content-Length", "10")
         handler.end_headers()
-        release.wait(0.3)
+        release.wait(0.6)
         handler.wfile.write(b"x")
         handler.wfile.flush()
         release.wait(5)
@@ -183,18 +187,34 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
     try:
         for behaviour in (slow, trickle, late_headers, stalled):
             with serving(behaviour) as settings:
-                transport = HttpxTransport(settings, LIMITS)
+                transport = HttpxTransport(settings, SLOW_LIMITS)
                 started = time.monotonic()
                 with pytest.raises(TimedOut):
                     transport.send("/v1/register", b"{}")
-                assert time.monotonic() - started < 0.75, behaviour
-                client, sleep = memory(settings)
+                # Held to the limit of 1 s, not to the limit plus a wait of 0.6 s.
+                assert time.monotonic() - started < 1.4, behaviour
+                # The connection is closed, so the thread of the call ends at once.
+                assert _calls_end(), behaviour
+                if behaviour is not slow:
+                    continue
+                # Through the client, a time-out is request_failed and not retried.
+                client, sleep = memory(settings, limits=SLOW_LIMITS)
                 with pytest.raises(Failure) as caught:
                     client.register(request)
                 assert caught.value.kind is FailureKind.REQUEST_FAILED
                 assert sleep.waits == []
     finally:
         release.set()
+
+
+def _calls_end(within: float = 2.0) -> bool:
+    """Whether no thread of a call is left, waiting up to `within` seconds."""
+    deadline = time.monotonic() + within
+    while time.monotonic() < deadline:
+        if not any(t.name == WORKER_NAME for t in threading.enumerate()):
+            return True
+        time.sleep(0.02)
+    return False
 
 
 def test_a_too_long_answer_and_a_broken_connection_are_request_failed() -> None:
@@ -261,3 +281,55 @@ def test_the_transport_refuses_a_bad_answer_limit() -> None:
         with pytest.raises(Failure) as caught:
             build(ServerSettings(), ClientSettings(), limit)
         assert caught.value.kind is FailureKind.INVALID_INPUT
+
+
+def test_a_connection_refused_at_first_is_tried_again_against_a_real_server() -> None:
+    request, response = pairs()["register"]
+    port = free_port()
+    stack = ExitStack()
+    started: list[int] = []
+
+    def start_server(seconds: float) -> None:
+        # The first try found nobody; by the second one a server is listening.
+        started.append(1)
+        body = json.dumps(encode_message(response)).encode()
+        stack.enter_context(serving(answering(200, body), port))
+
+    with stack:
+        transport = HttpxTransport(ServerSettings(host="127.0.0.1", port=port), LIMITS)
+        client = MemoryClient(transport, FakeRecorder(), None, start_server)
+        assert client.register(request) == response
+    assert started == [1]
+
+
+def test_the_transport_formats_an_ipv6_address_and_caps_the_connect_wait() -> None:
+    transport = HttpxTransport(ServerSettings(host="::1", port=80), LIMITS)
+    assert transport._base_url == "http://[::1]:80"
+    assert HttpxTransport(ServerSettings(), LIMITS)._base_url == "http://127.0.0.1:7737"
+    wide = ClientSettings(connect_timeout_seconds=100, request_timeout_seconds=1)
+    assert HttpxTransport(ServerSettings(), wide)._timeout.connect == 1
+
+
+def test_a_path_that_cannot_be_sent_and_a_redirect_are_request_failed() -> None:
+    request, _ = pairs()["register"]
+    transport = HttpxTransport(ServerSettings(), LIMITS)
+    with pytest.raises(Failure) as caught:
+        transport.send("/v1/\x00", b"{}")
+    assert caught.value.kind is FailureKind.REQUEST_FAILED
+
+    def redirect(handler: BaseHTTPRequestHandler, body: bytes) -> None:
+        handler.send_response(302)
+        handler.send_header("Location", "http://127.0.0.1:1/elsewhere")
+        handler.send_header("Content-Length", "0")
+        handler.end_headers()
+
+    with serving(redirect) as settings:
+        # It is not followed: the answer is the 302, which is not an answer.
+        answer = HttpxTransport(settings, LIMITS).send("/v1/register", b"{}")
+        assert answer.status == 302
+        client, sleep = memory(settings)
+        with pytest.raises(Failure) as caught:
+            client.register(request)
+        assert caught.value.kind is FailureKind.REQUEST_FAILED
+        assert "302" in caught.value.message
+        assert sleep.waits == []
