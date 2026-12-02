@@ -753,9 +753,7 @@ def test_only_the_httpx_transport_module_imports_httpx() -> None:
         assert not _imports(source, "httpx")
 
 
-def test_no_other_module_of_core_client_imports_a_backend_http_or_network_library() -> (
-    None
-):
+def test_no_other_core_client_module_imports_a_backend_or_network_library() -> None:
     client = {
         module: source
         for module, (source, _) in _source_modules().items()
@@ -775,9 +773,7 @@ def test_no_other_module_of_core_client_imports_a_backend_http_or_network_librar
         assert _imports(transport, library) is (library == "httpx"), library
 
 
-def test_no_module_of_the_core_imports_a_model_runtime_or_store_library_with_httpx() -> (
-    None
-):
+def test_no_core_module_imports_a_runtime_or_store_library_with_httpx() -> None:
     assert HTTPX_TRANSPORT in _source_modules()
     test_no_module_of_the_core_imports_a_model_runtime_or_store_library()
 
