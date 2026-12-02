@@ -1,4 +1,4 @@
-"""A disk cache in front of any embedder."""
+"""Vectors kept on disk, served in front of any embedder."""
 
 import hashlib
 import json
@@ -11,17 +11,15 @@ from pathlib import Path
 
 import numpy as np
 
-from agent_pfc.embeddings.errors import EmbeddingBackendError
-from agent_pfc.embeddings.protocol import (
-    Embedder,
-    EncoderFingerprint,
-    require_texts,
-    vector_fault,
-)
+from agent_pfc.core.common.embedding import Embedder, EncoderFingerprint
+from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.utils.vectors import require_texts, vector_fault
 
 
-def cache_key(fingerprint: EncoderFingerprint, text: str) -> str:
-    payload = json.dumps([asdict(fingerprint), text], sort_keys=True)
+def cache_key(fingerprint: EncoderFingerprint, text: str, query: bool = False) -> str:
+    """Covers the identity, the text and whether it is a query, so a query and
+    a stored text never share a vector."""
+    payload = json.dumps([asdict(fingerprint), text, query], sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -37,8 +35,14 @@ class CachedEmbedder:
         return self._inner.fingerprint
 
     def encode(self, texts: Sequence[str]) -> np.ndarray:
+        return self._serve(texts, query=False)
+
+    def encode_query(self, texts: Sequence[str]) -> np.ndarray:
+        return self._serve(texts, query=True)
+
+    def _serve(self, texts: Sequence[str], query: bool) -> np.ndarray:
         require_texts(texts)
-        keys = [cache_key(self.fingerprint, text) for text in texts]
+        keys = [cache_key(self.fingerprint, text, query) for text in texts]
         rows: dict[str, np.ndarray] = {}
         missing: dict[str, str] = {}
         for key, text in zip(keys, texts):
@@ -48,22 +52,29 @@ class CachedEmbedder:
             else:
                 rows[key] = stored
         if missing:
-            rows.update(self._encode_and_store(missing))
+            rows.update(self._encode_and_store(missing, query))
         if not keys:
             return np.empty((0, self.fingerprint.dimension), self.fingerprint.dtype)
         return np.stack([rows[key] for key in keys])
 
-    def _encode_and_store(self, missing: dict[str, str]) -> dict[str, np.ndarray]:
-        produced = self._inner.encode(list(missing.values()))
+    def _encode_and_store(
+        self, missing: dict[str, str], query: bool
+    ) -> dict[str, np.ndarray]:
+        inner = self._inner.encode_query if query else self._inner.encode
+        produced = inner(list(missing.values()))
         if len(produced) != len(missing):
-            raise EmbeddingBackendError(
-                f"embedder returned {len(produced)} rows for {len(missing)} texts"
+            raise Failure(
+                FailureKind.BACKEND_FAILED,
+                f"embedder returned {len(produced)} rows for {len(missing)} texts",
             )
         # Check every row before writing any, so a bad batch leaves no entry.
         for row in produced:
             fault = vector_fault(row, self.fingerprint)
             if fault:
-                raise EmbeddingBackendError(f"embedder returned a bad vector: {fault}")
+                raise Failure(
+                    FailureKind.BACKEND_FAILED,
+                    f"embedder returned a bad vector: {fault}",
+                )
         rows = dict(zip(missing, produced))
         for key, row in rows.items():
             self._write(key, row)

@@ -30,7 +30,6 @@ ALLOWED: dict[str, frozenset[str]] = {
     "core.client": frozenset(
         {"core.common", "core.utils", "core.config", "core.activity"}
     ),
-    "embeddings": frozenset(),
 }
 
 # Packages that only group other packages: their __init__ holds only a docstring.
@@ -320,9 +319,9 @@ def test_examples_find_an_import_of_os(source: str) -> None:
         # Other table edges.
         ("agent_pfc.core.utils.validation", "from agent_pfc.core.locations import X"),
         ("agent_pfc.core.config.loader", "import agent_pfc.core.activity"),
-        ("agent_pfc.embeddings.cache", "from agent_pfc.core.common import X"),
+        ("agent_pfc.core.cache.embedding.cache", "from agent_pfc.core.config import X"),
         # Nothing under core imports the project from outside it.
-        ("agent_pfc.core.common.entries", "from agent_pfc.embeddings import cache"),
+        ("agent_pfc.core.common.entries", "from agent_pfc.worker import parser"),
         # Unlisted packages and modules.
         ("agent_pfc.helpers", ""),
         ("agent_pfc.core.helpers", ""),
@@ -363,9 +362,9 @@ def test_examples_reject_a_namespace_with_code(namespace: str) -> None:
 def test_examples_reject_a_core_import_outside_core_even_if_listed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    table = {"core.common": frozenset({"embeddings"}), "embeddings": frozenset()}
+    table = {"core.common": frozenset({"worker"}), "worker": frozenset()}
     monkeypatch.setattr(sys.modules[__name__], "ALLOWED", table)
-    found = violations("agent_pfc.core.common.x", "import agent_pfc.embeddings")
+    found = violations("agent_pfc.core.common.x", "import agent_pfc.worker")
     assert len(found) == 1
     assert found[0].endswith("which is outside the core")
 

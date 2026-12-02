@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from fake_embedder import FakeEmbedder, fake_fingerprint
 
-from agent_pfc.embeddings.cache import CachedEmbedder, cache_key
-from agent_pfc.embeddings.errors import EmbeddingBackendError
+from agent_pfc.core.cache.embedding.cache import CachedEmbedder, cache_key
+from agent_pfc.core.common.failures import Failure, FailureKind
 
 
 def test_cache_key_changes_with_fingerprint_and_text() -> None:
@@ -18,10 +18,15 @@ def test_cache_key_changes_with_fingerprint_and_text() -> None:
     assert key == cache_key(fake_fingerprint(), "text")
     assert cache_key(base, "other") != key
     for name, value in asdict(base).items():
-        change: dict[str, Any] = {
-            name: value + 1 if isinstance(value, int) else f"{value}x"
-        }
-        assert cache_key(replace(base, **change), "text") != key, name
+        other: Any = {"dtype": "float64", "model_name": "fake/other"}.get(
+            name, value + 1 if isinstance(value, int) else f"{value}x"
+        )
+        assert cache_key(replace(base, **{name: other}), "text") != key, name
+    # An absent digest or quantization differs from a present one.
+    assert cache_key(replace(base, model_digest=None), "text") != key
+    assert cache_key(replace(base, quantization=None), "text") != key
+    assert cache_key(base, "text", query=True) != key
+    assert cache_key(base, "text", query=False) == key
 
 
 def test_stored_entry_is_reused(tmp_path: Path) -> None:
@@ -30,6 +35,36 @@ def test_stored_entry_is_reused(tmp_path: Path) -> None:
     second = CachedEmbedder(inner, tmp_path).encode(["b", "a"])
     assert inner.calls == [["a", "b"]]
     np.testing.assert_array_equal(second, first[::-1])
+
+
+def test_query_entry_is_reused_and_kept_apart_from_stored_text(tmp_path: Path) -> None:
+    inner = FakeEmbedder()
+    cached = CachedEmbedder(inner, tmp_path)
+    assert cached.fingerprint == inner.fingerprint
+    stored = cached.encode(["a"])
+    first = cached.encode_query(["a", "b"])
+    second = cached.encode_query(["b", "a"])
+    assert inner.calls == [["a"]]
+    assert inner.query_calls == [["a", "b"]]
+    np.testing.assert_array_equal(second, first[::-1])
+    assert not np.array_equal(stored[0], first[0])
+    # Two files for the same text: stored and as a query.
+    assert len(list(tmp_path.glob("*.npy"))) == 3
+
+
+def test_blank_query_is_refused_before_the_backend_or_cache(tmp_path: Path) -> None:
+    inner = FakeEmbedder()
+    with pytest.raises(Failure, match="text 1") as caught:
+        CachedEmbedder(inner, tmp_path).encode_query(["a", " "])
+    assert caught.value.kind is FailureKind.INVALID_INPUT
+    assert inner.query_calls == [] and list(tmp_path.iterdir()) == []
+
+
+def test_no_query_texts_give_no_rows_and_no_backend_call(tmp_path: Path) -> None:
+    inner = FakeEmbedder()
+    rows = CachedEmbedder(inner, tmp_path).encode_query([])
+    assert rows.shape == (0, 8) and rows.dtype == np.float32
+    assert inner.query_calls == []
 
 
 def _truncate(path: Path) -> None:
@@ -86,8 +121,10 @@ def test_entry_is_renamed_into_place(tmp_path: Path, monkeypatch) -> None:
 @pytest.mark.parametrize("text", ["", "   ", "\n\t"])
 def test_empty_input_is_rejected(tmp_path: Path, text: str) -> None:
     inner = FakeEmbedder()
-    with pytest.raises(ValueError, match="text 1"):
+    with pytest.raises(Failure, match="text 1") as caught:
         CachedEmbedder(inner, tmp_path).encode(["a", text])
+    assert caught.value.kind is FailureKind.INVALID_INPUT
+    assert text.strip() not in str(caught.value) or not text.strip()
     assert inner.calls == []
     assert list(tmp_path.iterdir()) == []
 
@@ -113,6 +150,9 @@ class _BadEmbedder(FakeEmbedder):
     def encode(self, texts: Sequence[str]) -> np.ndarray:
         return self._spoil(super().encode(texts))
 
+    def encode_query(self, texts: Sequence[str]) -> np.ndarray:
+        return self._spoil(super().encode_query(texts))
+
 
 def _second_row_nan(rows: np.ndarray) -> np.ndarray:
     rows[1] = np.nan
@@ -125,6 +165,11 @@ def _second_row_nan(rows: np.ndarray) -> np.ndarray:
     ids=["nan", "missing-row", "dimension"],
 )
 def test_bad_batch_is_not_cached(tmp_path: Path, spoil) -> None:
-    with pytest.raises(EmbeddingBackendError):
+    with pytest.raises(Failure) as caught:
         CachedEmbedder(_BadEmbedder(spoil), tmp_path).encode(["a", "b"])
+    assert caught.value.kind is FailureKind.BACKEND_FAILED
+    assert list(tmp_path.iterdir()) == []
+    with pytest.raises(Failure) as caught:
+        CachedEmbedder(_BadEmbedder(spoil), tmp_path).encode_query(["a", "b"])
+    assert caught.value.kind is FailureKind.BACKEND_FAILED
     assert list(tmp_path.iterdir()) == []
