@@ -78,6 +78,13 @@
         "choice": "Reclassify as a definition",
         "rationale": "failures.py is where incompatible_version is defined, not a use of ContractVersion.",
         "resolvedAt": "2026-12-02T09:08:40.712Z"
+      },
+      "q781b8bca": {
+        "question": "The s3 digest lists task t5 as failed although 5 of 5 task test runs passed; its records have not been opened and nothing here relies on that task.",
+        "status": "resolved",
+        "choice": "Defer t5 reconciliation",
+        "rationale": "s4 does not rely on s3 task t5; the discrepancy stays recorded.",
+        "resolvedAt": "2026-12-02T09:09:15.192Z"
       }
     }
   },
