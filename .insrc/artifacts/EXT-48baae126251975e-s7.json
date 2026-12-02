@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "workflow": "define",
+    "runId": "wf-1796192037138-4a8m63",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T06:14:54.052Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "client"
+        }
+      ]
+    },
+    "elapsedMs": 56803,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "storyId": "s7",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "590ac99fd4d7b7bfd9bfcd6efee9c1826532e5f7d60fc1c177c73f3098bd6245",
+        "at": "2026-12-02T06:14:54.053Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T06:19:27.043Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "scope": "M",
+    "notify": "Extends Epic `core-base-infrastructure-scopes` (48baae126251975e): splits Story s4 so that s4 keeps the versioned contract as pure definitions in core/common and a new Story s7 builds the shared client in core/client over it, building on HLD sc7 and the DEF Story s4 section, and on the code of s1, s2, s3, s5 and s6 in src/agent_pfc/core.",
+    "addedStory": {
+      "id": "s7",
+      "title": "Call the memory server through one shared client",
+      "userValue": "Authors of the MCP adapter, daemon, worker and registration callers reach the memory server through one client that sends the contract's requests, applies its time limits and reports an unreachable, failing or incompatible server in the shared failure kinds.",
+      "acceptanceCriteria": [
+        {
+          "id": "ac1",
+          "given": "A request that matches the contract",
+          "when": "it is sent through the shared client to a server of a compatible version",
+          "then": "the caller receives an answer of the defined form.",
+          "operationalizes": []
+        },
+        {
+          "id": "ac2",
+          "given": "A client and a server on incompatible contract versions",
+          "when": "the client calls the server",
+          "then": "the caller is told the versions are incompatible and no change is made.",
+          "operationalizes": []
+        },
+        {
+          "id": "ac3",
+          "given": "A memory server that is not running",
+          "when": "a module calls it",
+          "then": "the caller receives a distinct unreachable failure.",
+          "operationalizes": []
+        },
+        {
+          "id": "ac4",
+          "given": "A server that does not answer within the time limit or answers with a failure",
+          "when": "a module calls it",
+          "then": "the caller receives a request failure of the shared kind and no partial answer.",
+          "operationalizes": []
+        },
+        {
+          "id": "ac5",
+          "given": "A call made through the client",
+          "when": "it finishes or fails",
+          "then": "an activity record of the call is written without the text of the request.",
+          "operationalizes": []
+        }
+      ]
+    },
+    "amendmentId": "AMD-48baae126251975e-8",
+    "evidence": [
+      {
+        "kind": "doc",
+        "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md",
+        "quote": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives"
+      },
+      {
+        "kind": "doc",
+        "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/DEF.md",
+        "quote": "One shared client is the way modules call the memory server."
+      },
+      {
+        "kind": "code",
+        "ref": "tests/test_architecture.py",
+        "quote": "\"core.client\": frozenset({\"core.common\", \"core.utils\", \"core.config\", \"core.activity\"})"
+      }
+    ],
+    "nextAction": {
+      "command": "insrc_workflow_step phase=start workflow=design.story params={\"epicHash\":\"48baae126251975e\",\"storyId\":\"s7\"}",
+      "description": "Approve the HLD amendment (`AMD-48baae126251975e-8`) and the updated Epic, then run `design.story` for the new Story `s7` to produce its LLD."
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md",
+      "quotedText": "Wire encoding, endpoint layout, version compatibility rule, time limits, the HTTP library, how failures map to shared kinds, and what a query naming an inactive project receives"
+    },
+    {
+      "id": "c2",
+      "kind": "doc",
+      "ref": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/DEF.md",
+      "quotedText": "One shared client is the way modules call the memory server."
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "tests/test_architecture.py",
+      "quotedText": "\"core.client\": frozenset({\"core.common\", \"core.utils\", \"core.config\", \"core.activity\"})"
+    }
+  ]
+}

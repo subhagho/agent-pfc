@@ -219,6 +219,20 @@ A user can choose in the settings file whether inference and embedding each run 
 - **ac5:** Given a model choice with an unknown mode, a missing field or a field that does not belong to it, when settings are loaded, then they are rejected with an invalid_configuration failure that names the setting and does not repeat its value.
 - **ac6:** Given the earlier models.extraction table, when settings are loaded, then it is rejected as an unknown setting rather than silently ignored.
 
+### 6.7 STORY-48baae126251975e-s7 — Call the memory server through one shared client
+
+**User value:**
+
+Authors of the MCP adapter, daemon, worker and registration callers reach the memory server through one client that sends the contract's requests, applies its time limits and reports an unreachable, failing or incompatible server in the shared failure kinds.
+
+**Acceptance criteria:**
+
+- **ac1:** Given A request that matches the contract, when it is sent through the shared client to a server of a compatible version, then the caller receives an answer of the defined form..
+- **ac2:** Given A client and a server on incompatible contract versions, when the client calls the server, then the caller is told the versions are incompatible and no change is made..
+- **ac3:** Given A memory server that is not running, when a module calls it, then the caller receives a distinct unreachable failure..
+- **ac4:** Given A server that does not answer within the time limit or answers with a failure, when a module calls it, then the caller receives a request failure of the shared kind and no partial answer..
+- **ac5:** Given A call made through the client, when it finishes or fails, then an activity record of the call is written without the text of the request..
+
 ## 7. References
 
 - **[[c1]]** `doc` `docs/REQUIREMENTS.md` — "Separation of concerns and modularity are the prime directive, in code and in package structure."
