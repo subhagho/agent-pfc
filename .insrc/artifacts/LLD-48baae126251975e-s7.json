@@ -71,6 +71,13 @@
         "choice": "s7 owns MemoryClient",
         "rationale": "Project owner chose on 2026-12-02 that s7 owns MemoryClient, as AMD-9 states.",
         "resolvedAt": "2026-12-02T15:11:19.002Z"
+      },
+      "q110cfcab": {
+        "question": "ErrorAnswer is added to core/common, which s4 owns; the project owner chose on 2026-12-02 to build it as s7's first task and disclose it as a boundary change.",
+        "status": "resolved",
+        "choice": "s7 implementation with boundary disclosure",
+        "rationale": "Owner decision 2026-12-02: ErrorAnswer is s7's first task, disclosed as a change to s4's core/common.",
+        "resolvedAt": "2026-12-02T15:12:53.420Z"
       }
     }
   },

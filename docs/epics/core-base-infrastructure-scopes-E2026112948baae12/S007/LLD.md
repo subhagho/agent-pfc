@@ -542,6 +542,8 @@ Keep the transport interface, the retry rule and the failure mapping, but give t
 
 - `qccc79684` — HLD ownership of MemoryClient: AMD-9 says it belongs to s7, but the HLD boundary of s7 lists no owned or consumed contract and no dependency, so s7 consumes sc7; an amendment that adds s7 as a consumer of sc7, sc1, sc4, sc5 and sc2 is not filed here.
   - **resolved**: s7 owns MemoryClient — Project owner chose on 2026-12-02 that s7 owns MemoryClient, as AMD-9 states. _(2026-12-02T15:11:19.002Z)_
+- `q110cfcab` — ErrorAnswer is added to core/common, which s4 owns; the project owner chose on 2026-12-02 to build it as s7's first task and disclose it as a boundary change.
+  - **resolved**: s7 implementation with boundary disclosure — Owner decision 2026-12-02: ErrorAnswer is s7's first task, disclosed as a change to s4's core/common. _(2026-12-02T15:12:53.420Z)_
 
 ## Citations
 
