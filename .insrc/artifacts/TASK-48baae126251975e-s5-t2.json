@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-f2feb4ae-4c02-4b06-8749-8f3e494ca6b2",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T15:35:21.455Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s5",
+    "envelope": {
+      "description": "Add the fetch limit to the retrieval settings",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s5",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s5",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#16",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "9d10d2064af173c3b9bcceaed00e96bc3fc8483051a3e3b0152f67583b669e3a",
+        "at": "2026-12-01T15:35:21.455Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T15:35:21.457Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Add the fetch limit to the retrieval settings",
+    "summary": "Give RetrievalSettings candidates with default 20, change the default of max_results to 5 and refuse a candidates value below max_results. The loader's section reader reads the new key unchanged. Update the assertions of the settings tests and describe both limits in README.md.",
+    "size": "S",
+    "order": 2,
+    "acceptanceChecks": [
+      "The defaults are candidates 20, max_results 5 and no min_score.",
+      "Each limit below one or not a whole number is refused, as is candidates below max_results; equal values are accepted.",
+      "A settings file reads retrieval.candidates; a max_results above 20 without candidates fails as invalid_configuration naming the file and retrieval.candidates, without values.",
+      "README.md describes both limits and their defaults.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_settings.py: retrieval defaults are 20 and 5, and bad limits or a fetch limit below the result limit are refused"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_config.py: both retrieval limits are read, and a result limit above the default fetch limit is refused naming the file and setting"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

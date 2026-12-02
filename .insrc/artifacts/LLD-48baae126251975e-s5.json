@@ -34,7 +34,7 @@
     "storyTitle": "Depend on models and storage through interfaces",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "completed",
       "revision": {
         "number": 3,
         "contentHash": "2bbc844bf2efafbae01d57576617019dbf7881a7d13036a48b7c29e3f1796803",

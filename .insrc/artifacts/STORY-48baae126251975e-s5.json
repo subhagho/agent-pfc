@@ -18,6 +18,24 @@
         "relation": "derived-from"
       },
       "references": [],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#14",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": [
+          {
+            "kind": "task-list",
+            "at": "2026-12-01T06:47:37.453Z"
+          },
+          {
+            "kind": "design",
+            "at": "2026-12-01T06:47:39.683Z"
+          }
+        ]
+      },
       "attachments": [
         {
           "target": {
@@ -41,28 +59,10 @@
           "at": "2026-12-01T15:36:32.170Z",
           "externalId": "7316202739"
         }
-      ],
-      "binding": {
-        "reference": {
-          "entityId": "subhagho/agent-pfc#14",
-          "type": "github:issue",
-          "relation": "tracked-by"
-        },
-        "createdAtRevision": 1,
-        "posted": [
-          {
-            "kind": "task-list",
-            "at": "2026-12-01T06:47:37.453Z"
-          },
-          {
-            "kind": "design",
-            "at": "2026-12-01T06:47:39.683Z"
-          }
-        ]
-      }
+      ]
     },
     "lifecycle": {
-      "status": "draft",
+      "status": "completed",
       "revision": {
         "number": 1,
         "contentHash": "7f67311f00c6101c952763f219208b46e606b381c765f6354708dffd623980a3",

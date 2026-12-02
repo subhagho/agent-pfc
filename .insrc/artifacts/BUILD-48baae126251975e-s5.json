@@ -1,0 +1,242 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 10,
+        "contentHash": "7ee8f4e81ee81ba088010916947f13f6c7f68703e6b3c2be34a72bf1bda02282",
+        "at": "2026-12-02T05:40:54.569Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 10,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T05:53:46.864Z",
+        "override": {
+          "reason": "Automated code review is unavailable. The project owner approved the s5 BUILD with an override after the builder's critical self-review, whose fixes passed the gate; all five tasks passed validation."
+        }
+      }
+    },
+    "workflow": "build",
+    "runId": "store-9244e6c1-2446-44fa-928d-7e56ac25f499",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T04:38:46.950Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s5",
+    "revision": 10,
+    "updatedAt": "2026-12-02T05:40:08.910Z",
+    "authoredBy": "controller",
+    "epicSlug": "core-base-infrastructure-scopes"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      },
+      {
+        "id": "t5",
+        "passed": true
+      }
+    ],
+    "summary": "Epic impact: s1's Failure, FailureKind and require_text are used unchanged (the shared Failure now replaces EmbeddingBackendError and ValueError in embedding); s2's settings and s6's model choices are not touched; s3's identity code is not touched. tests/test_architecture.py, whose import table s1 set and s3 extended, loses the embeddings entry and its boundary examples now use a worker package; every rule stays tested; the whole suite (973 passed, 2 skipped) and mypy pass. Story s5/t1 moves the embedder protocol, a self-checking EncoderFingerprint (optional digest and quantization, provider/model name), encode_query, vector checks and the cache (key also covers query vs stored text) into the core, and deletes src/agent_pfc/embeddings. A follow-up commit, from the builder's self-review, makes the identity refuse a dtype of non-native byte order and keep one canonical spelling per type, and makes require_texts refuse a non-text item with invalid_input.",
+    "testRecord": {
+      "md": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S005/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/cache/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/cache/embedding/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/cache/embedding/cache.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/embedding.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/vectors.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/embeddings/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/embeddings/errors.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/embeddings/protocol.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/fake_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_architecture.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_embedding.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_embedding_cache.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "README.md"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_config.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/extraction.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/inference.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_extraction_definitions.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_model_interfaces.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/storage.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_storage_definitions.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_storage_interfaces.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-02T05:40:08.910Z"
+      }
+    ],
+    "commit": "de2a6e7"
+  },
+  "citations": []
+}

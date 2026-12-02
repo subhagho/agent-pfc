@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-ab94a785-1d91-42f0-b51b-e3b464968ff9",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T15:35:21.459Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s5",
+    "envelope": {
+      "description": "Declare the model interfaces and what they carry",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s5",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s5",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#17",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "1608841ca80e6252a60f7d4313acb4ec9a66a247755fb93de96f4369a57e1fb2",
+        "at": "2026-12-01T15:35:21.460Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T15:35:21.462Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Declare the model interfaces and what they carry",
+    "summary": "Add the InferenceModel protocol in core/common/inference.py, and in core/common/extraction.py the values Message, ScopeContext, Candidate and Comparison with Comparison.require_fits and the protocols Extractor, Comparer and TermWriter. Their docstrings state the design's errors and postconditions that an implementation must keep.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "Each value accepts valid fields and refuses invalid ones with invalid_input naming the field without repeating the value; Candidate checks kind, text, entities, sources and scope as Entry does.",
+      "A Comparison of outcome new names nothing; a duplicate names exactly one thing it duplicates and may replace; a replacement names at least one thing it replaces and no duplicate.",
+      "require_fits refuses an id or position not given, a duplicate of another scope than the candidate's and a replacement outside the candidate's scope and moved_from; it accepts a moved rule that replaces entries of moved_from; it changes nothing.",
+      "The docstring of each of InferenceModel, Extractor, Comparer and TermWriter states its errors and postconditions as the design gives them, including that no failure message repeats text, that a failure is never answered by another model, and that a Comparer reports a comparison that does not fit as backend_failed.",
+      "Minimal fakes of the four protocols import only the core and mypy accepts them as the protocols.",
+      "The definitions of core/common/entries are unchanged.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_extraction_definitions.py: messages, scope context, candidates and comparisons accept valid values and refuse invalid ones without the value"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_extraction_definitions.py: require_fits refuses what was not given and other scopes, and accepts a moved rule"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_model_interfaces.py: fakes using only core imports are accepted as the four model protocols"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

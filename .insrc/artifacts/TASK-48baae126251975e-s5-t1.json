@@ -1,0 +1,108 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-7177fd17-444d-4284-8f0c-75fcb67cae4b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T15:35:21.449Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s5",
+    "envelope": {
+      "description": "Move the embedding code into the core",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s5",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s5",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#15",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "27d32fa794e896a53284961eeaf68fd8e7e8a9bda57cbbd04cd93c1d85380d93",
+        "at": "2026-12-01T15:35:21.450Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T15:35:21.453Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Move the embedding code into the core",
+    "summary": "Move the embedder protocol and EncoderFingerprint to core/common/embedding.py, require_texts and vector_fault to core/utils/vectors.py, and the cache to the package core/cache/embedding (with the namespace package core/cache). Apply the design's changes in the move: encode_query, optional model_digest and quantization, a provider/model name checked by the identity itself, queries keyed apart from stored text, and the shared Failure. Delete src/agent_pfc/embeddings and its import table entry, rewriting the boundary examples that used it, and update the fake embedder so its query vectors differ from its text vectors. The move is one Task because deleting the old package breaks its users until they all follow.",
+    "size": "M",
+    "order": 1,
+    "acceptanceChecks": [
+      "EncoderFingerprint is valid with and without digest and quantization; it refuses a blank required or present optional text, a model name without text before and after a '/', a dimension below one and a dtype that is not floating, naming the field without repeating the value; identities differing in any field, absent against present included, are unequal.",
+      "A blank text raises invalid_input naming its position and never the text, before the backend is called or the cache touched.",
+      "vector_fault in core/utils/vectors reports a wrong size, a wrong type, non-finite values and a vector not of unit length.",
+      "CachedEmbedder offers encode and encode_query with the inner fingerprint; the same text as stored text and as a query uses two cache files; no texts give no rows and no backend call.",
+      "A corrupt cached file is computed again, a file appears whole or not at all, and a batch with too few or invalid rows raises backend_failed and writes nothing.",
+      "The Embedder docstring states its errors and postconditions: all rows or none, vectors of both methods comparable under one fingerprint, the implementation adding whatever a query needs, and a change in what is added changing text_convention.",
+      "src/agent_pfc/embeddings no longer exists, the import table has no entry for it, and every rule the boundary tests held before is still tested.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_embedding.py: an identity is valid with and without digest and quantization, refuses invalid fields without the value, and differs in any field"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_embedding.py: blank texts and invalid vectors are refused"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_embedding_cache.py: both methods reuse stored rows, keep order and give no rows for no texts"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_embedding_cache.py: the cache key covers every identity field, absent against present, and text against query"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_embedding_cache.py: corrupt files are computed again, writes are atomic and a bad batch writes nothing"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the source tree follows the import table without the outer embeddings package, and its examples still show every rule"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-50102da5-6ae6-446c-8107-8e85a48a8b4c",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T15:35:21.465Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s5",
+    "envelope": {
+      "description": "Declare the storage interfaces and what they carry",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s5",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s5",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s5-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#18",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "0f4e331fa828d2c5aad160274d7eb180a7c2b7549371dce43f95c36a9b7540c6",
+        "at": "2026-12-01T15:35:21.465Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T15:35:21.467Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Declare the storage interfaces and what they carry",
+    "summary": "Add core/common/storage.py with StoredVector, Term, Addition, Change, ChangeResult, CompactionResult, Lookup, ScoredEntry and Matches, and the protocols ProjectStore and EntryStore. Their docstrings state the guarantees every store must keep, which the store design implements; this Story stores nothing.",
+    "size": "M",
+    "order": 4,
+    "acceptanceChecks": [
+      "StoredVector refuses values of the wrong size or type, non-finite or not of unit length.",
+      "An Addition holds an active entry, its vector and any number of terms, including none; vectors of two identities cannot be put into one Addition or one Change.",
+      "A Change holds checkpoints of one session and additions with distinct ids; ChangeResult, CompactionResult, Lookup, ScoredEntry and Matches refuse invalid values, and each list of Matches holds an entry once.",
+      "Minimal fakes of ProjectStore and EntryStore import only the core and mypy accepts them as the protocols.",
+      "The docstrings of ProjectStore and EntryStore state every error, precondition and postcondition the design gives for them.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_storage_definitions.py: vectors, terms, additions and changes refuse invalid values and mixed identities"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_storage_definitions.py: results, lookups and matches refuse invalid values and an entry twice in one list"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_storage_interfaces.py: fakes using only core imports are accepted as the two storage protocols"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

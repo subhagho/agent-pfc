@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-47b4f259-1172-43e5-aaad-ff19873a4554",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T15:35:21.470Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s5",
+    "envelope": {
+      "description": "Hold the new interfaces to their boundaries",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s5",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s5",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s5-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s5-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#19",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "6ff853f6ccfaaac457a342ecea6156814f810c7157f7713c1ea3159692cb01ca",
+        "at": "2026-12-01T15:35:21.470Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-01T15:35:21.472Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Hold the new interfaces to their boundaries",
+    "summary": "Extend the boundary tests: no module of the core imports a model runtime or store library, shown with example sources, and the import direction test passes over the new modules.",
+    "size": "S",
+    "order": 5,
+    "acceptanceChecks": [
+      "A test fails if any module of the core imports llama_cpp or lancedb, in any import form, shown by example sources.",
+      "A search of the new core modules finds no definition that names a model provider, runtime or store; the builder reports the search and its result, as the test enforces only the library imports.",
+      "The import direction test passes over the source tree with no new allowed import.",
+      "mypy and the whole test suite pass."
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: no module of the core imports a model runtime or store library"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: examples of each import form of those libraries are found"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}
