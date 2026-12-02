@@ -39,3 +39,23 @@ def test_failure_for_status_survives_a_status_too_long_to_print() -> None:
         failure = failure_for_status(status, None, "boom")
         assert failure.kind is FailureKind.REQUEST_FAILED
         assert "unknown status" in failure.message
+
+
+class _HostileText(str):
+    """Text whose own methods raise, as a value from another process might."""
+
+    def strip(self, chars: str | None = None) -> str:
+        raise RuntimeError("strip")
+
+    def __eq__(self, other: object) -> bool:
+        raise RuntimeError("eq")
+
+    __hash__ = str.__hash__
+
+
+def test_failure_for_status_survives_values_whose_methods_raise() -> None:
+    hostile = _HostileText("unknown_project")
+    for kind_name, message in ((hostile, "boom"), (None, hostile), (hostile, hostile)):
+        failure = failure_for_status(500, kind_name, message)
+        assert isinstance(failure.kind, FailureKind)
+        assert failure.message.strip()
