@@ -94,6 +94,9 @@ def test_pyproject_toml_and_uv_lock_both_name_httpx() -> None:
     # The way it was added is written down where a person sets the project up.
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "uv add --system-certs httpx" in readme
+    # And the output of that command is kept with the Story's records.
+    record = next(ROOT.glob("docs/epics/*/S007/HTTPX.md")).read_text(encoding="utf-8")
+    assert "$ uv add --system-certs" in record and "httpx" in record
     # And it is what the code imports.
     import httpx  # noqa: F401
 
