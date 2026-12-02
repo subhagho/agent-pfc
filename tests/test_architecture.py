@@ -753,6 +753,27 @@ def test_only_the_httpx_transport_module_imports_httpx() -> None:
         assert not _imports(source, "httpx")
 
 
+# What the modules of core.client other than the transport may import from outside
+# the project: values, time and text, nothing that reaches a network or a file.
+CLIENT_EXTERNAL_IMPORTS = frozenset(
+    {"collections", "dataclasses", "enum", "json", "math", "time", "typing"}
+)
+
+
+def external_imports(source: str) -> set[str]:
+    """The top-level names of what `source` imports from outside the project."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            names = [node.module or ""]
+        else:
+            continue
+        found |= {n.split(".")[0] for n in names if not _within(n, ROOT)}
+    return found
+
+
 def test_no_other_core_client_module_imports_a_backend_or_network_library() -> None:
     client = {
         module: source
@@ -760,13 +781,22 @@ def test_no_other_core_client_module_imports_a_backend_or_network_library() -> N
         if _within(module, f"{ROOT}.core.client") and module != HTTPX_TRANSPORT
     }
     assert client
-    importing = [
-        f"{module} imports {library}"
+    # Only what is listed may be imported, so no library that is not named here
+    # (ftplib, smtplib, socketserver, asyncio) gets in either.
+    unlisted = [
+        f"{module} imports {name}"
         for module, source in client.items()
-        for library in (*BACKEND_LIBRARIES, *NETWORK_LIBRARIES)
-        if _imports(source, library)
+        for name in sorted(external_imports(source) - CLIENT_EXTERNAL_IMPORTS)
     ]
-    assert importing == []
+    assert unlisted == []
+    # The named backend and network libraries are not in the list, so are refused.
+    more = ("ftplib", "smtplib", "socketserver", "asyncio")
+    named = {*BACKEND_LIBRARIES, *NETWORK_LIBRARIES, *more}
+    assert not named & CLIENT_EXTERNAL_IMPORTS
+    for library in sorted(named):
+        assert external_imports(f"import {library}") - CLIENT_EXTERNAL_IMPORTS
+        assert external_imports(f"from {library}.x import y") - CLIENT_EXTERNAL_IMPORTS
+    assert not external_imports("from agent_pfc.core.common import failures")
     # The one module that may import them is the transport, and only httpx.
     transport = _source_modules()[HTTPX_TRANSPORT][0]
     for library in (*BACKEND_LIBRARIES, *NETWORK_LIBRARIES):
