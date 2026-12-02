@@ -49,7 +49,9 @@ RECORD = ActivityRecord(
 
 def test_declared_defaults_match_the_design() -> None:
     assert ServerSettings() == ServerSettings(host="127.0.0.1", port=7737)
-    assert RetrievalSettings() == RetrievalSettings(max_results=20, min_score=None)
+    assert RetrievalSettings() == RetrievalSettings(
+        candidates=20, max_results=5, min_score=None
+    )
     assert CompactionSettings() == CompactionSettings(
         interval_minutes=360, purge_after_days=None
     )
@@ -64,7 +66,7 @@ def test_declared_defaults_match_the_design() -> None:
     [
         (ModelChoice, "mode provider model file"),
         (ServerSettings, "host port"),
-        (RetrievalSettings, "max_results min_score"),
+        (RetrievalSettings, "candidates max_results min_score"),
         (CompactionSettings, "interval_minutes purge_after_days"),
         (LoggingSettings, "directory level max_size_mb keep_days"),
         (
@@ -164,7 +166,8 @@ def test_activity_levels_are_the_contracts() -> None:
     [
         lambda: ServerSettings(host="0.0.0.0", port=1),
         lambda: ServerSettings(host="::", port=65535),
-        lambda: RetrievalSettings(max_results=1, min_score=-1.5),
+        lambda: RetrievalSettings(candidates=1, max_results=1, min_score=-1.5),
+        lambda: RetrievalSettings(candidates=7, max_results=7),
         lambda: RetrievalSettings(min_score=0),
         lambda: RetrievalSettings(min_score=10**400),
         lambda: CompactionSettings(interval_minutes=1, purge_after_days=1),
@@ -178,6 +181,16 @@ def test_each_setting_accepts_the_edges_of_its_range(
     build()
 
 
+def test_a_fetch_limit_below_the_result_limit_is_refused_naming_it() -> None:
+    assert_invalid(
+        "retrieval.candidates", lambda: RetrievalSettings(max_results=21)
+    )
+    assert_invalid(
+        "retrieval.candidates",
+        lambda: RetrievalSettings(candidates=4, max_results=5),
+    )
+
+
 @pytest.mark.parametrize(
     ("definition", "name", "value"),
     [
@@ -187,6 +200,10 @@ def test_each_setting_accepts_the_edges_of_its_range(
         (ServerSettings(), "server.port", 65536),
         (ServerSettings(), "server.port", True),
         (ServerSettings(), "server.port", "7737"),
+        (RetrievalSettings(), "retrieval.candidates", 0),
+        (RetrievalSettings(), "retrieval.candidates", 2.5),
+        (RetrievalSettings(), "retrieval.candidates", True),
+        (RetrievalSettings(), "retrieval.candidates", 4),
         (RetrievalSettings(), "retrieval.max_results", 0),
         (RetrievalSettings(), "retrieval.max_results", 2.5),
         (RetrievalSettings(), "retrieval.max_results", True),

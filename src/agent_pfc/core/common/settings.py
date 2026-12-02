@@ -62,14 +62,20 @@ class ServerSettings:
 
 @dataclass(frozen=True, kw_only=True)
 class RetrievalSettings:
-    """How much a query returns."""
+    """How much a query fetches and returns."""
 
-    max_results: int = 20
+    # What the store gives for each query phrase, before the server merges them.
+    candidates: int = 20
+    # What a query returns for each phrase.
+    max_results: int = 5
     # None means no score threshold.
     min_score: float | None = None
 
     def __post_init__(self) -> None:
+        _require_count("retrieval.candidates", self.candidates)
         _require_count("retrieval.max_results", self.max_results)
+        if self.candidates < self.max_results:
+            raise _invalid("retrieval.candidates must not be below retrieval.max_results")
         score: object = self.min_score
         if score is None:
             return

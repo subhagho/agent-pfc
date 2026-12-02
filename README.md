@@ -38,3 +38,19 @@ file = "Qwen3-Embedding-0.6B-Q8_0.gguf"
 - Settings from before this format, `models.extraction` and `source`, are refused.
 - Nothing downloads or calls a model yet, and there is no setting for the key of
   an external provider.
+
+## Retrieval settings
+
+```toml
+[retrieval]
+candidates = 20     # what the store gives for each query phrase
+max_results = 5     # what a query returns for each phrase
+```
+
+- `candidates` is how many matches the store gives for each phrase of a query,
+  before the memory server merges them. It is an internal limit.
+- `max_results` is how many entries a query returns for each phrase. It is the
+  limit the agent sees.
+- Both are whole numbers of one or more, and `candidates` is not below
+  `max_results`. Raising `max_results` above 20 needs a higher `candidates`.
+- `min_score` is a score threshold, off by default.

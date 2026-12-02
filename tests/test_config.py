@@ -126,6 +126,7 @@ def test_every_setting_in_the_file_is_returned(
         host = "0.0.0.0"
         port = 8000
         [retrieval]
+        candidates = 30
         max_results = 5
         min_score = 0
         [compaction]
@@ -149,7 +150,7 @@ def test_every_setting_in_the_file_is_returned(
         send_history=True,
         server=ServerSettings(host="0.0.0.0", port=8000),
         archive_sessions=True,
-        retrieval=RetrievalSettings(max_results=5, min_score=0),
+        retrieval=RetrievalSettings(candidates=30, max_results=5, min_score=0),
         compaction=CompactionSettings(interval_minutes=60, purge_after_days=30),
         logging=LoggingSettings(
             directory=directory,
@@ -326,18 +327,36 @@ def test_a_file_without_archiving_or_purging_leaves_both_off(
     assert settings.compaction.purge_after_days is None
 
 
-def test_retrieval_limits_default_to_twenty_and_no_threshold(
+def test_retrieval_limits_default_to_twenty_and_five_and_no_threshold(
     locations: Locations,
 ) -> None:
     retrieval = load_settings(locations).retrieval
-    assert (retrieval.max_results, retrieval.min_score) == (20, None)
+    assert (retrieval.candidates, retrieval.max_results, retrieval.min_score) == (
+        20,
+        5,
+        None,
+    )
 
 
 def test_retrieval_limits_in_the_file_are_returned(locations: Locations) -> None:
     retrieval = _load(
-        locations, "[retrieval]\nmax_results = 3\nmin_score = 0.5\n"
+        locations,
+        "[retrieval]\ncandidates = 9\nmax_results = 3\nmin_score = 0.5\n",
     ).retrieval
-    assert (retrieval.max_results, retrieval.min_score) == (3, 0.5)
+    assert (retrieval.candidates, retrieval.max_results, retrieval.min_score) == (
+        9,
+        3,
+        0.5,
+    )
+
+
+def test_a_result_limit_above_the_default_fetch_limit_is_refused(
+    locations: Locations,
+) -> None:
+    _write(locations, "[retrieval]\nmax_results = 21\n")
+    message = _rejection(locations)
+    assert message.startswith("retrieval.candidates "), message
+    assert "21" not in message
 
 
 @pytest.mark.parametrize(
@@ -379,6 +398,7 @@ def test_an_unknown_table_or_key_fails_naming_it(
         ('[server]\nport = "private"', "server.port"),
         ("[server]\nport = 70000", "server.port"),
         ("[retrieval]\nmax_results = 0", "retrieval.max_results"),
+        ("[retrieval]\ncandidates = 0", "retrieval.candidates"),
         ("[retrieval]\nmin_score = nan", "retrieval.min_score"),
         ("[compaction]\ninterval_minutes = true", "compaction.interval_minutes"),
         ("[compaction]\npurge_after_days = 0", "compaction.purge_after_days"),
