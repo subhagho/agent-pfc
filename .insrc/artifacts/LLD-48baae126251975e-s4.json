@@ -71,6 +71,13 @@
         "choice": "Keep downstream clarification",
         "rationale": "The DEF has no amendment type; the approved s4 LLD and the s7 definition carry the narrower client scope.",
         "resolvedAt": "2026-12-02T09:07:16.267Z"
+      },
+      "q02884608": {
+        "question": "The call site src/agent_pfc/core/common/failures.py for ContractVersion is only where incompatible_version is defined, not a use of the version.",
+        "status": "resolved",
+        "choice": "Reclassify as a definition",
+        "rationale": "failures.py is where incompatible_version is defined, not a use of ContractVersion.",
+        "resolvedAt": "2026-12-02T09:08:40.712Z"
       }
     }
   },

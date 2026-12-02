@@ -635,6 +635,8 @@ Keep the original sketch and ignore the approved amendment AMD-9: no phrase quer
 
 - `qa74b8088` — The DEF has no amendment type, so s4's DEF text that names the client (ac2, ac3 and the shared client requirement) is narrowed only by this LLD and the s7 definition.
   - **resolved**: Keep downstream clarification — The DEF has no amendment type; the approved s4 LLD and the s7 definition carry the narrower client scope. _(2026-12-02T09:07:16.267Z)_
+- `q02884608` — The call site src/agent_pfc/core/common/failures.py for ContractVersion is only where incompatible_version is defined, not a use of the version.
+  - **resolved**: Reclassify as a definition — failures.py is where incompatible_version is defined, not a use of ContractVersion. _(2026-12-02T09:08:40.712Z)_
 
 ## Citations
 
