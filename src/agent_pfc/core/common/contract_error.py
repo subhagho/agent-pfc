@@ -9,14 +9,13 @@ from json import loads
 
 from agent_pfc.core.common.contract_checks import require_instance, require_version
 from agent_pfc.core.common.contract_codec import decode_value
+from agent_pfc.core.common.contract_failures import failure_for_status
 from agent_pfc.core.common.contract_version import CONTRACT_VERSION, ContractVersion
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import require_text
 
 # A message of a failed answer comes from another process: it is cut to this.
 MAX_MESSAGE_CHARS = 1000
-
-_FALLBACK = "the server failed the request"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -43,7 +42,7 @@ def failure_from_error_body(status: object, body: object) -> Failure:
     try:
         return _failure(status, body)
     except Exception:
-        return Failure(FailureKind.REQUEST_FAILED, _FALLBACK)
+        return failure_for_status(status, None, None)
 
 
 def _failure(status: object, body: object) -> Failure:
@@ -52,7 +51,7 @@ def _failure(status: object, body: object) -> Failure:
         try:
             sent = decode_value(ContractVersion, data["version"], "version")
         except Failure:
-            return _unreadable(status)
+            return failure_for_status(status, None, None)
         if not CONTRACT_VERSION.compatible_with(sent):
             return Failure(
                 FailureKind.INCOMPATIBLE_VERSION,
@@ -62,9 +61,10 @@ def _failure(status: object, body: object) -> Failure:
         try:
             answer = decode_value(ErrorAnswer, data, "")
         except Failure:
-            return _unreadable(status)
+            return failure_for_status(status, None, None)
+        # Not through failure_for_status, which trims: the message is the server's.
         return Failure(answer.kind, _cut(answer.message))
-    return _unreadable(status)
+    return failure_for_status(status, None, None)
 
 
 def _parse(body: object) -> object:
@@ -81,17 +81,3 @@ def _cut(message: str) -> str:
     if len(message) <= MAX_MESSAGE_CHARS:
         return message
     return message[:MAX_MESSAGE_CHARS] + "..."
-
-
-def _unreadable(status: object) -> Failure:
-    shown = f"status {status}" if _is_http_status(status) else "an unknown status"
-    return Failure(FailureKind.REQUEST_FAILED, f"{_FALLBACK} with {shown}")
-
-
-def _is_http_status(status: object) -> bool:
-    # Only a plausible status is shown: formatting an enormous integer raises.
-    return (
-        isinstance(status, int)
-        and not isinstance(status, bool)
-        and 100 <= status <= 599
-    )
