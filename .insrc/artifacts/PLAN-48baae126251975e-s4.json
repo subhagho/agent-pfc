@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1796202583749-kwi53u",
+    "runId": "wf-1796205834796-sha53j",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-02T09:11:25.880Z",
+    "createdAt": "2026-12-02T10:05:37.163Z",
     "epicCreatedAt": "2026-11-29T09:19:53.523Z",
     "attribution": {
       "outputs": [
@@ -15,7 +15,7 @@
         }
       ]
     },
-    "elapsedMs": 101668,
+    "elapsedMs": 102076,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "48baae126251975e",
@@ -27,9 +27,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "a9b031908ef40f9b8238864e167ecb198e4509eb212c6b352ff99cd58a27a83b",
-        "at": "2026-12-02T09:11:25.966Z",
+        "number": 2,
+        "contentHash": "7a507b6caf4c34f89b0f5bf9791e8bdb249c62eb85d1ac835b1a3f222283c0cb",
+        "at": "2026-12-02T10:05:37.244Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -38,27 +38,27 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-02T09:17:18.102Z"
+        "at": "2026-12-02T10:09:05.544Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "4d1b93614ebac4b3eced1d85fd68d029f24836d2"
+    "revision": 2,
+    "rangeBase": "20f44781103fdc66bd9fdfa2ee9d51fd3114f8d6"
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "The build adds the s4 contract in eight tasks, all pure values in core/common: the version and failure mapping first, then the registry, query and update values, which are independent of one another, then the wire codec in three steps that follow the same grouping, and last the architecture rules and a whole-suite check. Each task adds its own tests and keeps the 973 earlier tests passing. Nothing reads a file, calls the network or uses an HTTP library; the client is s7's."
+      "prose": "The build adds the s4 contract in eight tasks, all pure values in core/common: the version and failure mapping first, then the registry, query and update values, which are independent of one another, then the wire codec in three steps that follow the same grouping, and last the architecture rules and a whole-suite check. A worker's related terms are carried as text, because a storage Term holds a vector only the server can make, and a retirement carries the scope of its entry so that module and personal entries can be refused. Each task adds its own tests and keeps the 973 earlier tests passing. Nothing reads a file, calls the network or uses an HTTP library; the client is s7's."
     },
     "tasks": [
       {
@@ -165,7 +165,7 @@
       {
         "id": "t4",
         "title": "Update requests and answers",
-        "summary": "Add NewEntry, NewAddition with related terms, UpdateRequest and UpdateResponse, reusing ChangeResult and ChangeStatus.",
+        "summary": "Add NewEntry, NewAddition with related terms as text, UpdateRequest with scoped retirements and UpdateResponse, reusing ChangeResult and ChangeStatus. A storage Term holds a vector only the server can make, so a worker's related terms are text.",
         "size": "M",
         "order": 4,
         "dependsOn": [
@@ -175,7 +175,7 @@
           "An update answer of unchanged or out_of_sequence carries no added or retired ids",
           "A retirement of a module or personal entry, an addition for another project and a repeated id are refused as invalid_input",
           "NewEntry carries the extraction model and no embedding model",
-          "NewAddition holds one NewEntry and its list of Term and refuses a repeated term"
+          "NewAddition holds one NewEntry and its related terms as text, and refuses a repeated term"
         ],
         "derivedFrom": [
           "c1",
@@ -196,7 +196,7 @@
           },
           {
             "level": "unit",
-            "name": "tests/test_contract_requests.py: a new entry carries the extraction model and a new addition holds one entry and its terms without repeats"
+            "name": "tests/test_contract_requests.py: a new entry carries the extraction model and a new addition holds one entry and its related terms as text, without repeats"
           }
         ]
       },
@@ -366,7 +366,7 @@
         "s5",
         "s6"
       ],
-      "findings": "s1: Entry parts, Scope, Source, Provenance, NamedEntity, Retirement, Checkpoint, Registration, Project, Eligibility, Failure and its kinds are used unchanged, with the stricter text check; Entry needs a non-blank embedding model, so NewEntry carries none and the server builds the Entry. s2: Settings and RetrievalSettings are read by the server, not the contract; the import table already allows core.client for s7. s3: RegisterOutcome, RemoveOutcome, Located and the overwrite result are reused; canonical_path stays in core/identity, so path conversion is the server's. Its digest lists task t5 as failed although 5 of 5 task test runs passed; nothing here relies on that task. s5: Change, ChangeStatus, ChangeResult, Term, Candidate and Matches are reused, with Change.from_checkpoint None for a first change and ChangeResult.checkpoint None only when out of sequence. s6: the settings loader and model choices are not touched. The 973 earlier tests must keep passing, and tests/test_architecture.py is extended only where the new modules need it.",
+      "findings": "s1: Entry parts, Scope, Source, Provenance, NamedEntity, Retirement, Checkpoint, Registration, Project, Eligibility, Failure and its kinds are used unchanged; Entry needs a non-blank embedding model, so NewEntry carries none and the server builds the Entry. s2: Settings and RetrievalSettings are read by the server, not the contract; the import table already allows core.client for s7. s3: RegisterOutcome, RemoveOutcome, Located and the overwrite result are reused; canonical_path stays in core/identity, so path conversion is the server's. Its digest lists task t5 as failed although 5 of 5 task test runs passed; nothing here relies on that task. s5: Change, ChangeStatus, ChangeResult, Candidate and Matches are reused; its storage Term holds a vector, so a worker's related terms are text and the server builds the Term. s6: the settings loader and model choices are not touched. The 973 earlier tests must keep passing, and tests/test_architecture.py is extended only where the new modules need it.",
       "sources": [
         ".insrc/artifacts/BUILD-48baae126251975e-s1.json",
         ".insrc/artifacts/BUILD-48baae126251975e-s2.json",
