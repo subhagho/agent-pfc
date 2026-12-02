@@ -4,7 +4,7 @@ import dataclasses
 from typing import Any
 
 import pytest
-from test_entries import make
+from test_entries import PROJECT, SCOPE, SOURCE, make
 
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.contract_query import (
@@ -30,17 +30,33 @@ from agent_pfc.core.common.contract_registry import (
     ResolveResponse,
 )
 from agent_pfc.core.common.contract_version import ContractVersion
+from agent_pfc.core.common.contract_update import (
+    NewAddition,
+    NewEntry,
+    ScopedRetirement,
+    UpdateRequest,
+    UpdateResponse,
+)
 from agent_pfc.core.common.entries import (
     EntryKind,
     EntryStatus,
+    NamedEntity,
     ProjectId,
     Reach,
+    Retirement,
+    Scope,
     ScopeKey,
+    Source,
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import Located, RegisterOutcome, RemoveOutcome
 from agent_pfc.core.common.projects import Eligibility
-from agent_pfc.core.common.storage import Matches, ScoredEntry
+from agent_pfc.core.common.storage import (
+    ChangeResult,
+    ChangeStatus,
+    Matches,
+    ScoredEntry,
+)
 from project_builders import folder, project, reg
 
 VERSION = ContractVersion(major=1, minor=0)
@@ -290,3 +306,133 @@ def test_names_duplicate_check_and_checkpoint_values_carry_what_they_hold() -> N
     assert CheckpointResponse(version=VERSION, checkpoint=stored).checkpoint == stored
     assert CheckpointResponse(version=VERSION, checkpoint=None).checkpoint is None
     refused(CheckpointResponse, version=VERSION, checkpoint="s-1")
+
+
+def stored_checkpoint(position: int = 3, session: str = "s-1") -> Checkpoint:
+    return Checkpoint(
+        agent="claude",
+        session_id=session,
+        file="/logs/s.jsonl",
+        position=position,
+        last_message_id="m-1",
+        last_message_at="2026-11-26T09:30:00Z",
+    )
+
+
+def new_entry(entry_id: str = "e-1", **changes: Any) -> NewEntry:
+    values: dict[str, Any] = {
+        "id": entry_id,
+        "scope": SCOPE,
+        "kind": EntryKind.INSTRUCTION,
+        "text": "Do not use SQLite for orders.",
+        "entities": (NamedEntity(text="SQLite", start=11, end=17),),
+        "sources": (Source(**SOURCE),),
+        "extraction_model": "gemma",
+    }
+    return NewEntry(**(values | changes))
+
+
+def update(**changes: Any) -> UpdateRequest:
+    values: dict[str, Any] = {
+        "version": VERSION,
+        "project": PROJECT,
+        "from_checkpoint": None,
+        "to_checkpoint": stored_checkpoint(),
+        "additions": (NewAddition(entry=new_entry(), terms=("orders storage",)),),
+    }
+    return UpdateRequest(**(values | changes))
+
+
+def test_an_unchanged_or_out_of_sequence_answer_carries_no_ids() -> None:
+    kept = stored_checkpoint()
+    for status in (ChangeStatus.UNCHANGED, ChangeStatus.OUT_OF_SEQUENCE):
+        result = ChangeResult(status=status, checkpoint=kept)
+        assert UpdateResponse(version=VERSION, result=result).added == ()
+        refused(UpdateResponse, version=VERSION, result=result, added=("e-1",))
+        refused(UpdateResponse, version=VERSION, result=result, retired=("e-2",))
+    applied = ChangeResult(status=ChangeStatus.APPLIED, checkpoint=kept)
+    done = UpdateResponse(
+        version=VERSION, result=applied, added=("e-1",), retired=("e-2",)
+    )
+    assert (done.added, done.retired) == (("e-1",), ("e-2",))
+    refused(UpdateResponse, version=VERSION, result=applied, added=("e-1", "e-1"))
+    refused(UpdateResponse, version=VERSION, result=applied, added=["e-1"])
+    refused(UpdateResponse, version=VERSION, result="applied")
+
+
+def test_an_out_of_sequence_answer_carries_the_stored_checkpoint_and_no_ids() -> None:
+    kept = stored_checkpoint(position=9)
+    answer = UpdateResponse(
+        version=VERSION,
+        result=ChangeResult(status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=kept),
+    )
+    assert answer.result.checkpoint == kept
+    assert answer.added == answer.retired == ()
+    # A session the store holds nothing for has no checkpoint to return.
+    nothing = ChangeResult(status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=None)
+    assert UpdateResponse(version=VERSION, result=nothing).result.checkpoint is None
+
+
+def test_an_update_request_refuses_what_the_contract_forbids() -> None:
+    request = update()
+    assert request.from_checkpoint is None
+    assert request.retirements == ()
+    retire = Retirement(entry_id="e-9", retired_at="2026-11-27T09:30:00Z")
+    project_key = ScopeKey(reach=Reach.PROJECT, project=PROJECT)
+    ok = update(retirements=(ScopedRetirement(retirement=retire, scope=project_key),))
+    assert ok.retirements[0].retirement == retire
+    global_key = ScopeKey(reach=Reach.GLOBAL)
+    update(retirements=(ScopedRetirement(retirement=retire, scope=global_key),))
+
+    # A module entry and a personal entry are not retired this way.
+    module = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src")
+    personal = ScopeKey(reach=Reach.PROJECT, project=PROJECT, user="sam")
+    for key in (module, personal):
+        refused(ScopedRetirement, retirement=retire, scope=key)
+    # A project entry of another project is not this project's to retire.
+    other = ScopeKey(reach=Reach.PROJECT, project=ProjectId("p-2"))
+    foreign = ScopedRetirement(retirement=retire, scope=other)
+    refused(update, retirements=(foreign,))
+    # An addition belongs to the project or is global, and each id is used once.
+    elsewhere = Scope(
+        key=ScopeKey(reach=Reach.PROJECT, project=ProjectId("p-2")), reason="Said."
+    )
+    refused(update, additions=(NewAddition(entry=new_entry(scope=elsewhere)),))
+    twice = (NewAddition(entry=new_entry()), NewAddition(entry=new_entry()))
+    refused(update, additions=twice)
+    refused(
+        update,
+        retirements=(
+            ScopedRetirement(retirement=retire, scope=project_key),
+            ScopedRetirement(retirement=retire, scope=global_key),
+        ),
+    )
+    # The checkpoints are of one session, and the lists are tuples.
+    refused(update, from_checkpoint=stored_checkpoint(session="s-2"))
+    refused(update, additions=[NewAddition(entry=new_entry())])
+    refused(update, to_checkpoint=None)
+    refused(update, project="p-1")
+
+
+def test_a_new_entry_carries_the_extraction_model_and_an_addition_its_terms() -> None:
+    entry = new_entry()
+    assert entry.extraction_model == "gemma"
+    assert not hasattr(entry, "provenance")
+    # The server indexes it and sets the embedding model.
+    built = entry.to_entry("qwen")
+    assert built.provenance.embedding_model == "qwen"
+    assert built.provenance.extraction_model == "gemma"
+    assert built.status is EntryStatus.ACTIVE
+    refused(new_entry, text="")
+    refused(new_entry, extraction_model=" ")
+    refused(new_entry, entities=(NamedEntity(text="Mongo", start=0, end=5),))
+    refused(new_entry, sources=())
+
+    addition = NewAddition(entry=entry, terms=("orders storage", "database choice"))
+    assert addition.terms == ("orders storage", "database choice")
+    assert NewAddition(entry=entry).terms == ()
+    # A term is one text, once.
+    refused(NewAddition, entry=entry, terms=("a", "a"))
+    refused(NewAddition, entry=entry, terms=("",))
+    refused(NewAddition, entry=entry, terms=["a"])
+    refused(NewAddition, entry="e-1")
