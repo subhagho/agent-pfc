@@ -63,6 +63,15 @@
       "description": "",
       "references": [],
       "attachments": []
+    },
+    "questionResolutions": {
+      "qa74b8088": {
+        "question": "The DEF has no amendment type, so s4's DEF text that names the client (ac2, ac3 and the shared client requirement) is narrowed only by this LLD and the s7 definition.",
+        "status": "resolved",
+        "choice": "Keep downstream clarification",
+        "rationale": "The DEF has no amendment type; the approved s4 LLD and the s7 definition carry the narrower client scope.",
+        "resolvedAt": "2026-12-02T09:07:16.267Z"
+      }
     }
   },
   "body": {

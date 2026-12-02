@@ -631,6 +631,11 @@ Keep the original sketch and ignore the approved amendment AMD-9: no phrase quer
 - The s3 digest lists task t5 as failed although 5 of 5 task test runs passed; its records have not been opened and nothing here relies on that task.
 - NewAddition is named in UpdateRequest as a NewEntry with its related terms; its exact fields are fixed when the code is built.
 
+## Resolved questions
+
+- `qa74b8088` — The DEF has no amendment type, so s4's DEF text that names the client (ac2, ac3 and the shared client requirement) is narrowed only by this LLD and the s7 definition.
+  - **resolved**: Keep downstream clarification — The DEF has no amendment type; the approved s4 LLD and the s7 definition carry the narrower client scope. _(2026-12-02T09:07:16.267Z)_
+
 ## Citations
 
 - **[[c1]]** `doc` `docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md` — "Memory server contract and client"
