@@ -58,6 +58,9 @@ def test_failure_from_error_body_gives_the_servers_kind_or_request_failed() -> N
     assert kept.kind is FailureKind.UNKNOWN_PROJECT
     assert kept.message == "no such project"
     bad = (b"", b"not json", b"[1]", b'{"a": 1}')
+    assert failure_from_error_body(500, _body(message="  keep  ")).message == "  keep  "
+    deep = b"[" * 100_000 + b"]" * 100_000
+    assert "status 500" in failure_from_error_body(500, deep).message
     for body in (*bad, _body(kind="bogus"), _body(message=" ")):
         failed = failure_from_error_body(502, body)
         assert failed.kind is FailureKind.REQUEST_FAILED

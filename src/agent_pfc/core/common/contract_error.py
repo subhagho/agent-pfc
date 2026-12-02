@@ -63,7 +63,7 @@ def _failure(status: object, body: object) -> Failure:
             answer = decode_value(ErrorAnswer, data, "")
         except Failure:
             return _unreadable(status)
-        return Failure(answer.kind, _cut(answer.message.strip()))
+        return Failure(answer.kind, _cut(answer.message))
     return _unreadable(status)
 
 
@@ -72,7 +72,8 @@ def _parse(body: object) -> object:
         return None
     try:
         return loads(bytes(body).decode("utf-8"))
-    except ValueError:
+    except (ValueError, RecursionError):
+        # Not JSON, or nested so deeply that it cannot be read: not an answer.
         return None
 
 
