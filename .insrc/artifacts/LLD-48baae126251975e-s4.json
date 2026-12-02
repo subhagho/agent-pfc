@@ -85,6 +85,13 @@
         "choice": "Defer t5 reconciliation",
         "rationale": "s4 does not rely on s3 task t5; the discrepancy stays recorded.",
         "resolvedAt": "2026-12-02T09:09:15.192Z"
+      },
+      "qec864fd3": {
+        "question": "NewAddition is named in UpdateRequest as a NewEntry with its related terms; its exact fields are fixed when the code is built.",
+        "status": "resolved",
+        "choice": "Finalize fields during build",
+        "rationale": "The approved LLD defines NewAddition as a NewEntry with its related terms; exact fields are fixed and tested in the build.",
+        "resolvedAt": "2026-12-02T09:09:34.807Z"
       }
     }
   },

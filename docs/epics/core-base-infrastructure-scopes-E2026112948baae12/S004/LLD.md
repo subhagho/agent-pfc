@@ -639,6 +639,8 @@ Keep the original sketch and ignore the approved amendment AMD-9: no phrase quer
   - **resolved**: Reclassify as a definition — failures.py is where incompatible_version is defined, not a use of ContractVersion. _(2026-12-02T09:08:40.712Z)_
 - `q781b8bca` — The s3 digest lists task t5 as failed although 5 of 5 task test runs passed; its records have not been opened and nothing here relies on that task.
   - **resolved**: Defer t5 reconciliation — s4 does not rely on s3 task t5; the discrepancy stays recorded. _(2026-12-02T09:09:15.192Z)_
+- `qec864fd3` — NewAddition is named in UpdateRequest as a NewEntry with its related terms; its exact fields are fixed when the code is built.
+  - **resolved**: Finalize fields during build — The approved LLD defines NewAddition as a NewEntry with its related terms; exact fields are fixed and tested in the build. _(2026-12-02T09:09:34.807Z)_
 
 ## Citations
 
