@@ -74,6 +74,8 @@ class NewAddition:
     The terms are text, not storage Term values: a Term holds the vector of its
     words, which only the server, that owns the embedding model, can make. The
     server turns each text into a Term when it builds the Addition for the store.
+    The project owner decided this on 2026-12-02, where the plan's check says
+    "its list of Term": it means the related terms of the entry, as text.
     """
 
     entry: NewEntry
