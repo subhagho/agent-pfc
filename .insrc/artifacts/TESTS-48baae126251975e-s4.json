@@ -1,0 +1,940 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 17,
+        "contentHash": "b20ab80cbf60372293709b1b3ff263d376ce57d5508572634b8c73ce036fae3b",
+        "at": "2026-12-02T10:45:24.881Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "createdAt": "2026-12-02T09:30:37.440Z",
+    "updatedAt": "2026-12-02T10:45:24.859Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "revision": 17
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "t1",
+        "commit": "0861878",
+        "ranAt": "2026-12-02T09:32:40.362Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_version.py: versions with different majors are incompatible whichever side is newer",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_version.py",
+                "title": "test_different_majors_are_incompatible_whichever_side_is_newer",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_version.py: a lower minor on the sender is compatible and a higher one is not, and the failure names both versions",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_version.py",
+                "title": "test_a_lower_sender_minor_is_compatible_and_a_higher_one_is_not",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_failures.py: failure_for_status keeps a named shared kind such as unknown_project and maps anything else to request_failed",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_keeps_a_named_kind_and_maps_the_rest",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_failures.py: failure_for_status never raises for any status or message",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_never_raises",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_survives_a_status_too_long_to_print",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_survives_values_whose_methods_raise",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1460,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_version.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 748,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_version.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t2",
+        "commit": "2c37c86",
+        "ranAt": "2026-12-02T09:41:55.904Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_requests.py: register, remove and overwrite requests carry the path and repository ID unchanged",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_register_remove_and_overwrite_requests_carry_the_path_and_repo_id",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: the register, remove and overwrite answers carry the outcome, the project, the earlier project and the deleted project, and refuse an answer with both earlier and deleted",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_registry_answers_carry_the_outcome_and_refuse_earlier_with_deleted",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: an overwrite request without a repository ID is refused as invalid_input",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_an_overwrite_request_without_a_repo_id_is_refused_as_invalid_input",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_requests.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1484,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_requests.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t3",
+        "commit": "2e39f1a",
+        "ranAt": "2026-12-02T09:43:50.730Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_requests.py: a query with a project, phrases and no paths is accepted and asks only for global and project entries",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_a_query_with_no_paths_asks_only_for_global_and_project_entries",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: a query with no phrases or a blank phrase is refused",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_a_query_with_no_phrases_or_a_blank_phrase_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_a_blank_phrase_or_entity_is_refused",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: a query answer with an entry under two phrases or a retired entry is refused, and a phrase with no matches gives an empty list",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_a_query_answer_refuses_repeats_and_retired_entries_and_allows_no_match",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_names_duplicate_check_and_checkpoint_values_carry_what_they_hold",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_requests.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1174,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_requests.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t4",
+        "commit": "0c16c25",
+        "ranAt": "2026-12-02T10:09:35.185Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_requests.py: an update answer of unchanged carries no added or retired ids",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_an_unchanged_or_out_of_sequence_answer_carries_no_ids",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: an update answer of out_of_sequence carries the stored checkpoint and no ids",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_an_out_of_sequence_answer_carries_the_stored_checkpoint_and_no_ids",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: an update request refuses a retirement of a module or personal entry, an addition for another project and a repeated id",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_an_update_request_refuses_what_the_contract_forbids",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_requests.py: a new entry carries the extraction model and a new addition holds one entry and its related terms as text, without repeats",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_a_new_entry_carries_the_extraction_model_and_an_addition_its_terms",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_requests.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 868,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_requests.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t5",
+        "commit": "18354e2",
+        "ranAt": "2026-12-02T10:11:44.497Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_wire.py: every registry request and answer encodes and decodes back to an equal value",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_every_registry_message_encodes_and_decodes_to_an_equal_value",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_wire.py: decoding data of the wrong form is refused as invalid_input",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_decoding_data_of_the_wrong_form_is_refused_as_invalid_input",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_wire.py: decoding a message of an incompatible version raises incompatible_version",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_an_incompatible_version_raises_incompatible_version",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_wire.py: every operation has exactly one path and no two share one",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_every_operation_has_exactly_one_path_and_no_two_share_one",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_wire.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 746,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_wire.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t6",
+        "commit": "c06ce23",
+        "ranAt": "2026-12-02T10:13:41.916Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_wire.py: every query, names, duplicate-check and checkpoint request and answer encodes and decodes back to an equal value",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_every_query_names_duplicate_and_checkpoint_message_round_trips",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_wire.py: query data with a blank phrase or an unknown field is refused as invalid_input",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_query_data_with_a_blank_phrase_or_an_unknown_field_is_refused",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_wire.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 888,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_wire.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t7",
+        "commit": "cdbdb73",
+        "ranAt": "2026-12-02T10:14:52.908Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_contract_wire.py: the update request and answer encode and decode back to an equal value, with related terms and a first checkpoint of none",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_the_update_request_and_answer_round_trip",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_contract_wire.py: update data of the wrong form is refused as invalid_input",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_update_data_of_the_wrong_form_is_refused_as_invalid_input",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_contract_wire.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 920,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_contract_wire.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t8",
+        "commit": "752c280",
+        "ranAt": "2026-12-02T10:45:24.859Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_architecture.py: the contract modules import only core.utils and no HTTP, file or backend library",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_the_contract_modules_import_only_core_utils_no_http_file_or_backend",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_examples_find_an_http_file_process_or_backend_use_in_a_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_examples_accept_what_a_contract_module_may_import",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: the whole suite of the earlier stories still passes with the contract modules in core/common",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_the_earlier_stories_suite_still_passes_with_the_contract_modules",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_activity.py",
+                "title": "test_an_own_record_has_exactly_the_contracts_fields",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_missing_file_gives_every_default_and_writes_nothing",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_keeps_a_named_kind_and_maps_the_rest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_register_remove_and_overwrite_requests_carry_the_path_and_repo_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_version.py",
+                "title": "test_a_version_number_is_bounded_so_a_hostile_one_cannot_break_a_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_a_message_that_changed_after_it_was_built_is_not_encoded",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_a_hostile_version_number_is_refused_not_a_crash",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding.py",
+                "title": "test_identity_is_valid_with_and_without_digest_and_quantization",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_extraction_definitions.py",
+                "title": "test_valid_messages_contexts_candidates_and_comparisons_are_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_definitions.py",
+                "title": "test_outcomes_are_the_agreed_ones",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_modules.py",
+                "title": "test_parents_and_the_path_itself_are_listed_shallowest_first",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_paths.py",
+                "title": "test_a_stored_spelling_is_returned_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_rules.py",
+                "title": "test_an_unmatched_registration_creates_a_project",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_locations.py",
+                "title": "test_locations_are_under_the_home_and_temporary_folders",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_log_files.py",
+                "title": "test_a_file_is_named_by_process_date_and_process_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_model_interfaces.py",
+                "title": "test_fakes_are_accepted_as_the_four_model_protocols_and_work",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_registration_and_project_keep_valid_values",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_key_with_the_parts_its_reach_needs_is_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_declared_defaults_match_the_design",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_storage_definitions.py",
+                "title": "test_a_stored_vector_accepts_a_vector_that_fits_its_identity",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_storage_interfaces.py",
+                "title": "test_fakes_are_accepted_as_the_two_storage_protocols_and_work",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_each_check_returns_an_accepted_value_unchanged",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_activity.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1159,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 883,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 578,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 708,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 689,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_requests.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 628,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_version.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 649,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_wire.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 689,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 701,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 785,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 725,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_extraction_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 751,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 693,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 624,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_modules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 614,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_paths.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 678,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_rules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 874,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 668,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_locations.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 648,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_log_files.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 641,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_model_interfaces.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 605,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_projects.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 594,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_scopes.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 626,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 629,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_storage_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 722,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_storage_interfaces.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 648,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 594,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_activity.py: judged by its exit code alone: its test cases are not checked individually; tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_requests.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_version.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_wire.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_extraction_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_modules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_paths.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_rules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_locations.py: judged by its exit code alone: its test cases are not checked individually; tests/test_log_files.py: judged by its exit code alone: its test cases are not checked individually; tests/test_model_interfaces.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually; tests/test_storage_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_storage_interfaces.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}

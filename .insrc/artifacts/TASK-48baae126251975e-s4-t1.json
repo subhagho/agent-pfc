@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-a7468f6b-0468-4129-9689-b53267efa83f",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.098Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Contract version and failure mapping",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#21",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "5b18c1f228c01f7816ff0040463d894ddaaeb7a65c9cc7a3dea5419df32e5fd1",
+        "at": "2026-12-02T09:17:19.099Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.103Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Contract version and failure mapping",
+    "summary": "Add ContractVersion with its compatibility rule and incompatible_version failure, and failure_for_status, each in its own core/common module by subject.",
+    "size": "S",
+    "order": 1,
+    "acceptanceChecks": [
+      "Versions with different majors are incompatible whichever side is newer",
+      "A lower minor on the sender is compatible and a higher one is not, and the failure names both versions",
+      "failure_for_status keeps a named shared kind and maps any other failed answer to request_failed, and never raises"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_version.py: versions with different majors are incompatible whichever side is newer"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_version.py: a lower minor on the sender is compatible and a higher one is not, and the failure names both versions"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_failures.py: failure_for_status keeps a named shared kind such as unknown_project and maps anything else to request_failed"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_failures.py: failure_for_status never raises for any status or message"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

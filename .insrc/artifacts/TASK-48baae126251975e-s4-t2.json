@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-a287a481-4311-430a-ba36-1dadbdb526ca",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.105Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Registry requests and answers",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#22",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "61b5bcceddfbd11bb78fa7a7a573d25f429d0fcce4f6ae81668ae3f23858d6bb",
+        "at": "2026-12-02T09:17:19.105Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.111Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Registry requests and answers",
+    "summary": "Add the register, remove, overwrite and resolve requests and answers, reusing Registration, Project, Located and the identity outcomes.",
+    "size": "M",
+    "order": 2,
+    "acceptanceChecks": [
+      "Register, remove and overwrite requests carry the path and repository ID unchanged",
+      "The answers carry the outcome, the project, the earlier project and the deleted project, and refuse an answer with both earlier and deleted",
+      "An overwrite request without a repository ID is refused as invalid_input"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: register, remove and overwrite requests carry the path and repository ID unchanged"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: the register, remove and overwrite answers carry the outcome, the project, the earlier project and the deleted project, and refuse an answer with both earlier and deleted"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: an overwrite request without a repository ID is refused as invalid_input"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

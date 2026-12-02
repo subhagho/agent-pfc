@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-b4b355ea-e71c-4126-9b31-cfcee319bc5f",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.115Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Query, names, duplicate-check and checkpoint values",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#23",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "a927142d77d428796aa62043af5728651ac4b9c2bfd1483e389354632800d255",
+        "at": "2026-12-02T09:17:19.115Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.122Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Query, names, duplicate-check and checkpoint values",
+    "summary": "Add QueryPhrase, the phrase query request and answer, the names, duplicate-check and checkpoint requests and answers.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "A query with a project, phrases and no paths is accepted and asks only for global and project entries",
+      "A query with no phrases or a blank phrase is refused",
+      "A query answer with an entry under two phrases or a retired entry is refused, and a phrase with no matches gives an empty list"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a query with a project, phrases and no paths is accepted and asks only for global and project entries"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a query with no phrases or a blank phrase is refused"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a query answer with an entry under two phrases or a retired entry is refused, and a phrase with no matches gives an empty list"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

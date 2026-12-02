@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-3393975a-d2e4-469f-ae5e-16e4cc8858a4",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.148Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Wire codec of the query, names, duplicate-check and checkpoint values",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#26",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "612b4ddefb306fdec08e177ea782c344f7c4aa2302471a8d8e793bf27ace508a",
+        "at": "2026-12-02T09:17:19.148Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.151Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Wire codec of the query, names, duplicate-check and checkpoint values",
+    "summary": "Extend the codec to the values of t3.",
+    "size": "M",
+    "order": 6,
+    "acceptanceChecks": [
+      "Every one of these requests and answers encodes and decodes back to an equal value",
+      "Data of the wrong form is refused as invalid_input"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: every query, names, duplicate-check and checkpoint request and answer encodes and decodes back to an equal value"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: query data with a blank phrase or an unknown field is refused as invalid_input"
+      }
+    ],
+    "planTaskId": "t6"
+  },
+  "citations": []
+}

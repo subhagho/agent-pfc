@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-42418456-a96f-41e0-b621-fed83444e025",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.140Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Wire codec core, operation paths and registry values",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#25",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "b61476fd0c8b6fb1def23c347e67167ccd016278acd7b21529905d1fe1f97395",
+        "at": "2026-12-02T09:17:19.141Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.145Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Wire codec core, operation paths and registry values",
+    "summary": "Add OPERATION_PATHS, encode_message and decode_message with the version in the body and the version check, for the registry values of t2.",
+    "size": "M",
+    "order": 5,
+    "acceptanceChecks": [
+      "Every registry request and answer encodes and decodes back to an equal value",
+      "Data of the wrong form, with an unknown or missing field, is refused as invalid_input and never repaired",
+      "A message of an incompatible version raises incompatible_version",
+      "Every operation has exactly one path and no two share one"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: every registry request and answer encodes and decodes back to an equal value"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: decoding data of the wrong form is refused as invalid_input"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: decoding a message of an incompatible version raises incompatible_version"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: every operation has exactly one path and no two share one"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}

@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-dab8858c-19bb-4b0d-8d5b-560a139b2c5b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.165Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Architecture rules and whole-suite check",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t7",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#28",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "2f59a2cd3ab6db47008cef416d4cf3f7c9e3ee3861df8860036a5da900fb704e",
+        "at": "2026-12-02T09:17:19.165Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.173Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Architecture rules and whole-suite check",
+    "summary": "Extend tests/test_architecture.py so the contract modules import only core.utils and no HTTP, file or backend library, and confirm the whole suite and type check pass.",
+    "size": "S",
+    "order": 8,
+    "acceptanceChecks": [
+      "The contract modules import only core.utils and no HTTP, file or backend library",
+      "The whole suite of the earlier stories still passes and mypy is clean"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the contract modules import only core.utils and no HTTP, file or backend library"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the whole suite of the earlier stories still passes with the contract modules in core/common"
+      }
+    ],
+    "planTaskId": "t8"
+  },
+  "citations": []
+}

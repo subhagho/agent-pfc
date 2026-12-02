@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-fb66a409-5ec1-45c5-b3a8-4d4e975a568b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.126Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Update requests and answers",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#24",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "f96c211a1947d2399c2cf35b56074a6fccf048bb4077026e29bea5c5c94850d0",
+        "at": "2026-12-02T10:09:06.286Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.134Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Update requests and answers",
+    "summary": "Add NewEntry, NewAddition with related terms as text, UpdateRequest with scoped retirements and UpdateResponse, reusing ChangeResult and ChangeStatus. A storage Term holds a vector only the server can make, so a worker's related terms are text.",
+    "size": "M",
+    "order": 4,
+    "acceptanceChecks": [
+      "An update answer of unchanged or out_of_sequence carries no added or retired ids",
+      "A retirement of a module or personal entry, an addition for another project and a repeated id are refused as invalid_input",
+      "NewEntry carries the extraction model and no embedding model",
+      "NewAddition holds one NewEntry and its related terms as text, and refuses a repeated term"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: an update answer of unchanged carries no added or retired ids"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: an update answer of out_of_sequence carries the stored checkpoint and no ids"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: an update request refuses a retirement of a module or personal entry, an addition for another project and a repeated id"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a new entry carries the extraction model and a new addition holds one entry and its related terms as text, without repeats"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

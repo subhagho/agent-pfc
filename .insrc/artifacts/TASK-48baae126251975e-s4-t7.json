@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-176a2a51-0338-4b0c-933a-b1a2048c652b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T09:17:19.154Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s4",
+    "envelope": {
+      "description": "Wire codec of the update values",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s4",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s4",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s4-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#27",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "bbb81d7177c5f3b2eb6357fa8bf15ad9a811736fa1165ff3ade107af066a0e10",
+        "at": "2026-12-02T09:17:19.154Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T09:17:19.159Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Wire codec of the update values",
+    "summary": "Extend the codec to NewEntry, NewAddition, UpdateRequest and UpdateResponse.",
+    "size": "M",
+    "order": 7,
+    "acceptanceChecks": [
+      "The update request and answer encode and decode back to an equal value, with related terms and a first checkpoint of none",
+      "Data of the wrong form is refused as invalid_input"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: the update request and answer encode and decode back to an equal value, with related terms and a first checkpoint of none"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: update data of the wrong form is refused as invalid_input"
+      }
+    ],
+    "planTaskId": "t7"
+  },
+  "citations": []
+}
