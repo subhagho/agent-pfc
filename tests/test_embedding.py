@@ -53,6 +53,8 @@ def test_identity_is_valid_with_and_without_digest_and_quantization() -> None:
         ("dimension", -3),
         ("dimension", True),
         ("dtype", "int8"),
+        ("dtype", ">f4"),
+        ("dtype", 32),
         ("dtype", "not-a-type"),
         ("dtype", " "),
     ],
@@ -79,6 +81,12 @@ def test_identity_failure_never_repeats_the_value(field: str, value: str) -> Non
     assert field in failure.message and SECRET not in failure.message
 
 
+def test_one_type_has_one_spelling() -> None:
+    assert _fingerprint(dtype="f4") == fake_fingerprint()
+    assert _fingerprint(dtype="<f4").dtype == "float32"
+    assert _fingerprint(dtype="f2") == _fingerprint(dtype="float16")
+
+
 def test_identities_differing_in_any_field_are_unequal() -> None:
     base = fake_fingerprint()
     assert base == fake_fingerprint()
@@ -103,6 +111,14 @@ def test_blank_texts_are_refused_naming_the_position_only(texts: list[str]) -> N
         require_texts(texts)
     assert caught.value.kind is FailureKind.INVALID_INPUT
     assert caught.value.message == f"text {len(texts) - 1} is empty or whitespace only"
+
+
+@pytest.mark.parametrize("item", [None, 5, b"x"])
+def test_an_item_that_is_not_text_is_refused_naming_its_position_only(item: Any) -> None:
+    with pytest.raises(Failure) as caught:
+        require_texts(["ok", item])
+    assert caught.value.kind is FailureKind.INVALID_INPUT
+    assert caught.value.message == "text 1 must be text"
 
 
 def test_blank_text_is_refused_before_the_backend_computes_anything() -> None:

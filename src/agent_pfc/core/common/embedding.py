@@ -44,8 +44,11 @@ class EncoderFingerprint:
             or self.dimension < 1
         ):
             raise _invalid("dimension must be a whole number, one or more")
-        if not _is_floating(self.dtype):
-            raise _invalid("dtype must name a floating point type")
+        dtype = _floating_dtype(self.dtype)
+        if dtype is None:
+            raise _invalid("dtype must name a floating point type of native byte order")
+        # One spelling for each type, so that equal types give equal identities.
+        object.__setattr__(self, "dtype", dtype.name)
 
 
 class Embedder(Protocol):
@@ -83,11 +86,13 @@ class Embedder(Protocol):
         ...
 
 
-def _is_floating(name: object) -> bool:
+def _floating_dtype(name: object) -> np.dtype | None:
+    """The floating dtype `name` spells, in native byte order, or None."""
     try:
-        return isinstance(name, str) and np.dtype(name).kind == "f"
-    except TypeError:
-        return False
+        dtype = np.dtype(name)  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        return None
+    return dtype if isinstance(name, str) and dtype.kind == "f" and dtype.isnative else None
 
 
 def _invalid(message: str) -> Failure:

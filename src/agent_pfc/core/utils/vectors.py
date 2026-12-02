@@ -11,8 +11,10 @@ UNIT_NORM_TOLERANCE = 1e-4
 
 
 def require_texts(texts: Sequence[str]) -> None:
-    """Raise invalid_input naming the position of a blank text, never the text."""
+    """Raise invalid_input naming the position of a blank or non-text item, never the item."""
     for index, text in enumerate(texts):
+        if not isinstance(text, str):
+            raise Failure(FailureKind.INVALID_INPUT, f"text {index} must be text")
         if not text.strip():
             raise Failure(
                 FailureKind.INVALID_INPUT, f"text {index} is empty or whitespace only"
