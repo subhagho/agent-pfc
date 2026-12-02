@@ -3,6 +3,7 @@
 import json
 import socket
 import threading
+import time
 import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -84,6 +85,8 @@ def memory(
 
 
 def test_pyproject_toml_and_uv_lock_both_name_httpx() -> None:
+    # httpx was added with `uv add --system-certs httpx`, as the certificate check
+    # of the machine it was built on requires; the lock holds what that resolved.
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert any(d.startswith("httpx") for d in project["project"]["dependencies"])
     lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
@@ -149,12 +152,25 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
             if release.is_set():
                 return
 
+    def stalled(handler: BaseHTTPRequestHandler, body: bytes) -> None:
+        # Each wait is below the limit but together they pass it: the second wait
+        # must be cut to what is left of the whole request.
+        handler.send_response(200)
+        handler.send_header("Content-Length", "10")
+        handler.end_headers()
+        release.wait(0.3)
+        handler.wfile.write(b"x")
+        handler.wfile.flush()
+        release.wait(5)
+
     try:
-        for behaviour in (slow, trickle):
+        for behaviour in (slow, trickle, stalled):
             with serving(behaviour) as settings:
                 transport = HttpxTransport(settings, LIMITS)
+                started = time.monotonic()
                 with pytest.raises(TimedOut):
                     transport.send("/v1/register", b"{}")
+                assert time.monotonic() - started < 0.75, behaviour
                 client, sleep = memory(settings)
                 with pytest.raises(Failure) as caught:
                     client.register(request)
