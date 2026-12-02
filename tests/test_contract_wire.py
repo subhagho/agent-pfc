@@ -456,6 +456,29 @@ def test_an_incompatible_version_raises_incompatible_version() -> None:
     refused(name, request | {"version": {"major": 1}})
 
 
+def test_a_hostile_version_number_is_refused_not_a_crash() -> None:
+    request = good(RegisterRequest(version=VERSION, registration=reg("a")))
+    for number in (10**400, 10**5000, 2**31):
+        data = request | {"version": {"major": number, "minor": 0}}
+        with pytest.raises(Failure) as raised:
+            decode_message("register.request", data)
+        assert raised.value.kind is FailureKind.INVALID_INPUT
+
+
+def test_a_message_that_changed_after_it_was_built_is_not_encoded() -> None:
+    answer = PhraseQueryResponse(
+        version=VERSION,
+        results=(PhraseResults(matches=(scored("e-1"), scored("e-2"))),),
+    )
+    assert encode_message(answer)["results"]
+    # An entry can be retired after the answer holding it was checked.
+    answer.results[0].matches[0].entry.retire("2026-11-27T09:30:00Z")
+    with pytest.raises(Failure) as raised:
+        encode_message(answer)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert "retired" in raised.value.message
+
+
 def test_every_operation_has_exactly_one_path_and_no_two_share_one() -> None:
     messages = registry_messages() + query_messages() + update_messages()
     operations = {message_name(m).split(".")[0] for m in messages}

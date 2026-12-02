@@ -65,17 +65,25 @@ _MESSAGE_TYPES: dict[type, str] = {
 
 def message_name(message: object) -> str:
     """The operation and direction of a message, such as 'register.request'."""
-    name = _MESSAGE_TYPES.get(type(message))
-    if name is None:
+    _type_of(message)
+    return _MESSAGE_TYPES[type(message)]
+
+
+def _type_of(message: object) -> type:
+    if type(message) not in _MESSAGE_TYPES:
         raise Failure(FailureKind.INVALID_INPUT, "the value is not a contract message")
-    return name
+    return type(message)
 
 
 def encode_message(message: object) -> dict[str, object]:
     """The JSON-compatible form of a request or answer, version included."""
-    message_name(message)
+    kind = _type_of(message)
     # A message is a dataclass, which encodes as an object.
-    return dict(encode_value(message))  # type: ignore[call-overload]
+    encoded = dict(encode_value(message))  # type: ignore[call-overload]
+    # Some parts can change after they were checked (an Entry can be retired), so
+    # what is sent is checked again: nothing goes out that could not come in.
+    decode_value(kind, encoded, "")
+    return encoded
 
 
 def decode_message(operation: str, data: object) -> object:
