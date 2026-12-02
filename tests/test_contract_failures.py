@@ -31,3 +31,11 @@ def test_failure_for_status_never_raises(
     failure = failure_for_status(status, kind_name, message)
     assert isinstance(failure.kind, FailureKind)
     assert failure.message.strip()
+
+
+def test_failure_for_status_survives_a_status_too_long_to_print() -> None:
+    # Printing an integer of thousands of digits raises, so it is never printed.
+    for status in (10**5000, -(10**5000)):
+        failure = failure_for_status(status, None, "boom")
+        assert failure.kind is FailureKind.REQUEST_FAILED
+        assert "unknown status" in failure.message

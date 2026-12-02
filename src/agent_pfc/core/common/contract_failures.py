@@ -10,7 +10,8 @@ def failure_for_status(status: object, kind_name: object, message: object) -> Fa
     failed answer is request_failed, carrying the status.
     """
     text = message.strip() if isinstance(message, str) else ""
-    code = status if isinstance(status, int) and not isinstance(status, bool) else None
+    # Only a plausible HTTP status is shown: formatting an enormous integer raises.
+    code = status if _is_http_status(status) else None
     if isinstance(kind_name, str) and kind_name in list(FailureKind):
         named = FailureKind(kind_name)
         return Failure(named, text or f"the server answered {named.value}")
@@ -18,3 +19,9 @@ def failure_for_status(status: object, kind_name: object, message: object) -> Fa
     detail = f": {text}" if text else ""
     message_out = f"the server failed the request with {shown}{detail}"
     return Failure(FailureKind.REQUEST_FAILED, message_out)
+
+
+def _is_http_status(status: object) -> bool:
+    return isinstance(status, int) and not isinstance(status, bool) and (
+        100 <= status <= 599
+    )
