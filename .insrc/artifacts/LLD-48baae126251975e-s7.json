@@ -85,6 +85,13 @@
         "choice": "Extend ClientSettings",
         "rationale": "Owner decision 2026-12-02: time limits are settings with defaults; the field has a default so existing Settings constructors keep working.",
         "resolvedAt": "2026-12-02T15:14:16.629Z"
+      },
+      "q8d4f62c9": {
+        "question": "httpx is a new dependency; here it installs only with uv's --system-certs flag because of a certificate error, and uv.lock must record it.",
+        "status": "resolved",
+        "choice": "Use system certificates",
+        "rationale": "Owner chose httpx on 2026-12-02; it installs here only with --system-certs, and uv.lock records it.",
+        "resolvedAt": "2026-12-02T15:15:19.189Z"
       }
     }
   },

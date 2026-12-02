@@ -546,6 +546,8 @@ Keep the transport interface, the retry rule and the failure mapping, but give t
   - **resolved**: s7 implementation with boundary disclosure — Owner decision 2026-12-02: ErrorAnswer is s7's first task, disclosed as a change to s4's core/common. _(2026-12-02T15:12:53.420Z)_
 - `q1bd7e44f` — ClientSettings adds a field to the settings of s2 (sc4), with a client table in the loader and README; the project owner chose this on 2026-12-02 and it is disclosed.
   - **resolved**: Extend ClientSettings — Owner decision 2026-12-02: time limits are settings with defaults; the field has a default so existing Settings constructors keep working. _(2026-12-02T15:14:16.629Z)_
+- `q8d4f62c9` — httpx is a new dependency; here it installs only with uv's --system-certs flag because of a certificate error, and uv.lock must record it.
+  - **resolved**: Use system certificates — Owner chose httpx on 2026-12-02; it installs here only with --system-certs, and uv.lock records it. _(2026-12-02T15:15:19.189Z)_
 
 ## Citations
 
