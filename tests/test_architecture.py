@@ -462,3 +462,66 @@ def test_allowed_examples_include_namespaces_and_acyclic_modules() -> None:
         "agent_pfc.a.y": ("", False),
     }
     assert cycles(package) == []
+
+
+# The libraries that run a model or keep the store. Only their backends may import them.
+BACKEND_LIBRARIES = ("llama_cpp", "lancedb")
+
+
+def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> None:
+    core = f"{ROOT}.{CORE}"
+    modules = {
+        module: source
+        for module, (source, _) in _source_modules().items()
+        if _within(module, core)
+    }
+    # The new interfaces are among what is checked.
+    for new in ("common.embedding", "common.inference", "common.extraction", "common.storage"):
+        assert f"{core}.{new}" in modules, new
+    importing = [
+        f"{module} imports {library}"
+        for module, source in modules.items()
+        for library in BACKEND_LIBRARIES
+        if _imports(source, library)
+    ]
+    assert importing == []
+
+
+@pytest.mark.parametrize("library", BACKEND_LIBRARIES)
+@pytest.mark.parametrize(
+    "template",
+    [
+        "import {name}",
+        "import {name} as backend",
+        "import {name}.submodule",
+        "import os, {name}",
+        "from {name} import Thing",
+        "from {name} import Thing as Other",
+        "from {name}.submodule import Thing",
+        "from {name} import *",
+        "def f():\n    import {name}",
+        "try:\n    import {name}\nexcept ImportError:\n    pass",
+        "if True:\n    from {name} import Thing",
+    ],
+)
+def test_examples_find_every_import_form_of_a_backend_library(
+    library: str, template: str
+) -> None:
+    assert _imports(template.format(name=library), library)
+
+
+@pytest.mark.parametrize("library", BACKEND_LIBRARIES)
+def test_examples_do_not_find_what_only_resembles_a_backend_library(
+    library: str,
+) -> None:
+    for source in (
+        f"import {library}x",
+        f"import x{library}",
+        f"from . import {library}",
+        f"from .{library} import Thing",
+        f"import other.{library}",
+        f"{library} = 1",
+        f"# import {library}",
+        f'"""import {library}"""',
+    ):
+        assert not _imports(source, library), source
