@@ -530,3 +530,146 @@ def test_examples_do_not_find_what_only_resembles_a_backend_library(
         f'"""import {library}"""',
     ):
         assert not _imports(source, library), source
+
+
+# What the modules of the memory server contract may import from outside the
+# project: values and checks only. Nothing here reaches a network, a file or a
+# model. Each is a module name, with the names it may take from it (None: all).
+CONTRACT_IMPORTS: dict[str, frozenset[str] | None] = {
+    "collections.abc": None,
+    "dataclasses": None,
+    "enum": None,
+    "types": None,
+    "typing": None,
+    "pathlib": frozenset({"PurePath"}),
+}
+# Modules and names that reach a network, a file or a process, for the examples.
+CONTRACT_PREFIX = "contract_"
+COMMON = f"{ROOT}.core.common"
+
+
+def _contract_modules() -> Modules:
+    return {
+        module: loaded
+        for module, loaded in _source_modules().items()
+        if module.startswith(f"{COMMON}.{CONTRACT_PREFIX}")
+    }
+
+
+def contract_violations(source: str) -> list[str]:
+    """What `source` imports beyond the project and the contract's own imports.
+
+    Project imports are held to core.common and core.utils by the table; here the
+    rest is checked: any module outside the project that is not in the list, and
+    any use of `open`.
+    """
+    found: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found += [
+                a.name
+                for a in node.names
+                if not _within(a.name, ROOT) and a.name not in CONTRACT_IMPORTS
+            ]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            base = node.module or ""
+            if _within(base, ROOT):
+                continue
+            allowed = CONTRACT_IMPORTS.get(base, frozenset())
+            found += [
+                f"{base}.{a.name}"
+                for a in node.names
+                if allowed is not None and a.name not in allowed
+            ]
+        elif isinstance(node, ast.Name) and node.id in {"open", "__import__"}:
+            found.append(node.id)
+    return found
+
+
+def test_the_contract_modules_import_only_core_utils_no_http_file_or_backend() -> None:
+    modules = _contract_modules()
+    names = {module.rsplit(".", 1)[1] for module in modules}
+    assert {
+        "contract_version",
+        "contract_failures",
+        "contract_checks",
+        "contract_registry",
+        "contract_query",
+        "contract_update",
+        "contract_codec",
+        "contract_wire",
+    } <= names
+    for module, (source, is_package) in modules.items():
+        # Project imports: only core.common and core.utils, as the table says.
+        assert violations(module, source, is_package) == [], module
+        for imported in _imported_names(module, is_package, source, set()):
+            if _within(imported, ROOT):
+                assert _within(imported, COMMON) or _within(
+                    imported, f"{ROOT}.core.utils"
+                ), (module, imported)
+        # Outside the project: no HTTP, file, process or backend library.
+        assert contract_violations(source) == [], module
+        for library in BACKEND_LIBRARIES:
+            assert not _imports(source, library), (module, library)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import http.client",
+        "from http import client",
+        "import urllib.request",
+        "from urllib import request",
+        "import socket",
+        "import requests",
+        "import httpx",
+        "import aiohttp",
+        "import os",
+        "import json",
+        "import subprocess",
+        "import shutil",
+        "from pathlib import Path",
+        "from os import path",
+        "import llama_cpp",
+        "import lancedb",
+        "data = open('x').read()",
+        "mod = __import__('socket')",
+    ],
+)
+def test_examples_find_an_http_file_process_or_backend_use_in_a_contract(
+    source: str,
+) -> None:
+    assert contract_violations(source) != []
+
+
+def test_examples_accept_what_a_contract_module_may_import() -> None:
+    for source in (
+        "from dataclasses import dataclass, fields",
+        "from enum import Enum, StrEnum",
+        "from typing import Any, get_type_hints",
+        "import types",
+        "from collections.abc import Mapping",
+        "from pathlib import PurePath",
+        "from agent_pfc.core.common.failures import Failure",
+    ):
+        assert contract_violations(source) == [], source
+
+
+def test_the_earlier_stories_suite_still_passes_with_the_contract_modules() -> None:
+    # The contract adds modules to core.common and no row to the table, so every
+    # rule the earlier stories set keeps holding for them as for the rest.
+    assert ALLOWED["core.common"] == frozenset({"core.utils"})
+    assert not [key for key in ALLOWED if key.startswith("core.common.")]
+    assert set(ALLOWED) == {
+        "core.common",
+        "core.utils",
+        "core.locations",
+        "core.identity",
+        "core.cache.embedding",
+        "core.config",
+        "core.activity",
+        "core.client",
+    }
+    # And the real tree, the contract modules included, follows the table.
+    assert _contract_modules()
+    test_real_source_tree_follows_table_and_has_no_module_cycle()
