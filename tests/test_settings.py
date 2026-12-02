@@ -11,6 +11,7 @@ from failure_checks import assert_invalid
 from agent_pfc.core.common.activity import ActivityLevel, ActivityRecord
 from agent_pfc.core.common.failures import Failure
 from agent_pfc.core.common.settings import (
+    ClientSettings,
     CompactionSettings,
     LoggingSettings,
     ModelChoice,
@@ -73,7 +74,7 @@ def test_declared_defaults_match_the_design() -> None:
             Settings,
             (
                 "embedding_model inference_model send_history server "
-                "archive_sessions retrieval compaction logging"
+                "archive_sessions retrieval compaction logging client"
             ),
         ),
         (ActivityRecord, "at process level event message"),
@@ -235,6 +236,7 @@ def test_a_fetch_limit_below_the_result_limit_is_refused_naming_it() -> None:
         (SETTINGS, "retrieval", {}),
         (SETTINGS, "compaction", RetrievalSettings()),
         (SETTINGS, "logging", DIRECTORY),
+        (SETTINGS, "client", 30),
     ],
 )
 def test_a_wrong_setting_is_rejected_naming_it(
@@ -292,3 +294,36 @@ def test_an_invalid_activity_record_is_rejected_naming_the_field(
 ) -> None:
     changes: dict[str, Any] = {name: value}
     assert_invalid(name, lambda: replace(RECORD, **changes))
+
+
+def test_client_settings_have_the_defaults_and_accept_both_bounds() -> None:
+    assert (
+        ClientSettings().connect_timeout_seconds,
+        ClientSettings().request_timeout_seconds,
+    ) == (2.0, 30.0)
+    for limit in (0.001, 1, 3600, 3600.0):
+        settings = ClientSettings(
+            connect_timeout_seconds=limit, request_timeout_seconds=limit
+        )
+        assert settings.connect_timeout_seconds == limit
+
+
+@pytest.mark.parametrize(
+    "field", ["connect_timeout_seconds", "request_timeout_seconds"]
+)
+@pytest.mark.parametrize(
+    "limit",
+    [0, 0.0, -1, 3600.001, 3601, float("nan"), float("inf"), -float("inf")]
+    + [True, False, "5", None, 10**400],
+)
+def test_client_settings_refuse_a_bad_limit_naming_the_field(
+    field: str, limit: object
+) -> None:
+    arguments: dict[str, Any] = {field: limit}
+    assert_invalid(f"client.{field}", lambda: ClientSettings(**arguments))
+
+
+def test_settings_have_a_client_field_with_a_default() -> None:
+    assert SETTINGS.client == ClientSettings()
+    other = ClientSettings(connect_timeout_seconds=5)
+    assert replace(SETTINGS, client=other).client is other

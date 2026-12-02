@@ -10,6 +10,7 @@ from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.locations import Locations
 from agent_pfc.core.common.settings import (
+    ClientSettings,
     CompactionSettings,
     LoggingSettings,
     ModelChoice,
@@ -39,6 +40,7 @@ _TOP_NAMES = (
     "retrieval",
     "compaction",
     "logging",
+    "client",
 )
 _MODEL_NAMES = ("embedding", "inference")
 # What a table that chooses a model must state; a local one needs a file too.
@@ -107,6 +109,7 @@ def _settings(document: dict[str, Any], log_directory: str) -> Settings:
             **_section(document, "compaction", CompactionSettings)
         ),
         logging=LoggingSettings(**{"directory": log_directory, **logging}),
+        client=ClientSettings(**_section(document, "client", ClientSettings)),
     )
 
 

@@ -6,7 +6,7 @@ own field.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import PurePath
 
@@ -122,6 +122,24 @@ class LoggingSettings:
         _require_count("logging.keep_days", self.keep_days)
 
 
+# The longest a time limit may be: an hour.
+MAX_TIME_LIMIT_SECONDS = 3600
+
+
+@dataclass(frozen=True, kw_only=True)
+class ClientSettings:
+    """How long a client waits for the memory server."""
+
+    # To make the connection.
+    connect_timeout_seconds: float = 2.0
+    # For the whole request, answer included.
+    request_timeout_seconds: float = 30.0
+
+    def __post_init__(self) -> None:
+        _require_limit("client.connect_timeout_seconds", self.connect_timeout_seconds)
+        _require_limit("client.request_timeout_seconds", self.request_timeout_seconds)
+
+
 @dataclass(frozen=True, kw_only=True)
 class Settings:
     """One checked set of settings."""
@@ -136,6 +154,7 @@ class Settings:
     retrieval: RetrievalSettings
     compaction: CompactionSettings
     logging: LoggingSettings
+    client: ClientSettings = field(default_factory=ClientSettings)
 
     def __post_init__(self) -> None:
         for name, value, expected in (
@@ -145,6 +164,7 @@ class Settings:
             ("retrieval", self.retrieval, RetrievalSettings),
             ("compaction", self.compaction, CompactionSettings),
             ("logging", self.logging, LoggingSettings),
+            ("client", self.client, ClientSettings),
         ):
             if not isinstance(value, expected):
                 raise _invalid(f"{name} must be a {expected.__name__}")
@@ -175,6 +195,21 @@ def _require_count(name: str, value: object) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value < 1:
         raise _invalid(f"{name} must be a whole number, one or more")
     return value
+
+
+def _require_limit(name: str, value: object) -> None:
+    # bool is a subclass of int, and a whole number is finite: a huge one would
+    # overflow isfinite, so only a float is tested with it.
+    if (
+        not isinstance(value, int | float)
+        or isinstance(value, bool)
+        or (isinstance(value, float) and not math.isfinite(value))
+        or not 0 < value <= MAX_TIME_LIMIT_SECONDS
+    ):
+        raise _invalid(
+            f"{name} must be a number of seconds above 0 and at most "
+            f"{MAX_TIME_LIMIT_SECONDS}"
+        )
 
 
 def _invalid(message: str) -> Failure:

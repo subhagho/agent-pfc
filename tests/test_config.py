@@ -8,6 +8,7 @@ from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.locations import Locations
 from agent_pfc.core.common.settings import (
+    ClientSettings,
     CompactionSettings,
     LoggingSettings,
     ModelChoice,
@@ -463,3 +464,44 @@ def test_a_file_without_permission_to_read_it_never_gives_defaults(
 def test_a_byte_order_mark_at_the_start_is_accepted(locations: Locations) -> None:
     settings = _load(locations, b"\xef\xbb\xbf[server]\nport = 8000\n")
     assert settings.server.port == 8000
+
+
+def test_load_settings_reads_the_client_table_and_refuses_unknown_names(
+    locations: Locations,
+) -> None:
+    assert load_settings(locations).client == ClientSettings()
+    table = "[client]\nconnect_timeout_seconds = 5\nrequest_timeout_seconds = 60.5\n"
+    client = _load(locations, table).client
+    assert (client.connect_timeout_seconds, client.request_timeout_seconds) == (5, 60.5)
+
+
+@pytest.mark.parametrize(
+    ("content", "setting"),
+    [
+        ("[client]\ntimeout = 5\n", "client.timeout"),
+        ("[client]\nconnect_timeout_seconds = 0\n", "client.connect_timeout_seconds"),
+        ("[client]\nrequest_timeout_seconds = 4000\n", "client.request_timeout"),
+        ("[client]\nrequest_timeout_seconds = true\n", "client.request_timeout"),
+        ("[client]\nconnect_timeout_seconds = nan\n", "client.connect_timeout"),
+        ("client = 5\n", "client"),
+        ("other = 5\n", "other"),
+    ],
+)
+def test_a_bad_client_table_is_refused_naming_the_file_and_setting(
+    locations: Locations, content: str, setting: str
+) -> None:
+    _write(locations, content)
+    assert _rejection(locations).startswith(setting)
+
+
+def test_the_readme_describes_the_client_table_and_its_defaults() -> None:
+    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    assert "## Client settings" in readme
+    section = readme.split("## Client settings", 1)[1]
+    for text in (
+        "[client]",
+        "connect_timeout_seconds = 2.0",
+        "request_timeout_seconds = 30.0",
+        "3600",
+    ):
+        assert text in section, text

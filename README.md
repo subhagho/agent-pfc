@@ -54,3 +54,16 @@ max_results = 5     # what a query returns for each phrase
 - Both are whole numbers of one or more, and `candidates` is not below
   `max_results`. Raising `max_results` above 20 needs a higher `candidates`.
 - `min_score` is a score threshold, off by default.
+
+## Client settings
+
+```toml
+[client]
+connect_timeout_seconds = 2.0     # how long to wait to reach the memory server
+request_timeout_seconds = 30.0    # how long to wait for the whole request
+```
+
+- Both are numbers of seconds above 0 and at most 3600, and both may be left out.
+- A request that outlasts `request_timeout_seconds` fails with `request_failed`;
+  a server that cannot be reached within `connect_timeout_seconds` fails with
+  `server_unreachable`, after the client has tried again a few times.
