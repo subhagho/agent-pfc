@@ -105,6 +105,13 @@
         "choice": "Keep retry defaults fixed",
         "rationale": "Owner decision 2026-12-02: only the two time limits are settings; retries are fixed (3 attempts, 0.2 s, connection failures only).",
         "resolvedAt": "2026-12-02T15:16:43.083Z"
+      },
+      "q3df9d657": {
+        "question": "The call sites for Transport and its entities are cited by relation, not by use, as no client code exists yet.",
+        "status": "resolved",
+        "choice": "Accept relation-based evidence",
+        "rationale": "s7 builds the first client code, so no call sites exist; the plan's tasks create them and the tests verify them.",
+        "resolvedAt": "2026-12-02T15:17:09.179Z"
       }
     }
   },

@@ -552,6 +552,8 @@ Keep the transport interface, the retry rule and the failure mapping, but give t
   - **ignored**: left to implementer judgment — The request size limit and whether it is configurable are for the server design; s7 only limits what the client reads (16 MiB default). _(2026-12-02T15:16:14.422Z)_
 - `qc32a29e3` — The retry count and wait are fixed defaults of RetryPolicy, not settings, as only the two time limits were asked to be settings.
   - **resolved**: Keep retry defaults fixed — Owner decision 2026-12-02: only the two time limits are settings; retries are fixed (3 attempts, 0.2 s, connection failures only). _(2026-12-02T15:16:43.083Z)_
+- `q3df9d657` — The call sites for Transport and its entities are cited by relation, not by use, as no client code exists yet.
+  - **resolved**: Accept relation-based evidence — s7 builds the first client code, so no call sites exist; the plan's tasks create them and the tests verify them. _(2026-12-02T15:17:09.179Z)_
 
 ## Citations
 
