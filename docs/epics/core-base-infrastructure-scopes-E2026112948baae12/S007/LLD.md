@@ -538,6 +538,11 @@ Keep the transport interface, the retry rule and the failure mapping, but give t
 - The retry count and wait are fixed defaults of RetryPolicy, not settings, as only the two time limits were asked to be settings.
 - The call sites for Transport and its entities are cited by relation, not by use, as no client code exists yet.
 
+## Resolved questions
+
+- `qccc79684` — HLD ownership of MemoryClient: AMD-9 says it belongs to s7, but the HLD boundary of s7 lists no owned or consumed contract and no dependency, so s7 consumes sc7; an amendment that adds s7 as a consumer of sc7, sc1, sc4, sc5 and sc2 is not filed here.
+  - **resolved**: s7 owns MemoryClient — Project owner chose on 2026-12-02 that s7 owns MemoryClient, as AMD-9 states. _(2026-12-02T15:11:19.002Z)_
+
 ## Citations
 
 - **[[c1]]** `doc` `docs/epics/core-base-infrastructure-scopes-E2026112948baae12/HLD.md` — "Memory server contract and client"

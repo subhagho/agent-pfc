@@ -63,6 +63,15 @@
       "description": "",
       "references": [],
       "attachments": []
+    },
+    "questionResolutions": {
+      "qccc79684": {
+        "question": "HLD ownership of MemoryClient: AMD-9 says it belongs to s7, but the HLD boundary of s7 lists no owned or consumed contract and no dependency, so s7 consumes sc7; an amendment that adds s7 as a consumer of sc7, sc1, sc4, sc5 and sc2 is not filed here.",
+        "status": "resolved",
+        "choice": "s7 owns MemoryClient",
+        "rationale": "Project owner chose on 2026-12-02 that s7 owns MemoryClient, as AMD-9 states.",
+        "resolvedAt": "2026-12-02T15:11:19.002Z"
+      }
     }
   },
   "body": {
