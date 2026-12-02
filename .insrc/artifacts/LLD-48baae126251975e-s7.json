@@ -92,6 +92,12 @@
         "choice": "Use system certificates",
         "rationale": "Owner chose httpx on 2026-12-02; it installs here only with --system-certs, and uv.lock records it.",
         "resolvedAt": "2026-12-02T15:15:19.189Z"
+      },
+      "q40dff3dd": {
+        "question": "The request size limit belongs to the server design; the client limits only what it reads, at 16 MiB by default.",
+        "status": "ignored",
+        "rationale": "The request size limit and whether it is configurable are for the server design; s7 only limits what the client reads (16 MiB default).",
+        "resolvedAt": "2026-12-02T15:16:14.422Z"
       }
     }
   },
