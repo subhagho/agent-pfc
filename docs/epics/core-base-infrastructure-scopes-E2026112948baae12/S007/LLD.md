@@ -550,6 +550,8 @@ Keep the transport interface, the retry rule and the failure mapping, but give t
   - **resolved**: Use system certificates — Owner chose httpx on 2026-12-02; it installs here only with --system-certs, and uv.lock records it. _(2026-12-02T15:15:19.189Z)_
 - `q40dff3dd` — The request size limit belongs to the server design; the client limits only what it reads, at 16 MiB by default.
   - **ignored**: left to implementer judgment — The request size limit and whether it is configurable are for the server design; s7 only limits what the client reads (16 MiB default). _(2026-12-02T15:16:14.422Z)_
+- `qc32a29e3` — The retry count and wait are fixed defaults of RetryPolicy, not settings, as only the two time limits were asked to be settings.
+  - **resolved**: Keep retry defaults fixed — Owner decision 2026-12-02: only the two time limits are settings; retries are fixed (3 attempts, 0.2 s, connection failures only). _(2026-12-02T15:16:43.083Z)_
 
 ## Citations
 

@@ -98,6 +98,13 @@
         "status": "ignored",
         "rationale": "The request size limit and whether it is configurable are for the server design; s7 only limits what the client reads (16 MiB default).",
         "resolvedAt": "2026-12-02T15:16:14.422Z"
+      },
+      "qc32a29e3": {
+        "question": "The retry count and wait are fixed defaults of RetryPolicy, not settings, as only the two time limits were asked to be settings.",
+        "status": "resolved",
+        "choice": "Keep retry defaults fixed",
+        "rationale": "Owner decision 2026-12-02: only the two time limits are settings; retries are fixed (3 attempts, 0.2 s, connection failures only).",
+        "resolvedAt": "2026-12-02T15:16:43.083Z"
       }
     }
   },
