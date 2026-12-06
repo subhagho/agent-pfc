@@ -115,6 +115,13 @@ class MemoryClient:
         except Failure as failure:
             self._record(operation, failure.kind.value, started, tries[0])
             raise
+        except Exception:
+            # Whatever else goes wrong is a failed call like any other.
+            self._record(operation, FailureKind.REQUEST_FAILED.value, started, tries[0])
+            raise Failure(
+                FailureKind.REQUEST_FAILED,
+                f"the request {operation} could not be completed",
+            ) from None
         self._record(operation, "ok", started, tries[0])
         return result
 

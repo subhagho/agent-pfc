@@ -318,3 +318,21 @@ def test_a_call_after_a_failed_call_works() -> None:
     ):
         assert raised(lambda: memory.register(request)).kind is kind
     assert memory.register(request) == response
+
+
+def test_an_unexpected_error_in_a_call_is_a_failed_call_with_a_record(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import agent_pfc.core.client.client as module
+
+    def broken(message: object) -> object:
+        raise RecursionError("too deep")
+
+    monkeypatch.setattr(module, "encode_message", broken)
+    request, _ = pairs()["register"]
+    recorder = FakeRecorder()
+    memory = MemoryClient(FakeTransport(), recorder, None, FakeSleep())
+    with pytest.raises(Failure) as caught:
+        memory.register(request)
+    assert caught.value.kind is FailureKind.REQUEST_FAILED
+    assert len(recorder.records) == 1
