@@ -333,3 +333,36 @@ def test_a_path_that_cannot_be_sent_and_a_redirect_are_request_failed() -> None:
         assert caught.value.kind is FailureKind.REQUEST_FAILED
         assert "302" in caught.value.message
         assert sleep.waits == []
+
+
+def test_a_connect_that_times_out_is_unreachable_and_tried_again() -> None:
+    import httpx
+
+    from agent_pfc.core.client.httpx_transport import _translated
+
+    assert isinstance(_translated(httpx.ConnectTimeout("slow")), Unreachable)
+    assert isinstance(_translated(httpx.ReadTimeout("slow")), TimedOut)
+    request, _ = pairs()["register"]
+    steps = [Unreachable("slow connect"), Unreachable("slow connect"), Unreachable("x")]
+    sleep = FakeSleep()
+    from test_client import FakeTransport
+
+    client = MemoryClient(FakeTransport(*steps), FakeRecorder(), None, sleep)
+    with pytest.raises(Failure) as caught:
+        client.register(request)
+    assert caught.value.kind is FailureKind.SERVER_UNREACHABLE
+    assert len(sleep.waits) == 2
+
+
+def test_the_transport_asks_for_an_answer_that_is_not_compressed() -> None:
+    request, response = pairs()["register"]
+    seen: list[str] = []
+
+    def compatible(handler: BaseHTTPRequestHandler, body: bytes) -> None:
+        seen.append(handler.headers.get("Accept-Encoding", ""))
+        reply(handler, 200, json.dumps(encode_message(response)).encode())
+
+    with serving(compatible) as settings:
+        client, _ = memory(settings)
+        assert client.register(request) == response
+    assert seen == ["identity"]

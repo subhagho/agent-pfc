@@ -102,7 +102,12 @@ class HttpxTransport:
             "POST",
             path,
             content=body,
-            headers={"Content-Type": "application/json"},
+            # Not compressed: the limit is of the bytes that are read, and a small
+            # compressed answer could otherwise grow far past it in one chunk.
+            headers={
+                "Content-Type": "application/json",
+                "Accept-Encoding": "identity",
+            },
         ) as response:
             declared = response.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > self._max_answer_bytes:
@@ -121,10 +126,12 @@ def _translated(error: BaseException) -> BaseException:
     """What the client is told for an error of the call."""
     if isinstance(error, TimedOut | Unreachable | Failure):
         return error
+    # Nothing was sent before a connection was made, so a connect that timed out
+    # is as safe to try again as one that was refused.
+    if isinstance(error, httpx.ConnectError | httpx.ConnectTimeout):
+        return Unreachable("the server could not be reached")
     if isinstance(error, httpx.TimeoutException):
         return TimedOut("a time limit passed")
-    if isinstance(error, httpx.ConnectError):
-        return Unreachable("the server could not be reached")
     if isinstance(error, httpx.HTTPError):
         return _failed("the connection broke")
     if isinstance(error, httpx.InvalidURL):
