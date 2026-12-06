@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-b656e937-d507-4039-a916-e34dad686181",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-01T05:54:33.851Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "8edfbae5fa0e4e83d1d2bdbfb8761594c7f7834e3c2524c10ee31b781171c62b",
+        "at": "2026-12-01T05:54:33.853Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-48baae126251975e-5",
+    "epicSlug": "core-base-infrastructure-scopes",
+    "hldBaseRunId": "wf-1795946575257-si57if",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc9",
+      "method": {
+        "name": "InferenceModel",
+        "signature": "interface InferenceModel { modelName: string; complete(instructions: string, text: string, answerShape: object): object }",
+        "purpose": "The one provider-neutral interface an inference backend implements. With it sc9 changes as follows, and this description replaces the sketch where they differ. Extractor keeps modelName and extract; compare moves to a Comparer interface; a TermWriter interface gives relatedTerms(instruction). All three are implemented over InferenceModel. An addition is { entry, vector, terms: { text, vector }[] }, and one change carries vectors of one embedding identity. EntryStore.search takes a list of query vectors and returns one ranked list per vector, each at most limit long, an entry once per list, matching entry text and terms. similar also matches text and terms. ProjectStore gains deleteProject(project), removing the project's entries, history included, then its record. In sc8, modelDigest and quantization become optional, Embedder gains encodeQuery(texts), the cache keys queries apart from stored text, and failures are the shared Failure."
+      }
+    },
+    "rationale": "Decided by the project owner on 2026-12-01: an inference model interface beneath separate task interfaces, optional digest and quantization, a query method on the embedder, similar matching text and terms, and a query made of several phrases with a result list each (requirements Q16 to Q18). Requirements E15, C25 and P8 also need related terms and project deletion.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1796098883430-um6va0",
+      "storyId": "s5",
+      "stepId": "s4"
+    },
+    "proposedAt": "2026-12-01T05:54:33.827Z"
+  },
+  "citations": [
+    {
+      "id": "r1",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md"
+    }
+  ]
+}

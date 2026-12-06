@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-9d5df0d9-bbb7-4502-ba69-9248594a9585",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T15:20:12.327Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "envelope": {
+      "description": "The body of a failed answer, in core/common",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s7",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s7",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#30",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "f81747c046b1173da5d49d5647f83a8425f6a015ca12268cb46bed9d474ce9c0",
+        "at": "2026-12-02T15:20:12.327Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T15:20:12.329Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "The body of a failed answer, in core/common",
+    "summary": "Add src/agent_pfc/core/common/contract_error.py with ErrorAnswer (version, kind, message) and failure_from_error_body(status, body), which never raises. This is the disclosed change to s4's core/common and s7's first task.",
+    "size": "M",
+    "order": 1,
+    "acceptanceChecks": [
+      "ErrorAnswer rejects a version that is not a ContractVersion, a kind that is not a FailureKind and a blank message with an invalid_input Failure",
+      "ErrorAnswer encodes and decodes through encode_value and decode_value like the other contract values",
+      "failure_from_error_body returns the kind and message of a valid ErrorAnswer, and request_failed with the status when the body is empty, not JSON or not an ErrorAnswer",
+      "failure_from_error_body returns incompatible_version for a body that names a version this side cannot understand, and cuts a very long message to a bound",
+      "failure_from_error_body never raises for any status or body, and never repeats a body that is not valid in its message",
+      "contract_error passes the contract restrictions of tests/test_architecture.py, and its name is added to the contract-module list there"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_error.py: ErrorAnswer rejects a bad version, a bad kind and a blank message"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_error.py: ErrorAnswer encodes and decodes through the contract codec"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_error.py: failure_from_error_body gives the server's kind and message, or request_failed with the status"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_error.py: failure_from_error_body gives incompatible_version for a version this side cannot understand and cuts a long message"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_error.py: failure_from_error_body never raises and never repeats an invalid body"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: contract_error follows the contract module restrictions"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

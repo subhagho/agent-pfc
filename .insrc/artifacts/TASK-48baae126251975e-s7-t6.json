@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-3d26c290-3ab0-4c94-bd0f-9734caf02bb6",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T15:20:12.365Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "envelope": {
+      "description": "Architecture rules for the client",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s7",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s7",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s7-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#35",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "03756db1250949c32e8eee22393e74bc1eb1cb18b03ddcb48d37bbaea74cc653",
+        "at": "2026-12-02T15:20:12.365Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T15:20:12.368Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Architecture rules for the client",
+    "summary": "Extend tests/test_architecture.py so that only the transport module may import httpx, core.client keeps to its row of the table, and the earlier stories' rules keep holding with the new modules.",
+    "size": "S",
+    "order": 6,
+    "acceptanceChecks": [
+      "Only the httpx transport module imports httpx, and the test names any other module of the project that does, with examples of a violation and of what is allowed",
+      "No module of core.client other than the transport imports a backend, HTTP or standard-library network library",
+      "The whole-core test that no module imports a model runtime or store library still passes with httpx in the tree",
+      "The rules for the contract modules of s4 still hold for contract_error",
+      "The earlier stories' suite still passes with the client modules, the table of allowed imports unchanged"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: only the httpx transport module imports httpx"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: no other module of core.client imports a backend, HTTP or network library"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: no module of the core imports a model runtime or store library with httpx in the tree"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the contract module rules still hold for contract_error"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the earlier stories' suite still passes with the client modules"
+      }
+    ],
+    "planTaskId": "t6"
+  },
+  "citations": []
+}

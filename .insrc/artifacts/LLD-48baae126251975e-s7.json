@@ -36,7 +36,7 @@
     "storyTitle": "Call the memory server through one shared client",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "completed",
       "revision": {
         "number": 1,
         "contentHash": "9d26693dd9766217b91d3f2a1c318d9e673141bb231bfc745224bdeb6a26144a",

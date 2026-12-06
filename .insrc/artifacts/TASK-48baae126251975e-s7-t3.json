@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-3c70ac70-a09a-49dc-a991-0ea17700b064",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T15:20:12.337Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "envelope": {
+      "description": "The transport interface, the retry rule and the recorder interface",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s7",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s7",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#32",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "eabf3c8acaf59fe68870620415c5446fdf7e07dc5aac0d9239fa166ae8d9694a",
+        "at": "2026-12-02T15:20:12.337Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T15:20:12.339Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "The transport interface, the retry rule and the recorder interface",
+    "summary": "Create core/client with Transport, TransportAnswer, Unreachable, TimedOut, RetryPolicy and ActivityRecorder, as separate modules by subject, with no httpx and no client logic.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "TransportAnswer refuses a status outside 100 to 599 and a body that is not bytes, with an invalid_input Failure",
+      "RetryPolicy has the defaults 3 and 0.2 and refuses attempts that are not whole numbers from 1 to 10 and a wait that is not a number from 0 to 10, including flags",
+      "Unreachable and TimedOut are exceptions of their own that the client can tell apart from a Failure",
+      "Activity.record of core.activity satisfies ActivityRecorder, and a fake with the same method satisfies it too",
+      "core.client imports only core.common, core.utils, core.config and core.activity, as its row of the table in tests/test_architecture.py says",
+      "core/client/__init__.py holds only a docstring, and core.client is not added to the namespace set"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_client_parts.py: TransportAnswer refuses a bad status and a body that is not bytes"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client_parts.py: RetryPolicy has the defaults and refuses bad attempts and waits"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client_parts.py: Unreachable and TimedOut are not Failures"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client_parts.py: Activity.record and a fake both satisfy ActivityRecorder"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: core.client follows its row of the import table"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: core.client is a package whose __init__ holds only a docstring"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

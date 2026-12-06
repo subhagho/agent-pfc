@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-a598abe9-79e1-466d-bf1a-6a435ab81143",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T15:20:12.359Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "envelope": {
+      "description": "The httpx transport and the dependency",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s7",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s7",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s7-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s7-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s7-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#34",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "7be91a8e2a82604d75b0131f8d0caf8ab7bb80b2ce65ce60f5f920b97e00f857",
+        "at": "2026-12-02T15:20:12.360Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T15:20:12.362Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "The httpx transport and the dependency",
+    "summary": "Add HttpxTransport as the only module that imports httpx, with the connect and request limits of ClientSettings and an answer limit, add httpx to pyproject.toml and uv.lock with uv's --system-certs flag, and test it with a standard-library HTTP server in a thread on port 0.",
+    "size": "L",
+    "order": 5,
+    "acceptanceChecks": [
+      "A test reads pyproject.toml and uv.lock and finds httpx in both, as added with uv's --system-certs flag, and the whole suite still runs",
+      "A request sent through HttpxTransport to a compatible local server returns its status and whole body, through MemoryClient as an answer of the defined type",
+      "A port nobody listens on raises Unreachable, and MemoryClient turns it into server_unreachable after its tries",
+      "An answer slower than the request limit raises TimedOut, and the client turns it into request_failed",
+      "An answer longer than max_answer_bytes is not read further and is request_failed, and a connection that breaks after it was made is request_failed",
+      "An incompatible answer and a failure answer from the local server give incompatible_version and the kind the server named"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_client_httpx.py: pyproject.toml and uv.lock both name httpx"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_client_httpx.py: a request sent through the httpx transport to a compatible local server returns its answer"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_client_httpx.py: a call to a port nobody listens on raises server_unreachable"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_client_httpx.py: an answer slower than the request limit raises request_failed"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_client_httpx.py: a too-long answer and a broken connection are request_failed"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_client_httpx.py: an incompatible answer and a failure answer give the shared failure"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}

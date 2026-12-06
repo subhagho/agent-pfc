@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-26153523-23c0-461d-be49-a326523b5f22",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T15:20:12.342Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "envelope": {
+      "description": "MemoryClient and its typed methods",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s7",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s7",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s7-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-48baae126251975e-s7-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#33",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "4839fb4dd8bb430e70d8ada3563ba5183926bf6921a01a9024e2296575166b53",
+        "at": "2026-12-02T15:20:12.342Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T15:20:12.344Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "MemoryClient and its typed methods",
+    "summary": "Add MemoryClient with one generic call and the nine typed methods, over a Transport, with the retry of a refused connection and one activity record per call, tested against a fake transport, a fake recorder and a recording sleep.",
+    "size": "L",
+    "order": 4,
+    "acceptanceChecks": [
+      "Each of the nine methods encodes its request with encode_message, sends it to OPERATION_PATHS for its operation and returns the answer type of that operation",
+      "A refused connection is tried again up to the attempts of RetryPolicy with the wait passed to sleep, and then raises server_unreachable; a time-out is never retried and raises request_failed",
+      "A status other than 200 raises the Failure of failure_from_error_body, and an error answer of kind incompatible_version or an answer of a version this side cannot understand raises incompatible_version",
+      "An answer that is not of the defined form, an empty body with status 200, or a query answer with a different number of lists than the phrases raises request_failed and no partial answer is returned",
+      "Each call writes one activity record with the operation, the outcome and the duration and never the request text, and records the number of tries when there was more than one",
+      "A recorder that raises, and one that refuses a record with invalid_input, does not change the result or the Failure of the call",
+      "The client keeps no state between calls, so a call after a failed call works"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: every operation sends its request to its path and returns an answer of the defined type"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: a refused connection is tried again and then raises server_unreachable, and a time-out is not retried"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: a failure answer and an incompatible version raise the shared failure"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: an answer not of the defined form raises request_failed and returns no partial answer"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: every call writes one activity record with the operation and outcome and never the request text"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: a recorder that raises does not change the result of the call"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: a call after a failed call works"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

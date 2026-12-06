@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-37f93fc5-e386-44f9-b5c8-c9c86dd56c7c",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T15:20:12.332Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "envelope": {
+      "description": "Time limits in the settings",
+      "parent": {
+        "entityId": "STORY-48baae126251975e-s7",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-48baae126251975e-s7",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "binding": {
+        "reference": {
+          "entityId": "subhagho/agent-pfc#31",
+          "type": "github:issue",
+          "relation": "tracked-by"
+        },
+        "createdAtRevision": 1,
+        "posted": []
+      },
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "7eaef6254afdcc48635e415a787c0f636705d9f87c49116e4291f3c4c3883224",
+        "at": "2026-12-02T15:20:12.332Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-02T15:20:12.334Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Time limits in the settings",
+    "summary": "Add ClientSettings (connect_timeout_seconds 2.0, request_timeout_seconds 30.0) to core/common/settings.py, a client field on Settings with a default, a client table in the loader that refuses unknown names, and a client section in the README. This is the disclosed extension of s2's settings.",
+    "size": "M",
+    "order": 2,
+    "acceptanceChecks": [
+      "ClientSettings has the defaults 2.0 and 30.0 and accepts a limit above zero and at most 3600, including both bounds",
+      "ClientSettings refuses a limit that is zero, negative, above 3600, not a number, not finite or a flag, with an invalid_input Failure naming the field, as the other settings do, and load_settings reports it as invalid_configuration naming the file",
+      "Settings has a client field whose default is ClientSettings(), so the Settings built in tests/test_config.py and tests/test_settings.py still build unchanged",
+      "load_settings reads a client table, gives the defaults when the file has none, and refuses an unknown name in it and an unknown top-level name as before",
+      "The README describes the client table, its two settings and their defaults",
+      "Every existing test of the settings and the loader still passes"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_settings.py: ClientSettings has the defaults and accepts both bounds"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_settings.py: ClientSettings refuses a bad limit naming the field"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_settings.py: Settings has a client field with a default"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: load_settings reads the client table and refuses unknown names"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: the README describes the client table and its defaults"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_config.py: every existing settings and loader test still passes"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

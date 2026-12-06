@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 17,
+        "contentHash": "3af1eabc5456c1335920fa8589b27dea8dd07ed25e79e61362c54a7b69c426b7",
+        "at": "2026-12-06T14:49:26.820Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 17,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-06T15:00:07.975Z",
+        "override": {
+          "reason": "automated code review unavailable; human review"
+        }
+      }
+    },
+    "workflow": "build",
+    "runId": "store-bd14c8b2-7356-4ccc-a924-3493be1f624b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-02T17:23:14.266Z",
+    "epicCreatedAt": "2026-11-29T09:19:53.523Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "48baae126251975e",
+    "storyId": "s7",
+    "revision": 17,
+    "updatedAt": "2026-12-06T14:48:44.534Z",
+    "authoredBy": "controller",
+    "epicSlug": "core-base-infrastructure-scopes"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      },
+      {
+        "id": "t5",
+        "passed": true
+      },
+      {
+        "id": "t6",
+        "passed": true
+      }
+    ],
+    "summary": "Epic impact: story s7 (call the memory server through one shared client). Follow-up of the code review: a connect that times out is now server_unreachable and retried; a compressed answer is refused and the raw bytes are read, so the answer limit holds (test_a_compressed_answer_is_refused_before_it_is_expanded, a 50 MB gzip bomb of under 100 KB, fails without the change).",
+    "testRecord": {
+      "md": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S007/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_error.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_architecture.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_error.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": ".insrc/artifacts/DEF-48baae126251975e.json"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "README.md"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/config/loader.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_config.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/__init__.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/recording.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/retry.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/transport.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_client_parts.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/client.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_client.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "pyproject.toml"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/httpx_transport.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_client_httpx.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "uv.lock"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      },
+      {
+        "target": {
+          "file": "docs/epics/core-base-infrastructure-scopes-E2026112948baae12/S007/HTTPX.md"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-06T14:48:44.534Z"
+      }
+    ],
+    "commit": "a3ba484"
+  },
+  "citations": []
+}
