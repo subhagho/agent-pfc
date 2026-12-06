@@ -366,3 +366,27 @@ def test_the_transport_asks_for_an_answer_that_is_not_compressed() -> None:
         client, _ = memory(settings)
         assert client.register(request) == response
     assert seen == ["identity"]
+
+
+def test_a_compressed_answer_is_refused_before_it_is_expanded() -> None:
+    import gzip
+
+    request, _ = pairs()["register"]
+    bomb = gzip.compress(b"0" * 50_000_000)
+    assert len(bomb) < 100_000
+
+    def compressed(handler: BaseHTTPRequestHandler, body: bytes) -> None:
+        handler.send_response(200)
+        handler.send_header("Content-Encoding", "gzip")
+        handler.send_header("Content-Length", str(len(bomb)))
+        handler.end_headers()
+        handler.wfile.write(bomb)
+
+    with serving(compressed) as settings:
+        client, sleep = memory(settings, max_answer_bytes=1_000_000)
+        with pytest.raises(Failure) as caught:
+            client.register(request)
+    assert caught.value.kind is FailureKind.REQUEST_FAILED
+    # Refused for being compressed, not for its length once expanded.
+    assert "compressed" in caught.value.message
+    assert sleep.waits == []

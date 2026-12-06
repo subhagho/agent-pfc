@@ -102,8 +102,7 @@ class HttpxTransport:
             "POST",
             path,
             content=body,
-            # Not compressed: the limit is of the bytes that are read, and a small
-            # compressed answer could otherwise grow far past it in one chunk.
+            # Asked for uncompressed; an answer that is compressed is refused below.
             headers={
                 "Content-Type": "application/json",
                 "Accept-Encoding": "identity",
@@ -112,8 +111,13 @@ class HttpxTransport:
             declared = response.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > self._max_answer_bytes:
                 raise _failed("the answer is longer than the limit")
+            # A compressed answer could grow far past the limit in one chunk when
+            # it is decoded, so one is not accepted, and the bytes are read raw.
+            encoding = response.headers.get("content-encoding", "").strip().lower()
+            if encoding not in ("", "identity"):
+                raise _failed("the answer is compressed")
             received = bytearray()
-            for chunk in response.iter_bytes():
+            for chunk in response.iter_raw():
                 received += chunk
                 if len(received) > self._max_answer_bytes:
                     raise _failed("the answer is longer than the limit")
