@@ -102,3 +102,45 @@ Per-message drops in the kept Claude sessions: 48,399 records with no text, 302 
 ### How to repeat the run
 
 The scripts are in `tools/real_conversations/` (see its README): `baseline.py` for the run before any filter, `prefixes.py` to find harness text, `filter_run.py` for the candidate rules and `residual.py` for what the filter keeps. Each prints counts only. They are as they were run, apart from moving the shared code so that `residual.py` imports it, and typing the counters so that `mypy .` passes.
+
+## Run 2 — 2026-12-07
+
+### Scope
+
+- **Tested:** the same core definitions over one exported Codex chat about another project, supplied by the owner as a JSON file outside the repo (`history` list of records). One thread, with the turns from before compaction kept; the export says nothing is truncated.
+- **Method:** `tools/real_conversations/export_run.py <file>`. The export text is not stored in the repo, and the log holds counts only.
+
+### Data
+
+| Item | Count |
+|---|---|
+| Message records | 203 (23 user, 180 agent) |
+| Tool records (calls and results) | 510, not messages |
+| Span | 2026-06-18 to 2026-12-07 |
+| Blank texts, NUL characters | 0, 0 |
+| Texts over 20,000 characters | 0 (longest user text 19,003) |
+
+### Results
+
+- Harness filter: 3 user messages dropped (`# AGENTS.md instructions` and `<environment_context`), the first of them being the first message of the thread. 20 user and 180 agent messages kept; `Source`, `Message` and `Checkpoint` accepted all of them.
+- **Resume check:** a checkpoint was cut after each of the 200 kept messages. Resuming from each position returned exactly the following messages, with no loss and no repeat (0 wrong of 200).
+- Positions (`source_record_index`) are unique and increasing. Timestamps are in order. One text is repeated.
+- Real user messages: 20, from 21 to 4,085 characters, median about 1,100. Agent messages: median 197, longest 1,949.
+
+### Findings
+
+**F13 — A new input format, not a core gap (info).** The export keeps `history[]` records with `content` parts, and tool records carry no `content`. A reader for it is parser work. The core needed no change.
+
+**F14 — Resume by record position holds (info).** Counting records, not messages, as the position (see F4) resumed correctly at every cut in a 1,400-record session with 510 tool records between the messages.
+
+**F15 — Long runs of agent messages (medium).** 161 of the 180 agent messages follow another agent message with no user turn between them. They are short progress notes, mostly narrating tool use. A window builder must not assume that user and agent turns alternate, and extraction from this agent text has little to find in it.
+
+**F16 — First real conversation with long human turns (info).** The 20 user messages carry the content. Earlier runs had mostly short or repeated user turns. This is the best real input so far for extraction tests later, but it is a single thread of one person.
+
+### Not covered
+
+One thread, 20 real user messages, one machine. Claude Code transcripts for the owner's AFM project no longer exist (older than the 30-day cleanup); only the typed prompts remain in `~/.claude/history.jsonl`, with no agent turns. ChatGPT's desktop store is encrypted; an official export would be needed.
+
+### Open questions
+
+6. Should long runs of agent progress notes (F15) be joined, or skipped, before extraction?
