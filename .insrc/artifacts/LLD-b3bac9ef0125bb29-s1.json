@@ -66,6 +66,13 @@
         "choice": "Person supplies metadata",
         "rationale": "Owner decision 2026-12-07: use the revision and SHA-256 read from the host's response headers (Qwen3 Embedding 370f27d7550e0def9b39c1f16d3fbaa13aa67728 / 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; Gemma 675cff42a74c774d6cb76f76d8eacb49b48c9b93 / fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634). The bytes are not hashed; the live check is reported by the builder.",
         "resolvedAt": "2026-12-07T12:39:32.606Z"
+      },
+      "qc607e8e1": {
+        "question": "The shipped manifest file must be included in the built package by uv_build; this is checked in the last migration step.",
+        "status": "resolved",
+        "choice": "Package-local manifest",
+        "rationale": "manifest.toml already lives inside the package tree at src/agent_pfc/core/models/, so no move is needed; the build task verifies it is in the built wheel.",
+        "resolvedAt": "2026-12-07T12:39:46.308Z"
       }
     }
   },

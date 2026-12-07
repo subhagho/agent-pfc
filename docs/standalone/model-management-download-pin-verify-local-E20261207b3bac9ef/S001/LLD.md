@@ -364,6 +364,8 @@ As in a1, and a new models.manifest setting in config.toml names another file to
 
 - `qab3208d3` — The real revision and SHA-256 of the two default files are not known and must be fetched from the model host before the manifest entries can be written; a person with network access supplies them or the builder reports them.
   - **resolved**: Person supplies metadata — Owner decision 2026-12-07: use the revision and SHA-256 read from the host's response headers (Qwen3 Embedding 370f27d7550e0def9b39c1f16d3fbaa13aa67728 / 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; Gemma 675cff42a74c774d6cb76f76d8eacb49b48c9b93 / fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634). The bytes are not hashed; the live check is reported by the builder. _(2026-12-07T12:39:32.606Z)_
+- `qc607e8e1` — The shipped manifest file must be included in the built package by uv_build; this is checked in the last migration step.
+  - **resolved**: Package-local manifest — manifest.toml already lives inside the package tree at src/agent_pfc/core/models/, so no move is needed; the build task verifies it is in the built wheel. _(2026-12-07T12:39:46.308Z)_
 
 ## Citations
 
