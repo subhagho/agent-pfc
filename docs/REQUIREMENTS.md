@@ -149,7 +149,7 @@ E1: that design decisions count as instructions is agreed.
 | M6 | The memory service installer installs llama.cpp, used as a Python library. | Agreed |
 | M7 | Support Linux, macOS and Windows. | Agreed |
 | M8 | First targets: macOS on Apple silicon, Linux x64 and ARM64, Windows x64. | Proposed |
-| M9 | Downloads are pinned to a revision and verified by checksum. A failure never substitutes another model. | Proposed |
+| M9 | Downloads are pinned to a revision and verified by checksum. A failure never substitutes another model. | Agreed |
 | M10 | Entries embedded by different embedding models are never mixed. Changing the model means re-embedding. | Agreed |
 | M11 | Model calls go through interfaces that name no provider. Configuration routes each call to a local or external model. | Agreed |
 | M12 | Inference and embedding are configured separately, each with its own mode, provider and model. All inference work uses the one inference setting. | Agreed |
