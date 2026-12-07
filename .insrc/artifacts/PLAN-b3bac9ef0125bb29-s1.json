@@ -1,0 +1,465 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1796647193946-lrs74z",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T12:42:04.123Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 129867,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "epicSlug": "model-management-download-pin-verify-local",
+    "storyId": "s1",
+    "lldRunId": "wf-1796627096098-ti6vyw",
+    "lldEffectiveHash": "b3bac9ef0125bb29efbb92a19c4b22d9a9f5f74fb913cce2fb1268510e89018b",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "50dbf8dfacf25ee173811d7ed6797fbd272ff5c48cb7f0ccfb0181be0fd3e3f3",
+        "at": "2026-12-07T12:42:04.209Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:32.595Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "579f57bbab90a57438e4d2bdc602f16989c43cd6"
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "The build adds a small models package in eight ordered tasks. First the shared checked pin type and the two protocols go into common, then the manifest parser and the shipped manifest.toml with the two default pins. Then the store is built in two steps, the present-file path and the download-verify-replace path, against a fake fetcher, followed by the httpx fetcher against a mocked host. The architecture test is widened last, and a packaging check and a header re-read report close the work. The pins come from the host's response headers and are not verified by hashing the bytes."
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Shared types and protocols in common",
+        "summary": "Add src/agent_pfc/core/common/models.py with ManifestEntry (frozen, checked: names follow the ModelChoice download rules, revision non-blank with no whitespace, sha256 64 lowercase hex) and the ModelFetcher and ModelStore protocols. ManifestEntry sits in common, not in the models package, so the protocol can name it without common depending on the models package. The LLD left this placement open; the builder reports it in the BUILD record.",
+        "size": "M",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "A valid ManifestEntry is accepted and a bad name, blank or spaced revision, or sha256 that is not 64 lowercase hex raises Failure(invalid_configuration) naming the field",
+          "ModelFetcher and ModelStore are Protocols with the LLD signatures",
+          "common imports nothing from the new models package; mypy passes"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_models_manifest.py: a valid ManifestEntry is accepted; a bad name, a blank or spaced revision and a sha256 that is not 64 lowercase hex each raise invalid_configuration naming the field"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Manifest, parse and packaged loader",
+        "summary": "Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated entries; pin_for refuses an unlisted or external choice naming the model), the pure parse_manifest over TOML text (tomllib, array of tables models, unknown or missing keys refused, message never repeats the text), and load_packaged_manifest reading manifest.toml through importlib.resources.",
+        "size": "M",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key and a repeated entry",
+          "pin_for returns the pin of a listed choice and raises invalid_configuration naming the model for an unlisted one",
+          "load_packaged_manifest raises invalid_configuration when the resource is missing or invalid"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_models_manifest.py: parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key, a bad sha256, a blank or spaced revision, a bad name and a repeated entry"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_manifest.py: pin_for returns the pin of a listed choice and refuses an unlisted one naming the model"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_manifest.py: load_packaged_manifest raises invalid_configuration when the resource is missing or invalid"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Ship manifest.toml with the two default pins",
+        "summary": "Add src/agent_pfc/core/models/manifest.toml listing the two defaults with the revisions and SHA-256 values the owner accepted from the host's response headers: Qwen/Qwen3-Embedding-0.6B-GGUF file Qwen3-Embedding-0.6B-Q8_0.gguf at 370f27d7550e0def9b39c1f16d3fbaa13aa67728, sha256 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; google/gemma-4-E2B-it-qat-q4_0-gguf file gemma-4-E2B_q4_0-it.gguf at 675cff42a74c774d6cb76f76d8eacb49b48c9b93, sha256 fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634. The values are not verified by hashing the bytes; a comment in the file says so.",
+        "size": "S",
+        "order": 3,
+        "dependsOn": [
+          "t2"
+        ],
+        "acceptanceChecks": [
+          "load_packaged_manifest returns both defaults and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_models_manifest.py: the shipped manifest loads and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "LocalModelStore: refusals and the present-file path",
+        "summary": "Add LocalModelStore with ensure up to the point of a download: refuse an external or unlisted choice before any request, join model_dir/provider/model/file, hash the present file on every call and return its path when it matches the pin with no fetch. A present file that does not match, or an absent one, goes to the download path of the next Task. No caching.",
+        "size": "M",
+        "order": 4,
+        "dependsOn": [
+          "t1",
+          "t2"
+        ],
+        "acceptanceChecks": [
+          "An external choice and an unlisted choice raise invalid_configuration before the fake fetcher is called",
+          "A present file with the right checksum is returned with no fetch",
+          "The present file is hashed on every call, with nothing remembered between calls"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: an external choice and an unlisted choice raise invalid_configuration before the fake fetcher is called"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a present file with the right checksum is returned with no fetch"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: the present file is hashed on every call, so a file changed between two calls is caught"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "LocalModelStore: download, verify and replace",
+        "summary": "Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry.",
+        "size": "M",
+        "order": 5,
+        "dependsOn": [
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "An absent file is downloaded through a fake fetcher, verified and kept at model_dir/provider/model/file",
+          "A present file with a wrong checksum is replaced only after a verified download",
+          "A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name",
+          "A stale .part is discarded and a held one makes the second call fail without touching it"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a model that is absent is downloaded, verified and kept at model_dir/provider/model/file"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a present file with a wrong checksum is replaced only after a verified download, and is left untouched when the download fails"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a checksum mismatch, a failed fetch and an unwritable folder each raise backend_failed and leave no .part and no file under the final name"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a failed fetch requests no other model or revision"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a stale .part is discarded and a second ensure while one is held fails and leaves it alone"
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "title": "HttpxFetcher",
+        "summary": "Add the one new module that imports httpx: a ModelFetcher for the huggingface provider that requests only the URL of the pinned revision, sends no credentials, streams to destination in chunks, turns 401 and 403 into backend_failed saying access was refused, other statuses, transport errors and timeouts into backend_failed, and an unsupported provider into invalid_configuration with no request.",
+        "size": "M",
+        "order": 6,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "Against httpx.MockTransport only the pinned-revision URL is requested and no credentials are sent",
+          "A body larger than one chunk is streamed to the destination",
+          "Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message",
+          "A provider other than huggingface raises invalid_configuration with no request"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "tests/test_models_fetcher.py: only the URL of the pinned revision is requested and no credentials are sent"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_models_fetcher.py: a body larger than one chunk is streamed to the destination"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_models_fetcher.py: connection error, timeout and an error status become backend_failed"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_models_fetcher.py: a 401 and a 403 become backend_failed saying access was refused"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_models_fetcher.py: a provider other than huggingface raises invalid_configuration and no request is made"
+          }
+        ]
+      },
+      {
+        "id": "t7",
+        "title": "Architecture test for the new package and httpx",
+        "summary": "Change tests/test_architecture.py so exactly two modules may import httpx (the transport and the fetcher) and the models package is covered by the rule that it depends on common and utils only.",
+        "size": "S",
+        "order": 7,
+        "dependsOn": [
+          "t2",
+          "t5",
+          "t6"
+        ],
+        "acceptanceChecks": [
+          "The httpx rule names exactly the transport and the fetcher modules",
+          "The models package importing anything but common and utils fails the test",
+          "The whole suite and mypy pass"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: only the transport and the fetcher modules import httpx"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: the models package depends on common and utils only"
+          }
+        ]
+      },
+      {
+        "id": "t8",
+        "title": "Packaging check and live pin report",
+        "summary": "Build the package offline and confirm manifest.toml is in the wheel. Re-read the host's headers for both files and report whether they still match the manifest. The bytes are not downloaded or hashed unless the owner asks, and the report says so.",
+        "size": "S",
+        "order": 8,
+        "dependsOn": [
+          "t3",
+          "t6"
+        ],
+        "acceptanceChecks": [
+          "The built wheel lists agent_pfc/core/models/manifest.toml",
+          "The report states for each file whether the header revision and sha256 equal the manifest, and says the bytes were not hashed"
+        ],
+        "derivedFrom": [
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "live",
+            "name": "Re-read the host headers of each manifest entry and report whether revision and sha256 equal the manifest; the bytes are not hashed (reported by the builder, not run by the gate)"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "parse_manifest accepts a valid manifest and an empty one",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "parse_manifest refuses bad TOML, a missing or unknown key, a bad sha256, a blank or spaced revision, a name that breaks the download rules, and a repeated entry",
+        "coveredByTaskIds": [
+          "t1",
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "ModelManifest.pin_for returns the pin of a listed choice and refuses an unlisted one naming the model",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "The shipped manifest loads and lists the default embedding and inference models",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "LocalModelStore.ensure refuses an external choice and an unlisted choice before any request",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "LocalModelStore.ensure returns the path without a fetch when the file's checksum matches",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "LocalModelStore.ensure downloads, verifies and moves into place when the file is absent",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "LocalModelStore.ensure replaces a present file with a wrong checksum only after a verified download",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "A checksum mismatch, a failed fetch and an unwritable folder each raise backend_failed and leave no temporary file and no file under the final name",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "A stale .part file is discarded, and a second ensure while one is held fails and leaves it alone",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "ensure hashes the present file on every call",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher requests only the URL of the pinned revision and sends no credentials",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher streams a body larger than one chunk to the destination",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher turns a connection error, a timeout and a non-success status into backend_failed",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher turns a 401 and a 403 into backend_failed saying access was refused",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher refuses a provider other than huggingface with invalid_configuration and makes no request",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py covers the new package and its httpx allowance",
+        "coveredByTaskIds": [
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "Each manifest entry's file at its pinned revision hashes to its pinned sha256",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "Standalone story; nothing built in an epic to analyse.",
+      "storiesCovered": [],
+      "findings": "None.",
+      "sources": []
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 contractDetails: the api of ManifestEntry, ModelManifest, parse_manifest, load_packaged_manifest, ModelFetcher, ModelStore, LocalModelStore and HttpxFetcher"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 dataModelChanges and invariantsToPreserve: ManifestEntry, manifest.toml and the models package"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 errorPaths: the error cases and edge cases of the manifest, the store and the fetcher"
+    },
+    {
+      "id": "c4",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 testStrategy: unit, integration, contract and live levels and the acceptance mapping"
+    },
+    {
+      "id": "c5",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migration: the manifest file with the default pins, the packaging check and the live report"
+    }
+  ]
+}
