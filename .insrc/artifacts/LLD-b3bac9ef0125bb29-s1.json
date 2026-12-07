@@ -58,7 +58,16 @@
       "references": [],
       "attachments": []
     },
-    "rangeBase": "a0ce8284021ac597240db5446d933e3f3d24173a"
+    "rangeBase": "a0ce8284021ac597240db5446d933e3f3d24173a",
+    "questionResolutions": {
+      "qab3208d3": {
+        "question": "The real revision and SHA-256 of the two default files are not known and must be fetched from the model host before the manifest entries can be written; a person with network access supplies them or the builder reports them.",
+        "status": "resolved",
+        "choice": "Person supplies metadata",
+        "rationale": "Owner decision 2026-12-07: use the revision and SHA-256 read from the host's response headers (Qwen3 Embedding 370f27d7550e0def9b39c1f16d3fbaa13aa67728 / 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; Gemma 675cff42a74c774d6cb76f76d8eacb49b48c9b93 / fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634). The bytes are not hashed; the live check is reported by the builder.",
+        "resolvedAt": "2026-12-07T12:39:32.606Z"
+      }
+    }
   },
   "body": {
     "summary": {
