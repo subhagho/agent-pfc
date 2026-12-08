@@ -116,8 +116,10 @@ def test_parse_manifest_accepts_a_valid_manifest() -> None:
 
 @pytest.mark.parametrize("text", ["", "# nothing yet\n", "models = []\n"])
 def test_parse_manifest_accepts_an_empty_manifest(text: str) -> None:
-    with pytest.raises(Failure):
-        parse_manifest(text).pin_for(CHOICE)
+    manifest = parse_manifest(text)
+    with pytest.raises(Failure) as raised:
+        manifest.pin_for(CHOICE)
+    assert "not in the model manifest" in raised.value.message
 
 
 @pytest.mark.parametrize(
