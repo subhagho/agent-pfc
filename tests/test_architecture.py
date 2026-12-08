@@ -733,6 +733,7 @@ def test_core_client_is_a_package_whose_init_holds_only_a_docstring() -> None:
 
 
 HTTPX_TRANSPORT = f"{ROOT}.core.client.httpx_transport"
+HTTPX_FETCHER = f"{ROOT}.core.models.httpx_fetcher"
 # What reaches the network, besides the model runtime and the store.
 NETWORK_LIBRARIES = (
     "httpx",
@@ -753,7 +754,7 @@ def test_only_the_httpx_transport_module_imports_httpx() -> None:
         for module, (source, _) in _source_modules().items()
         if _imports(source, "httpx")
     )
-    assert importing == [HTTPX_TRANSPORT], importing
+    assert importing == [HTTPX_TRANSPORT, HTTPX_FETCHER], importing
     # A module that did would be named, whatever the form of its import.
     for source in ("import httpx", "from httpx import Client", "import httpx.x as h"):
         assert _imports(source, "httpx"), source

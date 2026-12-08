@@ -1,7 +1,7 @@
 """The Transport that reaches the memory server over HTTP, with httpx.
 
-This is the only module that imports httpx, so no other part of the client
-knows how a body reaches the server.
+This is the only module of the client that imports httpx, so no other part of
+it knows how a body reaches the server.
 """
 
 import threading
