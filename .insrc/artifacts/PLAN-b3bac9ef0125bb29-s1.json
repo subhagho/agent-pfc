@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1796647193946-lrs74z",
+    "runId": "wf-1796722981934-1ks86m",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-07T12:42:04.123Z",
+    "createdAt": "2026-12-08T09:44:53.708Z",
     "epicCreatedAt": "2026-12-07T07:07:21.494Z",
     "standalone": true,
     "attribution": {
@@ -12,11 +12,11 @@
           "role": "(client)",
           "tier": "core",
           "runner": "cli-claude",
-          "model": "unknown"
+          "model": "claude-sonnet-5-5"
         }
       ]
     },
-    "elapsedMs": 129867,
+    "elapsedMs": 111545,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "b3bac9ef0125bb29",
@@ -28,9 +28,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "50dbf8dfacf25ee173811d7ed6797fbd272ff5c48cb7f0ccfb0181be0fd3e3f3",
-        "at": "2026-12-07T12:42:04.209Z",
+        "number": 2,
+        "contentHash": "e3fb4bb1b13a956718de88d79bac615f276f59176cd714f8bf3dc04f04bb5f2a",
+        "at": "2026-12-08T09:44:53.771Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -39,27 +39,27 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-07T13:05:32.595Z"
+        "at": "2026-12-08T09:58:08.387Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "579f57bbab90a57438e4d2bdc602f16989c43cd6"
+    "revision": 2,
+    "rangeBase": "3fc71ea00d9821f953973c2dcad01413ea2ab713"
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "The build adds a small models package in eight ordered tasks. First the shared checked pin type and the two protocols go into common, then the manifest parser and the shipped manifest.toml with the two default pins. Then the store is built in two steps, the present-file path and the download-verify-replace path, against a fake fetcher, followed by the httpx fetcher against a mocked host. The architecture test is widened last, and a packaging check and a header re-read report close the work. The pins come from the host's response headers and are not verified by hashing the bytes."
+      "prose": "The build adds a small models package in eight ordered tasks: the shared pin type and protocols, the manifest parser and shipped pins, the store in two steps against a fake fetcher, and the httpx fetcher against a mocked host. Each task that adds a package or an httpx module changes the architecture test itself, so the whole suite stays green after every task; a later task pins those rules, and a packaging check and header re-read close the work. The pins come from the host's response headers and are not verified by hashing the bytes."
     },
     "tasks": [
       {
@@ -88,7 +88,7 @@
       {
         "id": "t2",
         "title": "Manifest, parse and packaged loader",
-        "summary": "Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated entries; pin_for refuses an unlisted or external choice naming the model), the pure parse_manifest over TOML text (tomllib, array of tables models, unknown or missing keys refused, message never repeats the text), and load_packaged_manifest reading manifest.toml through importlib.resources.",
+        "summary": "Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated entries; pin_for refuses an unlisted or external choice naming the model), the pure parse_manifest over TOML text (tomllib, array of tables models, unknown or missing keys refused, message never repeats the text), and load_packaged_manifest reading manifest.toml through importlib.resources. In the same task change tests/test_architecture.py, which otherwise fails as soon as the package exists: add the core.models row (common and utils only) to the import table and to the expected set of the earlier-stories test, and let only core/models/packaged.py import importlib.resources despite the core's ban on loader modules, with a test of that exception.",
         "size": "M",
         "order": 2,
         "dependsOn": [
@@ -97,10 +97,12 @@
         "acceptanceChecks": [
           "parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key and a repeated entry",
           "pin_for returns the pin of a listed choice and raises invalid_configuration naming the model for an unlisted one",
-          "load_packaged_manifest raises invalid_configuration when the resource is missing or invalid"
+          "load_packaged_manifest raises invalid_configuration when the resource is missing or invalid",
+          "tests/test_architecture.py has the core.models row, allows importlib.resources in core/models/packaged.py only, and the whole suite passes"
         ],
         "derivedFrom": [
           "c1",
+          "c2",
           "c3"
         ],
         "tests": [
@@ -115,6 +117,10 @@
           {
             "level": "unit",
             "name": "tests/test_models_manifest.py: load_packaged_manifest raises invalid_configuration when the resource is missing or invalid"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py: only the packaged manifest module may import package resources"
           }
         ]
       },
@@ -220,20 +226,23 @@
       {
         "id": "t6",
         "title": "HttpxFetcher",
-        "summary": "Add the one new module that imports httpx: a ModelFetcher for the huggingface provider that requests only the URL of the pinned revision, sends no credentials, streams to destination in chunks, turns 401 and 403 into backend_failed saying access was refused, other statuses, transport errors and timeouts into backend_failed, and an unsupported provider into invalid_configuration with no request.",
+        "summary": "Add the one new module that imports httpx: a ModelFetcher for the huggingface provider that requests only the URL of the pinned revision, sends no credentials, streams to destination in chunks, turns 401 and 403 into backend_failed saying access was refused, other statuses, transport errors and timeouts into backend_failed, and an unsupported provider into invalid_configuration with no request. In the same task change tests/test_architecture.py, which otherwise fails as soon as the module exists, so that this fetcher module may import httpx as well as the transport.",
         "size": "M",
         "order": 6,
         "dependsOn": [
-          "t1"
+          "t1",
+          "t2"
         ],
         "acceptanceChecks": [
           "Against httpx.MockTransport only the pinned-revision URL is requested and no credentials are sent",
           "A body larger than one chunk is streamed to the destination",
           "Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message",
-          "A provider other than huggingface raises invalid_configuration with no request"
+          "A provider other than huggingface raises invalid_configuration with no request",
+          "tests/test_architecture.py allows httpx in the transport and the fetcher modules only, and the whole suite passes"
         ],
         "derivedFrom": [
           "c1",
+          "c2",
           "c3"
         ],
         "tests": [
@@ -262,7 +271,7 @@
       {
         "id": "t7",
         "title": "Architecture test for the new package and httpx",
-        "summary": "Change tests/test_architecture.py so exactly two modules may import httpx (the transport and the fetcher) and the models package is covered by the rule that it depends on common and utils only.",
+        "summary": "Complete tests/test_architecture.py: after the allowances added in t2 and t6, add the tests that pin that exactly two modules import httpx (the transport and the fetcher) and that the models package depends on common and utils only.",
         "size": "S",
         "order": 7,
         "dependsOn": [
@@ -426,14 +435,7 @@
           "t8"
         ]
       }
-    ],
-    "epicImpact": {
-      "applies": false,
-      "reason": "Standalone story; nothing built in an epic to analyse.",
-      "storiesCovered": [],
-      "findings": "None.",
-      "sources": []
-    }
+    ]
   },
   "citations": [
     {
