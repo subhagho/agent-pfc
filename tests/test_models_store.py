@@ -218,3 +218,17 @@ def test_a_second_ensure_during_a_download_fails_and_leaves_it_alone(
     assert first.ensure(CHOICE) == final_path(tmp_path)
     assert seen == ["model huggingface/owner/model has a download in progress"]
     assert second_fetcher.requests == []
+
+
+@pytest.mark.parametrize(
+    "kind", [FailureKind.BACKEND_FAILED, FailureKind.INVALID_CONFIGURATION]
+)
+def test_a_fetch_failure_keeps_its_kind_and_reason_and_names_the_model(
+    kind: FailureKind, store: LocalModelStore, fetcher: FakeFetcher
+) -> None:
+    fetcher.failure = Failure(kind, "access was refused")
+    raised = failure_of(store)
+    assert raised.kind is kind
+    assert raised.message == (
+        "model huggingface/owner/model could not be downloaded: access was refused"
+    )

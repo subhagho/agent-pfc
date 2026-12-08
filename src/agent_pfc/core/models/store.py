@@ -49,7 +49,7 @@ class LocalModelStore:
                 part.unlink(missing_ok=True)
                 part.open("xb").close()
                 try:
-                    self._fetcher.fetch(pin, part)
+                    self._fetch(pin, part)
                     if _digest(part, pin) != pin.sha256:
                         raise _failed(pin, "was downloaded with the wrong checksum")
                     os.replace(part, path)
@@ -60,6 +60,14 @@ class LocalModelStore:
                         part.unlink(missing_ok=True)
         except OSError:
             raise _failed(pin, "cannot be written") from None
+
+    def _fetch(self, pin: ManifestEntry, destination: Path) -> None:
+        try:
+            self._fetcher.fetch(pin, destination)
+        except Failure as failure:
+            # The same kind and reason, under the name of the model.
+            problem = f"could not be downloaded: {failure.message}"
+            raise _failed(pin, problem, failure.kind) from None
 
 
 def _digest(path: Path, pin: ManifestEntry) -> str | None:
@@ -74,7 +82,9 @@ def _digest(path: Path, pin: ManifestEntry) -> str | None:
         raise _failed(pin, "cannot be read") from None
 
 
-def _failed(pin: ManifestEntry, problem: str) -> Failure:
-    return Failure(
-        FailureKind.BACKEND_FAILED, f"model {pin.provider}/{pin.model} {problem}"
-    )
+def _failed(
+    pin: ManifestEntry,
+    problem: str,
+    kind: FailureKind = FailureKind.BACKEND_FAILED,
+) -> Failure:
+    return Failure(kind, f"model {pin.provider}/{pin.model} {problem}")

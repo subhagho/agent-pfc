@@ -58,6 +58,8 @@ class ModelFetcher(Protocol):
       - backend_failed Failure when the host cannot be reached, refuses access
         (as for a gated model), answers with an error, or the transfer breaks off.
       - invalid_configuration Failure when the provider is not one it supports.
+      - A message says why, and holds no path and no text of an underlying error:
+        a store shows it to the user.
 
     Postconditions:
       - On return the whole file at the pinned revision is at `destination`.
