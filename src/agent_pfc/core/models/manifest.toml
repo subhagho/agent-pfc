@@ -1,0 +1,19 @@
+# The supported local models, each file pinned to a revision and a SHA-256.
+#
+# The values of these two entries were read from the host's response headers
+# (x-repo-commit and x-linked-etag). The files themselves have not been
+# downloaded and hashed to confirm them.
+
+[[models]]
+provider = "huggingface"
+model = "Qwen/Qwen3-Embedding-0.6B-GGUF"
+file = "Qwen3-Embedding-0.6B-Q8_0.gguf"
+revision = "370f27d7550e0def9b39c1f16d3fbaa13aa67728"
+sha256 = "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+
+[[models]]
+provider = "huggingface"
+model = "google/gemma-4-E2B-it-qat-q4_0-gguf"
+file = "gemma-4-E2B_q4_0-it.gguf"
+revision = "675cff42a74c774d6cb76f76d8eacb49b48c9b93"
+sha256 = "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634"

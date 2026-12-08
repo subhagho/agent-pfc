@@ -10,6 +10,10 @@ import pytest
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry
 from agent_pfc.core.common.settings import ModelChoice, ModelMode
+from agent_pfc.core.config.loader import (
+    DEFAULT_EMBEDDING_MODEL,
+    DEFAULT_INFERENCE_MODEL,
+)
 from agent_pfc.core.models import packaged
 from agent_pfc.core.models.manifest import ModelManifest, parse_manifest
 
@@ -172,3 +176,13 @@ def test_load_packaged_manifest_refuses_a_missing_or_invalid_resource(
     with pytest.raises(Failure) as raised:
         packaged.load_packaged_manifest()
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+
+
+@pytest.mark.parametrize("choice", [DEFAULT_EMBEDDING_MODEL, DEFAULT_INFERENCE_MODEL])
+def test_the_shipped_manifest_lists_a_default_model(choice: ModelChoice) -> None:
+    pin = packaged.load_packaged_manifest().pin_for(choice)
+    assert (pin.provider, pin.model, pin.file) == (
+        choice.provider,
+        choice.model,
+        choice.file,
+    )
