@@ -2,12 +2,16 @@
 
 from collections.abc import Callable
 from dataclasses import FrozenInstanceError, replace
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry
+from agent_pfc.core.common.settings import ModelChoice, ModelMode
+from agent_pfc.core.models import packaged
+from agent_pfc.core.models.manifest import ModelManifest, parse_manifest
 
 DIGEST = "0123456789abcdef" * 4
 ENTRY = ManifestEntry(
@@ -77,3 +81,92 @@ def test_a_refusal_never_repeats_the_value() -> None:
     with pytest.raises(Failure) as raised:
         replace(ENTRY, revision="secret value")
     assert "secret" not in raised.value.message
+
+
+CHOICE = ModelChoice(
+    mode=ModelMode.LOCAL, provider="huggingface", model="owner/model", file="m.gguf"
+)
+
+
+def table(**changes: str | None) -> str:
+    """The TOML of one entry; a value of None leaves its key out."""
+    values: dict[str, str | None] = {
+        "provider": ENTRY.provider,
+        "model": ENTRY.model,
+        "file": ENTRY.file,
+        "revision": ENTRY.revision,
+        "sha256": ENTRY.sha256,
+        **changes,
+    }
+    lines = [f'{key} = "{value}"' for key, value in values.items() if value is not None]
+    return "\n".join(["[[models]]", *lines, ""])
+
+
+def refused(text: str) -> str:
+    """The message of the invalid_configuration failure parsing `text` raises."""
+    with pytest.raises(Failure) as raised:
+        parse_manifest(text)
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+    return raised.value.message
+
+
+def test_parse_manifest_accepts_a_valid_manifest() -> None:
+    assert parse_manifest(table()).pin_for(CHOICE) == ENTRY
+
+
+@pytest.mark.parametrize("text", ["", "# nothing yet\n", "models = []\n"])
+def test_parse_manifest_accepts_an_empty_manifest(text: str) -> None:
+    with pytest.raises(Failure):
+        parse_manifest(text).pin_for(CHOICE)
+
+
+@pytest.mark.parametrize(
+    ("text", "named"),
+    [
+        ("[[models]\nsecret", "not valid TOML"),
+        ("other = 1", "unknown key: other"),
+        ("models = 1", "array of tables"),
+        ("models = [1]", "models[0] must be a table"),
+        (table(sha256=None), "models[0].sha256 is missing"),
+        (table() + 'extra = "x"', "unknown key: extra"),
+        (table(sha256="secret"), "models[0].sha256 "),
+        (table(revision="secret value"), "models[0].revision "),
+        (table(revision=""), "models[0].revision "),
+        (table(provider="secret/x"), "models[0].provider "),
+        (table() + table(), "twice"),
+    ],
+)
+def test_parse_manifest_refuses_a_bad_manifest(text: str, named: str) -> None:
+    message = refused(text)
+    assert named in message
+    assert "secret" not in message
+
+
+@pytest.mark.parametrize(
+    "choice",
+    [
+        replace(CHOICE, model="owner/other"),
+        replace(CHOICE, file="other.gguf"),
+        replace(CHOICE, provider="elsewhere"),
+        ModelChoice(mode=ModelMode.EXTERNAL, provider="huggingface", model="owner/m"),
+    ],
+)
+def test_pin_for_refuses_an_unlisted_choice_naming_the_model(
+    choice: ModelChoice,
+) -> None:
+    with pytest.raises(Failure) as raised:
+        ModelManifest((ENTRY,)).pin_for(choice)
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+    assert f"{choice.provider}/{choice.model}" in raised.value.message
+
+
+@pytest.mark.parametrize("content", [None, b"[[models]", b"\xff\xfe"])
+def test_load_packaged_manifest_refuses_a_missing_or_invalid_resource(
+    content: bytes | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if content is not None:
+        (tmp_path / "manifest.toml").write_bytes(content)
+    monkeypatch.setattr(packaged, "files", lambda package: tmp_path)
+    with pytest.raises(Failure) as raised:
+        packaged.load_packaged_manifest()
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION

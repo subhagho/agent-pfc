@@ -30,6 +30,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "core.client": frozenset(
         {"core.common", "core.utils", "core.config", "core.activity"}
     ),
+    "core.models": frozenset({"core.common", "core.utils"}),
 }
 
 # Packages that only group other packages: their __init__ holds only a docstring.
@@ -41,6 +42,8 @@ CORE = "core"
 # Standard-library routes to importing a module by name, or to running code.
 LOADER_MODULES = frozenset({"builtins", "importlib", "pkgutil", "runpy"})
 DYNAMIC_BUILTINS = frozenset({"__builtins__", "__import__", "eval", "exec"})
+# The one module that reads a data file of its own package, and by which import.
+RESOURCE_READERS = {f"{ROOT}.core.models.packaged": "importlib.resources"}
 
 # Dotted module name -> (source, whether it is a package's __init__).
 Modules = dict[str, tuple[str, bool]]
@@ -106,7 +109,11 @@ def _only_docstring(source: str) -> bool:
 
 
 def violations(module: str, source: str, is_package: bool = False) -> list[str]:
-    dynamic = [f"{module} uses {name}" for name in _dynamic_imports(source)]
+    dynamic = [
+        f"{module} uses {name}"
+        for name in _dynamic_imports(source)
+        if name != RESOURCE_READERS.get(module)
+    ]
     return dynamic + _static_violations(module, source, is_package)
 
 
@@ -684,6 +691,8 @@ def test_the_earlier_stories_suite_still_passes_with_the_contract_modules() -> N
         "core.config",
         "core.activity",
         "core.client",
+        # Added by model management, which gives the contract no new import.
+        "core.models",
     }
     # And the real tree, the contract modules included, follows the table.
     assert _contract_modules()
@@ -824,3 +833,12 @@ def test_the_earlier_stories_suite_still_passes_with_the_client_modules() -> Non
     test_the_earlier_stories_suite_still_passes_with_the_contract_modules()
     test_core_client_follows_its_row_of_the_import_table()
     test_core_client_is_a_package_whose_init_holds_only_a_docstring()
+
+
+def test_only_the_packaged_manifest_module_may_import_package_resources() -> None:
+    reader = f"{ROOT}.core.models.packaged"
+    source = "from importlib.resources import files"
+    assert violations(reader, source) == []
+    assert violations(f"{ROOT}.core.models.manifest", source)
+    for other in ("import importlib", "from importlib import import_module"):
+        assert violations(reader, other), other
