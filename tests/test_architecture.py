@@ -748,7 +748,7 @@ NETWORK_LIBRARIES = (
 )
 
 
-def test_only_the_httpx_transport_module_imports_httpx() -> None:
+def test_only_the_transport_and_the_fetcher_modules_import_httpx() -> None:
     importing = sorted(
         module
         for module, (source, _) in _source_modules().items()
@@ -843,3 +843,19 @@ def test_only_the_packaged_manifest_module_may_import_package_resources() -> Non
     assert violations(f"{ROOT}.core.models.manifest", source)
     for other in ("import importlib", "from importlib import import_module"):
         assert violations(reader, other), other
+
+
+def test_the_models_package_depends_on_common_and_utils_only() -> None:
+    package = f"{ROOT}.core.models"
+    assert ALLOWED["core.models"] == {"core.common", "core.utils"}
+    modules = {
+        module: found
+        for module, found in _source_modules().items()
+        if _within(module, package)
+    }
+    assert HTTPX_FETCHER in modules
+    for module, (source, is_package) in modules.items():
+        assert violations(module, source, is_package) == [], module
+    # Every other package of the project is refused.
+    for other in ALLOWED.keys() - {"core.models", "core.common", "core.utils"}:
+        assert violations(f"{package}.store", f"import {ROOT}.{other}"), other
