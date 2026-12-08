@@ -2,7 +2,8 @@
 
 The one module of this package that knows the host and the library. It asks for
 the pinned revision and follows where the host sends that request, which for a
-large file is a content server. It does not check the bytes: the store does.
+large file is a content server, over HTTPS only. It does not check the bytes:
+the store does.
 """
 
 from pathlib import PurePath
@@ -41,7 +42,12 @@ class HttpxFetcher:
         )
         try:
             with (
-                httpx.Client(timeout=self._timeout, follow_redirects=True) as client,
+                httpx.Client(
+                    timeout=self._timeout,
+                    follow_redirects=True,
+                    # Run for each request, a redirected one too, before it is sent.
+                    event_hooks={"request": [_guard]},
+                ) as client,
                 # The bytes of the file as they are, which the pin is of.
                 client.stream(
                     "GET", url, headers={"Accept-Encoding": "identity"}
@@ -62,6 +68,13 @@ class HttpxFetcher:
         with open(destination, "wb") as target:
             for chunk in response.iter_bytes(self._chunk_bytes):
                 target.write(chunk)
+
+
+def _guard(request: httpx.Request) -> None:
+    if request.url.scheme != "https":
+        raise _failed("the host redirected to an address that is not HTTPS")
+    # The host may set a cookie while redirecting; nothing of it is sent back.
+    request.headers.pop("cookie", None)
 
 
 def _failed(message: str) -> Failure:

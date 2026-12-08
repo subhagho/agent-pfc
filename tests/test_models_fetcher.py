@@ -74,6 +74,42 @@ def test_a_redirect_of_the_host_is_followed(serve: Serve, tmp_path: Path) -> Non
     assert (tmp_path / "part").read_bytes() == b"model"
 
 
+@pytest.mark.parametrize("location", ["https://cdn.test/blob", "/elsewhere"])
+def test_a_redirect_carries_no_credentials(
+    location: str, serve: Serve, tmp_path: Path
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == URL:
+            return httpx.Response(
+                302, headers={"Location": location, "Set-Cookie": "session=1"}
+            )
+        return httpx.Response(200, content=b"model")
+
+    requests = serve(answer)
+    HttpxFetcher().fetch(ENTRY, tmp_path / "part")
+    assert len(requests) == 2
+    for request in requests:
+        assert not {"authorization", "cookie", "proxy-authorization"} & set(
+            request.headers
+        )
+
+
+def test_a_redirect_that_is_not_https_is_refused_and_not_requested(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(
+        lambda request: httpx.Response(
+            302, headers={"Location": "http://cdn.test/secret"}
+        )
+    )
+    failure = failure_of(tmp_path / "part")
+    assert failure.kind is FailureKind.BACKEND_FAILED
+    assert "not HTTPS" in failure.message
+    assert "secret" not in failure.message
+    assert [str(r.url) for r in requests] == [URL]
+    assert not (tmp_path / "part").exists()
+
+
 def test_a_name_cannot_change_the_shape_of_the_url(
     serve: Serve, tmp_path: Path
 ) -> None:
