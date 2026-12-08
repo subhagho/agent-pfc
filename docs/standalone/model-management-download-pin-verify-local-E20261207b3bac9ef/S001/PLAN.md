@@ -8,7 +8,7 @@
 **LLD run:** `wf-1796627096098-ti6vyw`
 **LLD effective hash:** `b3bac9ef0125...`
 
-The build adds a small models package in eight ordered tasks: the shared pin type and protocols, the manifest parser and shipped pins, the store in two steps against a fake fetcher, and the httpx fetcher against a mocked host. Each task that adds a package or an httpx module changes the architecture test itself, so the whole suite stays green after every task; a later task pins those rules, and a packaging check and header re-read close the work. The pins come from the host's response headers and are not verified by hashing the bytes.
+The build adds a small models package in eight ordered tasks: the shared pin type and protocols, the manifest parser and shipped pins, the store in two steps against a fake fetcher, and the httpx fetcher against a mocked host. Each task that adds a package or an httpx module changes the architecture test itself; the builder runs the whole suite after each task and reports it in the BUILD record, since the gate runs only a task's own test files. The pins come from the host's response headers and are not verified by hashing the bytes.
 
 ## Contents
 
@@ -21,12 +21,12 @@ The build adds a small models package in eight ordered tasks: the shared pin typ
 | # | Task | Size | Status | Depends on | Tests | Derived from |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | **`t1`** Shared types and protocols in common | M | approved r1 | — | unit: tests/test_models_manifest.py: a valid ManifestEntry is accepted; a bad name, a blank or spaced revision and a sha256 that is not 64 lowercase hex each raise invalid_configuration naming the field | [[c1]] [[c2]] |
-| 2 | **`t2`** Manifest, parse and packaged loader | M | approved r1 | `t1` | unit: tests/test_models_manifest.py: parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key, a bad sha256, a blank or spaced revision, a bad name and a repeated entry; unit: tests/test_models_manifest.py: pin_for returns the pin of a listed choice and refuses an unlisted one naming the model; unit: tests/test_models_manifest.py: load_packaged_manifest raises invalid_configuration when the resource is missing or invalid; unit: tests/test_architecture.py: only the packaged manifest module may import package resources | [[c1]] [[c2]] [[c3]] |
+| 2 | **`t2`** Manifest, parse and packaged loader | M | draft r2 | `t1` | unit: tests/test_models_manifest.py: parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key, a bad sha256, a blank or spaced revision, a bad name and a repeated entry; unit: tests/test_models_manifest.py: pin_for returns the pin of a listed choice and refuses an unlisted one naming the model; unit: tests/test_models_manifest.py: load_packaged_manifest raises invalid_configuration when the resource is missing or invalid; unit: tests/test_architecture.py: only the packaged manifest module may import package resources | [[c1]] [[c2]] [[c3]] |
 | 3 | **`t3`** Ship manifest.toml with the two default pins | S | approved r1 | `t2` | unit: tests/test_models_manifest.py: the shipped manifest loads and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py | [[c2]] [[c5]] |
 | 4 | **`t4`** LocalModelStore: refusals and the present-file path | M | approved r1 | `t1`, `t2` | unit: tests/test_models_store.py: an external choice and an unlisted choice raise invalid_configuration before the fake fetcher is called; unit: tests/test_models_store.py: a present file with the right checksum is returned with no fetch; unit: tests/test_models_store.py: the present file is hashed on every call, so a file changed between two calls is caught | [[c1]] [[c3]] |
 | 5 | **`t5`** LocalModelStore: download, verify and replace | M | approved r1 | `t4` | unit: tests/test_models_store.py: a model that is absent is downloaded, verified and kept at model_dir/provider/model/file; unit: tests/test_models_store.py: a present file with a wrong checksum is replaced only after a verified download, and is left untouched when the download fails; unit: tests/test_models_store.py: a checksum mismatch, a failed fetch and an unwritable folder each raise backend_failed and leave no .part and no file under the final name; unit: tests/test_models_store.py: a failed fetch requests no other model or revision; unit: tests/test_models_store.py: a stale .part is discarded and a second ensure while one is held fails and leaves it alone | [[c1]] [[c3]] |
-| 6 | **`t6`** HttpxFetcher | M | approved r1 | `t1`, `t2` | integration: tests/test_models_fetcher.py: only the URL of the pinned revision is requested and no credentials are sent; integration: tests/test_models_fetcher.py: a body larger than one chunk is streamed to the destination; integration: tests/test_models_fetcher.py: connection error, timeout and an error status become backend_failed; integration: tests/test_models_fetcher.py: a 401 and a 403 become backend_failed saying access was refused; integration: tests/test_models_fetcher.py: a provider other than huggingface raises invalid_configuration and no request is made | [[c1]] [[c2]] [[c3]] |
-| 7 | **`t7`** Architecture test for the new package and httpx | S | approved r1 | `t2`, `t5`, `t6` | unit: tests/test_architecture.py: only the transport and the fetcher modules import httpx; unit: tests/test_architecture.py: the models package depends on common and utils only | [[c2]] [[c4]] |
+| 6 | **`t6`** HttpxFetcher | M | draft r2 | `t1`, `t2` | integration: tests/test_models_fetcher.py: only the URL of the pinned revision is requested and no credentials are sent; integration: tests/test_models_fetcher.py: a body larger than one chunk is streamed to the destination; integration: tests/test_models_fetcher.py: connection error, timeout and an error status become backend_failed; integration: tests/test_models_fetcher.py: a 401 and a 403 become backend_failed saying access was refused; integration: tests/test_models_fetcher.py: a provider other than huggingface raises invalid_configuration and no request is made | [[c1]] [[c2]] [[c3]] |
+| 7 | **`t7`** Architecture test for the new package and httpx | S | draft r2 | `t2`, `t5`, `t6` | unit: tests/test_architecture.py: only the transport and the fetcher modules import httpx; unit: tests/test_architecture.py: the models package depends on common and utils only | [[c2]] [[c4]] |
 | 8 | **`t8`** Packaging check and live pin report | S | approved r1 | `t3`, `t6` | live: Re-read the host headers of each manifest entry and report whether revision and sha256 equal the manifest; the bytes are not hashed (reported by the builder, not run by the gate) | [[c4]] [[c5]] |
 
 ### 1.1 TASK-b3bac9ef0125bb29-s1-t1 — Shared types and protocols in common
@@ -46,7 +46,7 @@ Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated e
 - parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key and a repeated entry
 - pin_for returns the pin of a listed choice and raises invalid_configuration naming the model for an unlisted one
 - load_packaged_manifest raises invalid_configuration when the resource is missing or invalid
-- tests/test_architecture.py has the core.models row, allows importlib.resources in core/models/packaged.py only, and the whole suite passes
+- tests/test_architecture.py has the core.models row and allows importlib.resources in core/models/packaged.py only
 
 ### 1.3 TASK-b3bac9ef0125bb29-s1-t3 — Ship manifest.toml with the two default pins
 
@@ -66,12 +66,12 @@ Add LocalModelStore with ensure up to the point of a download: refuse an externa
 
 ### 1.5 TASK-b3bac9ef0125bb29-s1-t5 — LocalModelStore: download, verify and replace
 
-Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry.
+Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry. The fetcher's refusal of an unsupported provider keeps its kind, invalid_configuration, as the LLD requires.
 
 **Acceptance checks:**
 - An absent file is downloaded through a fake fetcher, verified and kept at model_dir/provider/model/file
 - A present file with a wrong checksum is replaced only after a verified download
-- A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name
+- A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name; the one exception to the kind is a fetcher refusing an unsupported provider, whose invalid_configuration the store keeps, naming the model
 - A stale .part is discarded and a held one makes the second call fail without touching it
 
 ### 1.6 TASK-b3bac9ef0125bb29-s1-t6 — HttpxFetcher
@@ -83,7 +83,7 @@ Add the one new module that imports httpx: a ModelFetcher for the huggingface pr
 - A body larger than one chunk is streamed to the destination
 - Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message
 - A provider other than huggingface raises invalid_configuration with no request
-- tests/test_architecture.py allows httpx in the transport and the fetcher modules only, and the whole suite passes
+- tests/test_architecture.py allows httpx in the transport and the fetcher modules only
 
 ### 1.7 TASK-b3bac9ef0125bb29-s1-t7 — Architecture test for the new package and httpx
 
@@ -92,7 +92,7 @@ Complete tests/test_architecture.py: after the allowances added in t2 and t6, ad
 **Acceptance checks:**
 - The httpx rule names exactly the transport and the fetcher modules
 - The models package importing anything but common and utils fails the test
-- The whole suite and mypy pass
+- mypy passes
 
 ### 1.8 TASK-b3bac9ef0125bb29-s1-t8 — Packaging check and live pin report
 

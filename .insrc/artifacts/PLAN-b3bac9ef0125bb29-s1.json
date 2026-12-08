@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1796722981934-1ks86m",
+    "runId": "wf-1796731574765-wpsmmc",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-08T09:44:53.708Z",
+    "createdAt": "2026-12-08T12:08:01.927Z",
     "epicCreatedAt": "2026-12-07T07:07:21.494Z",
     "standalone": true,
     "attribution": {
@@ -16,7 +16,7 @@
         }
       ]
     },
-    "elapsedMs": 111545,
+    "elapsedMs": 106903,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "b3bac9ef0125bb29",
@@ -28,9 +28,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 2,
-        "contentHash": "e3fb4bb1b13a956718de88d79bac615f276f59176cd714f8bf3dc04f04bb5f2a",
-        "at": "2026-12-08T09:44:53.771Z",
+        "number": 3,
+        "contentHash": "0d8571b6eac998a531763f6b15bdb295aaa713201e4cb94e23f650da723cd3e9",
+        "at": "2026-12-08T12:08:01.994Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -39,13 +39,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 2,
+        "revision": 3,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-08T09:58:08.387Z"
+        "at": "2026-12-08T12:08:30.980Z"
       }
     },
     "envelope": {
@@ -53,13 +53,13 @@
       "references": [],
       "attachments": []
     },
-    "revision": 2,
-    "rangeBase": "3fc71ea00d9821f953973c2dcad01413ea2ab713"
+    "revision": 3,
+    "rangeBase": "30cf24264d93736fa29a5cdba65eda6ec217b904"
   },
   "body": {
     "summary": {
       "audience": "technical",
-      "prose": "The build adds a small models package in eight ordered tasks: the shared pin type and protocols, the manifest parser and shipped pins, the store in two steps against a fake fetcher, and the httpx fetcher against a mocked host. Each task that adds a package or an httpx module changes the architecture test itself, so the whole suite stays green after every task; a later task pins those rules, and a packaging check and header re-read close the work. The pins come from the host's response headers and are not verified by hashing the bytes."
+      "prose": "The build adds a small models package in eight ordered tasks: the shared pin type and protocols, the manifest parser and shipped pins, the store in two steps against a fake fetcher, and the httpx fetcher against a mocked host. Each task that adds a package or an httpx module changes the architecture test itself; the builder runs the whole suite after each task and reports it in the BUILD record, since the gate runs only a task's own test files. The pins come from the host's response headers and are not verified by hashing the bytes."
     },
     "tasks": [
       {
@@ -98,7 +98,7 @@
           "parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key and a repeated entry",
           "pin_for returns the pin of a listed choice and raises invalid_configuration naming the model for an unlisted one",
           "load_packaged_manifest raises invalid_configuration when the resource is missing or invalid",
-          "tests/test_architecture.py has the core.models row, allows importlib.resources in core/models/packaged.py only, and the whole suite passes"
+          "tests/test_architecture.py has the core.models row and allows importlib.resources in core/models/packaged.py only"
         ],
         "derivedFrom": [
           "c1",
@@ -184,7 +184,7 @@
       {
         "id": "t5",
         "title": "LocalModelStore: download, verify and replace",
-        "summary": "Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry.",
+        "summary": "Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry. The fetcher's refusal of an unsupported provider keeps its kind, invalid_configuration, as the LLD requires.",
         "size": "M",
         "order": 5,
         "dependsOn": [
@@ -193,7 +193,7 @@
         "acceptanceChecks": [
           "An absent file is downloaded through a fake fetcher, verified and kept at model_dir/provider/model/file",
           "A present file with a wrong checksum is replaced only after a verified download",
-          "A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name",
+          "A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name; the one exception to the kind is a fetcher refusing an unsupported provider, whose invalid_configuration the store keeps, naming the model",
           "A stale .part is discarded and a held one makes the second call fail without touching it"
         ],
         "derivedFrom": [
@@ -238,7 +238,7 @@
           "A body larger than one chunk is streamed to the destination",
           "Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message",
           "A provider other than huggingface raises invalid_configuration with no request",
-          "tests/test_architecture.py allows httpx in the transport and the fetcher modules only, and the whole suite passes"
+          "tests/test_architecture.py allows httpx in the transport and the fetcher modules only"
         ],
         "derivedFrom": [
           "c1",
@@ -282,7 +282,7 @@
         "acceptanceChecks": [
           "The httpx rule names exactly the transport and the fetcher modules",
           "The models package importing anything but common and utils fails the test",
-          "The whole suite and mypy pass"
+          "mypy passes"
         ],
         "derivedFrom": [
           "c2",
