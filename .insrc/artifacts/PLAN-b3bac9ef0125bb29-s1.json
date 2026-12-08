@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1796731574765-wpsmmc",
+    "runId": "wf-1796736539527-sz37gn",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-08T12:08:01.927Z",
+    "createdAt": "2026-12-08T13:30:54.422Z",
     "epicCreatedAt": "2026-12-07T07:07:21.494Z",
     "standalone": true,
     "attribution": {
@@ -16,7 +16,7 @@
         }
       ]
     },
-    "elapsedMs": 106903,
+    "elapsedMs": 114662,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "b3bac9ef0125bb29",
@@ -28,9 +28,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 3,
-        "contentHash": "0d8571b6eac998a531763f6b15bdb295aaa713201e4cb94e23f650da723cd3e9",
-        "at": "2026-12-08T12:08:01.994Z",
+        "number": 4,
+        "contentHash": "40c131b8a7c88f2c81d20af6dcdc8a0512c30fda8a24362cef5f777de2945588",
+        "at": "2026-12-08T13:30:54.488Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -39,13 +39,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 3,
+        "revision": 4,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-08T12:08:30.980Z"
+        "at": "2026-12-08T14:24:13.417Z"
       }
     },
     "envelope": {
@@ -53,8 +53,8 @@
       "references": [],
       "attachments": []
     },
-    "revision": 3,
-    "rangeBase": "30cf24264d93736fa29a5cdba65eda6ec217b904"
+    "revision": 4,
+    "rangeBase": "aa64c41230febbc2752ff3be3590ea678a3519bb"
   },
   "body": {
     "summary": {
@@ -65,18 +65,18 @@
       {
         "id": "t1",
         "title": "Shared types and protocols in common",
-        "summary": "Add src/agent_pfc/core/common/models.py with ManifestEntry (frozen, checked: names follow the ModelChoice download rules, revision non-blank with no whitespace, sha256 64 lowercase hex) and the ModelFetcher and ModelStore protocols. ManifestEntry sits in common, not in the models package, so the protocol can name it without common depending on the models package. The LLD left this placement open; the builder reports it in the BUILD record.",
         "size": "M",
         "order": 1,
         "dependsOn": [],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "summary": "Add src/agent_pfc/core/common/models.py with ManifestEntry (frozen, checked: names follow the ModelChoice download rules, revision non-blank with no whitespace, sha256 64 lowercase hex) and the ModelFetcher and ModelStore protocols. ManifestEntry sits in common, not in the models package, so the protocol can name it without common depending on the models package. The LLD left this placement open; the builder reports it in the BUILD record.",
         "acceptanceChecks": [
           "A valid ManifestEntry is accepted and a bad name, blank or spaced revision, or sha256 that is not 64 lowercase hex raises Failure(invalid_configuration) naming the field",
           "ModelFetcher and ModelStore are Protocols with the LLD signatures",
           "common imports nothing from the new models package; mypy passes"
-        ],
-        "derivedFrom": [
-          "c1",
-          "c2"
         ],
         "tests": [
           {
@@ -88,22 +88,22 @@
       {
         "id": "t2",
         "title": "Manifest, parse and packaged loader",
-        "summary": "Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated entries; pin_for refuses an unlisted or external choice naming the model), the pure parse_manifest over TOML text (tomllib, array of tables models, unknown or missing keys refused, message never repeats the text), and load_packaged_manifest reading manifest.toml through importlib.resources. In the same task change tests/test_architecture.py, which otherwise fails as soon as the package exists: add the core.models row (common and utils only) to the import table and to the expected set of the earlier-stories test, and let only core/models/packaged.py import importlib.resources despite the core's ban on loader modules, with a test of that exception.",
         "size": "M",
         "order": 2,
         "dependsOn": [
           "t1"
         ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "summary": "Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated entries; pin_for refuses an unlisted or external choice naming the model), the pure parse_manifest over TOML text (tomllib, array of tables models, unknown or missing keys refused, message never repeats the text), and load_packaged_manifest reading manifest.toml through importlib.resources. In the same task change tests/test_architecture.py, which otherwise fails as soon as the package exists: add the core.models row (common and utils only) to the import table and to the expected set of the earlier-stories test, and let only core/models/packaged.py import importlib.resources despite the core's ban on loader modules, with a test of that exception.",
         "acceptanceChecks": [
           "parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key and a repeated entry",
           "pin_for returns the pin of a listed choice and raises invalid_configuration naming the model for an unlisted one",
           "load_packaged_manifest raises invalid_configuration when the resource is missing or invalid",
           "tests/test_architecture.py has the core.models row and allows importlib.resources in core/models/packaged.py only"
-        ],
-        "derivedFrom": [
-          "c1",
-          "c2",
-          "c3"
         ],
         "tests": [
           {
@@ -127,18 +127,18 @@
       {
         "id": "t3",
         "title": "Ship manifest.toml with the two default pins",
-        "summary": "Add src/agent_pfc/core/models/manifest.toml listing the two defaults with the revisions and SHA-256 values the owner accepted from the host's response headers: Qwen/Qwen3-Embedding-0.6B-GGUF file Qwen3-Embedding-0.6B-Q8_0.gguf at 370f27d7550e0def9b39c1f16d3fbaa13aa67728, sha256 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; google/gemma-4-E2B-it-qat-q4_0-gguf file gemma-4-E2B_q4_0-it.gguf at 675cff42a74c774d6cb76f76d8eacb49b48c9b93, sha256 fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634. The values are not verified by hashing the bytes; a comment in the file says so.",
         "size": "S",
         "order": 3,
         "dependsOn": [
           "t2"
         ],
-        "acceptanceChecks": [
-          "load_packaged_manifest returns both defaults and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py"
-        ],
         "derivedFrom": [
           "c2",
           "c5"
+        ],
+        "summary": "Add src/agent_pfc/core/models/manifest.toml listing the two defaults with the revisions and SHA-256 values the owner accepted from the host's response headers: Qwen/Qwen3-Embedding-0.6B-GGUF file Qwen3-Embedding-0.6B-Q8_0.gguf at 370f27d7550e0def9b39c1f16d3fbaa13aa67728, sha256 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; google/gemma-4-E2B-it-qat-q4_0-gguf file gemma-4-E2B_q4_0-it.gguf at 675cff42a74c774d6cb76f76d8eacb49b48c9b93, sha256 fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634. The values are not verified by hashing the bytes; a comment in the file says so.",
+        "acceptanceChecks": [
+          "load_packaged_manifest returns both defaults and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py"
         ],
         "tests": [
           {
@@ -150,21 +150,21 @@
       {
         "id": "t4",
         "title": "LocalModelStore: refusals and the present-file path",
-        "summary": "Add LocalModelStore with ensure up to the point of a download: refuse an external or unlisted choice before any request, join model_dir/provider/model/file, hash the present file on every call and return its path when it matches the pin with no fetch. A present file that does not match, or an absent one, goes to the download path of the next Task. No caching.",
         "size": "M",
         "order": 4,
         "dependsOn": [
           "t1",
           "t2"
         ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "summary": "Add LocalModelStore with ensure up to the point of a download: refuse an external or unlisted choice before any request, join model_dir/provider/model/file, hash the present file on every call and return its path when it matches the pin with no fetch. A present file that does not match, or an absent one, goes to the download path of the next Task. No caching.",
         "acceptanceChecks": [
           "An external choice and an unlisted choice raise invalid_configuration before the fake fetcher is called",
           "A present file with the right checksum is returned with no fetch",
           "The present file is hashed on every call, with nothing remembered between calls"
-        ],
-        "derivedFrom": [
-          "c1",
-          "c3"
         ],
         "tests": [
           {
@@ -184,21 +184,21 @@
       {
         "id": "t5",
         "title": "LocalModelStore: download, verify and replace",
-        "summary": "Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry. The fetcher's refusal of an unsupported provider keeps its kind, invalid_configuration, as the LLD requires.",
         "size": "M",
         "order": 5,
         "dependsOn": [
           "t4"
         ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "summary": "Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry. The fetcher's refusal of an unsupported provider keeps its kind, invalid_configuration, as the LLD requires.",
         "acceptanceChecks": [
           "An absent file is downloaded through a fake fetcher, verified and kept at model_dir/provider/model/file",
           "A present file with a wrong checksum is replaced only after a verified download",
           "A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name; the one exception to the kind is a fetcher refusing an unsupported provider, whose invalid_configuration the store keeps, naming the model",
           "A stale .part is discarded and a held one makes the second call fail without touching it"
-        ],
-        "derivedFrom": [
-          "c1",
-          "c3"
         ],
         "tests": [
           {
@@ -226,29 +226,35 @@
       {
         "id": "t6",
         "title": "HttpxFetcher",
-        "summary": "Add the one new module that imports httpx: a ModelFetcher for the huggingface provider that requests only the URL of the pinned revision, sends no credentials, streams to destination in chunks, turns 401 and 403 into backend_failed saying access was refused, other statuses, transport errors and timeouts into backend_failed, and an unsupported provider into invalid_configuration with no request. In the same task change tests/test_architecture.py, which otherwise fails as soon as the module exists, so that this fetcher module may import httpx as well as the transport.",
         "size": "M",
         "order": 6,
         "dependsOn": [
           "t1",
           "t2"
         ],
-        "acceptanceChecks": [
-          "Against httpx.MockTransport only the pinned-revision URL is requested and no credentials are sent",
-          "A body larger than one chunk is streamed to the destination",
-          "Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message",
-          "A provider other than huggingface raises invalid_configuration with no request",
-          "tests/test_architecture.py allows httpx in the transport and the fetcher modules only"
-        ],
         "derivedFrom": [
           "c1",
           "c2",
           "c3"
         ],
+        "summary": "Add the one new module that imports httpx: a ModelFetcher for the huggingface provider that asks the host for the URL of the pinned revision and for no other, follows the redirect the host answers it with (for both default files, a 302 to its content server) over HTTPS only, sends no credentials, streams to destination in chunks, turns 401 and 403 into backend_failed saying access was refused, other statuses, a redirect that is not HTTPS, transport errors and timeouts into backend_failed, and an unsupported provider into invalid_configuration with no request. The LLD says the URL of the pinned revision only is requested; the redirect is how the host serves that URL, and the builder reports this reading in the BUILD record. In the same task change tests/test_architecture.py, which otherwise fails as soon as the module exists, so that this fetcher module may import httpx as well as the transport, and correct the docstring of core/client/httpx_transport.py, which otherwise says it is the only module that imports httpx.",
+        "acceptanceChecks": [
+          "Against httpx.MockTransport the only URL asked of huggingface.co is that of the pinned revision, the HTTPS redirect it is answered with is followed to the file, and no request carries credentials",
+          "A redirect to a URL that is not HTTPS raises backend_failed and no request is sent to that URL",
+          "A body larger than one chunk is streamed to the destination",
+          "Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message",
+          "A provider other than huggingface raises invalid_configuration with no request",
+          "tests/test_architecture.py allows httpx in the transport and the fetcher modules only",
+          "The only change to core/client/httpx_transport.py is its docstring, which no longer says it is the only module that imports httpx"
+        ],
         "tests": [
           {
             "level": "integration",
-            "name": "tests/test_models_fetcher.py: only the URL of the pinned revision is requested and no credentials are sent"
+            "name": "tests/test_models_fetcher.py: only the URL of the pinned revision is asked of the host, its HTTPS redirect is followed and no credentials are sent"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_models_fetcher.py: a redirect that is not HTTPS is refused as backend_failed and not requested"
           },
           {
             "level": "integration",
@@ -271,7 +277,6 @@
       {
         "id": "t7",
         "title": "Architecture test for the new package and httpx",
-        "summary": "Complete tests/test_architecture.py: after the allowances added in t2 and t6, add the tests that pin that exactly two modules import httpx (the transport and the fetcher) and that the models package depends on common and utils only.",
         "size": "S",
         "order": 7,
         "dependsOn": [
@@ -279,14 +284,15 @@
           "t5",
           "t6"
         ],
+        "derivedFrom": [
+          "c2",
+          "c4"
+        ],
+        "summary": "Complete tests/test_architecture.py: after the allowances added in t2 and t6, add the tests that pin that exactly two modules import httpx (the transport and the fetcher) and that the models package depends on common and utils only.",
         "acceptanceChecks": [
           "The httpx rule names exactly the transport and the fetcher modules",
           "The models package importing anything but common and utils fails the test",
           "mypy passes"
-        ],
-        "derivedFrom": [
-          "c2",
-          "c4"
         ],
         "tests": [
           {
@@ -302,20 +308,20 @@
       {
         "id": "t8",
         "title": "Packaging check and live pin report",
-        "summary": "Build the package offline and confirm manifest.toml is in the wheel. Re-read the host's headers for both files and report whether they still match the manifest. The bytes are not downloaded or hashed unless the owner asks, and the report says so.",
         "size": "S",
         "order": 8,
         "dependsOn": [
           "t3",
           "t6"
         ],
-        "acceptanceChecks": [
-          "The built wheel lists agent_pfc/core/models/manifest.toml",
-          "The report states for each file whether the header revision and sha256 equal the manifest, and says the bytes were not hashed"
-        ],
         "derivedFrom": [
           "c4",
           "c5"
+        ],
+        "summary": "Build the package offline and confirm manifest.toml is in the wheel. Re-read the host's headers for both files and report whether they still match the manifest. The bytes are not downloaded or hashed unless the owner asks, and the report says so.",
+        "acceptanceChecks": [
+          "The built wheel lists agent_pfc/core/models/manifest.toml",
+          "The report states for each file whether the header revision and sha256 equal the manifest, and says the bytes were not hashed"
         ],
         "tests": [
           {
