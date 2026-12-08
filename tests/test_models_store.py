@@ -1,6 +1,7 @@
 """The store of local model files, against a fake fetcher."""
 
 import hashlib
+import sys
 from dataclasses import replace
 from pathlib import Path, PurePath
 
@@ -114,9 +115,106 @@ def test_the_present_file_is_hashed_on_every_call(
 
 
 def test_a_file_changed_between_two_calls_is_caught(
-    store: LocalModelStore, tmp_path: Path
+    store: LocalModelStore, fetcher: FakeFetcher, tmp_path: Path
 ) -> None:
     path = present(tmp_path)
     assert store.ensure(CHOICE) == path
     path.write_bytes(b"changed")
-    assert failure_of(store).kind is FailureKind.BACKEND_FAILED
+    assert Path(store.ensure(CHOICE)).read_bytes() == CONTENT
+    assert fetcher.requests == [PIN]
+
+
+def part_path(model_dir: Path) -> Path:
+    return final_path(model_dir).with_name("m.gguf.part")
+
+
+def test_an_absent_model_is_downloaded_verified_and_kept(
+    store: LocalModelStore, fetcher: FakeFetcher, tmp_path: Path
+) -> None:
+    assert store.ensure(CHOICE) == final_path(tmp_path)
+    assert final_path(tmp_path).read_bytes() == CONTENT
+    assert not part_path(tmp_path).exists()
+    assert fetcher.requests == [PIN]
+
+
+def test_a_damaged_file_is_replaced_by_a_verified_download(
+    store: LocalModelStore, tmp_path: Path
+) -> None:
+    path = present(tmp_path, b"damaged")
+    assert store.ensure(CHOICE) == path
+    assert path.read_bytes() == CONTENT
+
+
+REFUSED = Failure(FailureKind.BACKEND_FAILED, "access was refused")
+
+
+@pytest.mark.parametrize(
+    ("content", "failure"),
+    [(b"wrong", None), (CONTENT[:3], REFUSED), (CONTENT, OSError("/secret/path"))],
+    ids=["checksum", "fetch", "write"],
+)
+@pytest.mark.parametrize("before", [None, b"damaged"], ids=["absent", "damaged"])
+def test_a_failed_download_changes_nothing_under_the_final_name(
+    content: bytes,
+    failure: Exception | None,
+    before: bytes | None,
+    store: LocalModelStore,
+    fetcher: FakeFetcher,
+    tmp_path: Path,
+) -> None:
+    if before is not None:
+        present(tmp_path, before)
+    fetcher.content = content
+    fetcher.failure = failure
+    raised = failure_of(store)
+    assert raised.kind is FailureKind.BACKEND_FAILED
+    assert "secret" not in raised.message
+    assert str(tmp_path) not in raised.message
+    path = final_path(tmp_path)
+    assert (path.read_bytes() if path.exists() else None) == before
+    assert not part_path(tmp_path).exists()
+    # One request for the pinned file: no retry, other model or other revision.
+    assert fetcher.requests == [PIN]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="chmod does not stop writes")
+def test_an_unwritable_folder_is_a_backend_failure(
+    store: LocalModelStore, fetcher: FakeFetcher, tmp_path: Path
+) -> None:
+    tmp_path.chmod(0o500)
+    try:
+        raised = failure_of(store)
+    finally:
+        tmp_path.chmod(0o700)
+    assert raised.kind is FailureKind.BACKEND_FAILED
+    assert raised.message == "model huggingface/owner/model cannot be written"
+    assert list(tmp_path.iterdir()) == []
+    assert fetcher.requests == []
+
+
+def test_a_stale_part_file_is_discarded(
+    store: LocalModelStore, tmp_path: Path
+) -> None:
+    final_path(tmp_path).parent.mkdir(parents=True)
+    part_path(tmp_path).write_bytes(b"left over")
+    assert store.ensure(CHOICE).name == "m.gguf"
+    assert not part_path(tmp_path).exists()
+
+
+def test_a_second_ensure_during_a_download_fails_and_leaves_it_alone(
+    tmp_path: Path,
+) -> None:
+    seen: list[str] = []
+
+    class Reentrant(FakeFetcher):
+        def fetch(self, entry: ManifestEntry, destination: PurePath) -> None:
+            super().fetch(entry, destination)
+            seen.append(failure_of(second).message)
+            assert Path(destination).read_bytes() == CONTENT
+
+    first = LocalModelStore(tmp_path, ModelManifest((PIN,)), Reentrant())
+    second_fetcher = FakeFetcher()
+    second = LocalModelStore(tmp_path, ModelManifest((PIN,)), second_fetcher)
+    assert first.ensure(CHOICE) == final_path(tmp_path)
+    assert seen == ["model huggingface/owner/model has a download in progress"]
+    assert second_fetcher.requests == []

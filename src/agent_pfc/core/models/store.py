@@ -1,15 +1,20 @@
 """The local store of model files, each checked against its pin.
 
 A file is kept at model_dir/provider/model/file and hashed on every call:
-nothing about an earlier check is remembered.
+nothing about an earlier check is remembered. A download goes to <file>.part
+under a lock on <file>.lock, and takes the final name only after it has the
+pinned checksum.
 """
 
 import hashlib
+import os
+from contextlib import suppress
 from pathlib import Path, PurePath
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry, ModelFetcher
 from agent_pfc.core.common.settings import ModelChoice
+from agent_pfc.core.models.lock import try_lock
 from agent_pfc.core.models.manifest import ModelManifest
 
 
@@ -29,8 +34,32 @@ class LocalModelStore:
         pin = self._manifest.pin_for(choice)
         path = self._model_dir / pin.provider / pin.model / pin.file
         if _digest(path, pin) != pin.sha256:
-            raise _failed(pin, "is not present with the pinned checksum")
+            self._download(pin, path)
         return path
+
+    def _download(self, pin: ManifestEntry, path: Path) -> None:
+        """Put the pinned file at `path`, leaving what is there if that fails."""
+        part = path.with_name(f"{path.name}.part")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with try_lock(path.with_name(f"{path.name}.lock")) as held:
+                if not held:
+                    raise _failed(pin, "has a download in progress")
+                # With the lock held, a .part is left from a download that died.
+                part.unlink(missing_ok=True)
+                part.open("xb").close()
+                try:
+                    self._fetcher.fetch(pin, part)
+                    if _digest(part, pin) != pin.sha256:
+                        raise _failed(pin, "was downloaded with the wrong checksum")
+                    os.replace(part, path)
+                finally:
+                    # Gone after a successful replace. A failure to remove it
+                    # must not hide the failure being raised.
+                    with suppress(OSError):
+                        part.unlink(missing_ok=True)
+        except OSError:
+            raise _failed(pin, "cannot be written") from None
 
 
 def _digest(path: Path, pin: ManifestEntry) -> str | None:
