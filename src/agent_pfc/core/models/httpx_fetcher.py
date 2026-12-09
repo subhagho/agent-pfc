@@ -56,7 +56,7 @@ class HttpxFetcher:
             raise _failed("the connection to the host failed") from None
 
     def _client(self) -> httpx.Client:
-        """The client; it takes the proxy and certificate settings of the environment."""
+        """The client, which takes the proxy and certificate settings of the host."""
         try:
             return httpx.Client(
                 timeout=self._timeout,
