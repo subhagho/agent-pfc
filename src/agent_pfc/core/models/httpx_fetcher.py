@@ -40,14 +40,10 @@ class HttpxFetcher:
             f"{HOST}/{quote(entry.model)}/resolve/"
             f"{quote(entry.revision, safe='')}/{quote(entry.file)}"
         )
+        client = self._client()
         try:
             with (
-                httpx.Client(
-                    timeout=self._timeout,
-                    follow_redirects=True,
-                    # Run for each request, a redirected one too, before it is sent.
-                    event_hooks={"request": [_guard]},
-                ) as client,
+                client,
                 # The bytes of the file as they are, which the pin is of.
                 client.stream(
                     "GET", url, headers={"Accept-Encoding": "identity"}
@@ -58,6 +54,26 @@ class HttpxFetcher:
             raise _failed("the host did not answer in time") from None
         except (httpx.HTTPError, httpx.InvalidURL):
             raise _failed("the connection to the host failed") from None
+
+    def _client(self) -> httpx.Client:
+        """The client; it takes the proxy and certificate settings of the environment."""
+        try:
+            return httpx.Client(
+                timeout=self._timeout,
+                follow_redirects=True,
+                # Run for each request, a redirected one too, before it is sent.
+                event_hooks={"request": [_guard]},
+            )
+        except (ImportError, ValueError):
+            # A proxy of a kind that is not supported, or without its package.
+            raise _failed(
+                "the proxy settings of the environment cannot be used"
+            ) from None
+        except OSError:
+            # A certificate file that is missing or unreadable.
+            raise _failed(
+                "the certificate settings of the environment cannot be used"
+            ) from None
 
     def _save(self, response: httpx.Response, destination: PurePath) -> None:
         status = response.status_code

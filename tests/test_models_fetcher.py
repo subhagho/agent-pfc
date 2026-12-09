@@ -197,6 +197,44 @@ def test_refused_access_is_a_backend_failure_saying_so(
     assert "access was refused" in failure.message
 
 
+@pytest.mark.parametrize(
+    ("variable", "value", "said"),
+    [
+        ("HTTPS_PROXY", "ftp://proxy.test", "proxy"),
+        ("SSL_CERT_FILE", "/nonexistent/secret.pem", "certificate"),
+    ],
+)
+def test_a_setting_of_the_environment_that_cannot_be_used_is_a_backend_failure(
+    variable: str,
+    value: str,
+    said: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in ("ALL_PROXY", "HTTPS_PROXY", "HTTP_PROXY", "SSL_CERT_FILE"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.lower(), raising=False)
+    monkeypatch.setenv(variable, value)
+    failure = failure_of(tmp_path / "part")
+    assert failure.kind is FailureKind.BACKEND_FAILED
+    assert said in failure.message
+    assert "secret" not in failure.message
+    assert not (tmp_path / "part").exists()
+
+
+def test_a_proxy_that_needs_a_missing_package_is_a_backend_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing(**options: object) -> httpx.Client:
+        raise ImportError("socksio is not installed: secret")
+
+    monkeypatch.setattr(httpx, "Client", missing)
+    failure = failure_of(tmp_path / "part")
+    assert failure.kind is FailureKind.BACKEND_FAILED
+    assert "proxy" in failure.message
+    assert "secret" not in failure.message
+
+
 def test_another_provider_is_refused_with_no_request(
     serve: Serve, tmp_path: Path
 ) -> None:
