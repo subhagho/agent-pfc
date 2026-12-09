@@ -45,6 +45,9 @@ class LocalModelStore:
             with try_lock(path.with_name(f"{path.name}.lock")) as held:
                 if not held:
                     raise _failed(pin, "has a download in progress")
+                # Another process may have finished while this one waited.
+                if _digest(path, pin) == pin.sha256:
+                    return
                 # With the lock held, a .part is left from a download that died.
                 part.unlink(missing_ok=True)
                 part.open("xb").close()

@@ -2,6 +2,7 @@
 
 import hashlib
 import sys
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from pathlib import Path, PurePath
 
@@ -10,6 +11,7 @@ import pytest
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry
 from agent_pfc.core.common.settings import ModelChoice, ModelMode
+from agent_pfc.core.models import store as store_module
 from agent_pfc.core.models.manifest import ModelManifest
 from agent_pfc.core.models.store import LocalModelStore
 
@@ -218,6 +220,24 @@ def test_a_second_ensure_during_a_download_fails_and_leaves_it_alone(
     assert first.ensure(CHOICE) == final_path(tmp_path)
     assert seen == ["model huggingface/owner/model has a download in progress"]
     assert second_fetcher.requests == []
+
+
+def test_a_file_finished_by_another_process_before_the_lock_is_not_fetched_again(
+    store: LocalModelStore,
+    fetcher: FakeFetcher,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    present(tmp_path, b"damaged")
+    real = store_module.try_lock
+
+    def finished_meanwhile(path: Path) -> AbstractContextManager[bool]:
+        final_path(tmp_path).write_bytes(CONTENT)
+        return real(path)
+
+    monkeypatch.setattr(store_module, "try_lock", finished_meanwhile)
+    assert store.ensure(CHOICE) == final_path(tmp_path)
+    assert fetcher.requests == []
 
 
 @pytest.mark.parametrize(
