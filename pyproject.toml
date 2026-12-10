@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28",
+    "llama-cpp-python>=0.3.38",
     "numpy>=2.5.5",
     "python-json-logger>=3.2",
 ]
