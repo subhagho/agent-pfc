@@ -481,7 +481,8 @@ def test_allowed_examples_include_namespaces_and_acyclic_modules() -> None:
 BACKEND_LIBRARIES = ("llama_cpp", "lancedb")
 # The modules that may import llama_cpp, as two modules may import httpx.
 LLAMA_EMBEDDER = f"{ROOT}.core.runtime.llama_embedder"
-LLAMA_BACKENDS = (LLAMA_EMBEDDER,)
+LLAMA_INFERENCE = f"{ROOT}.core.runtime.llama_inference"
+LLAMA_BACKENDS = (LLAMA_EMBEDDER, LLAMA_INFERENCE)
 
 
 def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> None:
@@ -876,7 +877,7 @@ def test_the_runtime_package_depends_on_common_and_utils_only() -> None:
         for module, found in _source_modules().items()
         if _within(module, package)
     }
-    assert LLAMA_EMBEDDER in modules
+    assert {LLAMA_EMBEDDER, LLAMA_INFERENCE} <= modules.keys()
     for module, (source, is_package) in modules.items():
         assert violations(module, source, is_package) == [], module
     # Every other package of the project is refused.

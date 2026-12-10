@@ -1,0 +1,235 @@
+"""LlamaInferenceModel against a fake chat model: no llama.cpp and no model file."""
+
+import json
+import sys
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.runtime.llama_inference import LlamaInferenceModel, max_input_tokens
+
+NAME = "huggingface/owner/chat"
+SECRET = "private-text"
+SHAPE: dict[str, object] = {
+    "type": "object",
+    "properties": {"count": {"type": "integer"}},
+}
+
+
+def _reply(content: object) -> dict[str, Any]:
+    return {"choices": [{"message": {"content": content}}]}
+
+
+class FakeChat:
+    """Answers with a given reply; counts a word as a token."""
+
+    def __init__(self, reply: Callable[[], Any] | None = None) -> None:
+        self.requests: list[dict[str, Any]] = []
+        self._reply = reply or (lambda: _reply(json.dumps({"count": 2})))
+
+    def tokenize(self, text: bytes) -> list[int]:
+        return list(range(len(text.split())))
+
+    def create_chat_completion(
+        self, messages: list[dict[str, str]], **options: Any
+    ) -> Any:
+        self.requests.append({"messages": messages, **options})
+        return self._reply()
+
+
+def _model(chat: FakeChat, limit: int = 100) -> LlamaInferenceModel:
+    return LlamaInferenceModel(NAME, chat, limit)
+
+
+def test_llama_inference_model_returns_the_parsed_object_under_the_answer_shape() -> (
+    None
+):
+    chat = FakeChat()
+    answer = _model(chat).complete("Count the items.", "one two", SHAPE)
+    assert answer == {"count": 2}
+    (request,) = chat.requests
+    # Instructions and text are separate messages; the shape is the schema.
+    assert request["messages"] == [
+        {"role": "system", "content": "Count the items."},
+        {"role": "user", "content": "one two"},
+    ]
+    assert request["temperature"] == 0.0
+    assert request["response_format"] == {"type": "json_object", "schema": SHAPE}
+    assert request["max_tokens"] >= 1
+
+
+@pytest.mark.parametrize(("instructions", "text"), [("", "t"), ("i", " \n"), (" ", "")])
+def test_blank_input_is_invalid_input_without_repeating_it_or_calling_the_model(
+    instructions: str, text: str
+) -> None:
+    chat = FakeChat()
+    with pytest.raises(Failure) as raised:
+        _model(chat).complete(instructions, text, SHAPE)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert chat.requests == []
+
+
+def test_input_over_the_limit_is_invalid_input_without_repeating_it() -> None:
+    chat = FakeChat()
+    model = _model(chat, limit=5)
+    # Exactly the limit is accepted.
+    model.complete("a b", "c d e", SHAPE)
+    with pytest.raises(Failure) as raised:
+        model.complete(f"{SECRET} a b", "c d e", SHAPE)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert SECRET not in raised.value.message
+    assert len(chat.requests) == 1
+
+
+def _raise() -> Any:
+    raise RuntimeError(SECRET)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _raise,
+        lambda: _reply(f"not json {SECRET}"),
+        lambda: _reply(json.dumps([SECRET])),
+        lambda: _reply(json.dumps(SECRET)),
+        lambda: _reply("null"),
+        lambda: _reply(None),
+        lambda: {"choices": []},
+        lambda: {},
+        lambda: None,
+        lambda: _reply('{"count": '),
+    ],
+)
+def test_a_model_error_or_a_bad_answer_gives_backend_failed_without_the_answer(
+    reply: Callable[[], Any],
+) -> None:
+    with pytest.raises(Failure) as raised:
+        _model(FakeChat(reply)).complete("Count.", "text", SHAPE)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert NAME in raised.value.message
+    assert SECRET not in raised.value.message
+    assert raised.value.__cause__ is None
+
+
+def test_a_tokenizer_error_gives_backend_failed() -> None:
+    chat = FakeChat()
+
+    def broken(text: bytes) -> list[int]:
+        raise RuntimeError(SECRET)
+
+    chat.tokenize = broken  # type: ignore[method-assign]
+    with pytest.raises(Failure) as raised:
+        _model(chat).complete("Count.", "text", SHAPE)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert SECRET not in raised.value.message
+
+
+def test_model_name_is_provider_and_model() -> None:
+    assert _model(FakeChat()).model_name == NAME
+    for bad in ("chat", "/chat", "provider/", " / "):
+        with pytest.raises(Failure):
+            LlamaInferenceModel(bad, FakeChat(), 10)
+    with pytest.raises(Failure):
+        LlamaInferenceModel(NAME, FakeChat(), 0)
+
+
+def test_calls_reach_the_model_one_at_a_time() -> None:
+    active = 0
+    overlapped = False
+    guard = threading.Lock()
+
+    def reply() -> dict[str, Any]:
+        nonlocal active, overlapped
+        with guard:
+            active += 1
+            overlapped = overlapped or active > 1
+        time.sleep(0.05)
+        with guard:
+            active -= 1
+        return _reply("{}")
+
+    model = _model(FakeChat(reply))
+    threads = [
+        threading.Thread(target=model.complete, args=("Do.", "text", SHAPE))
+        for _ in range(4)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert not overlapped
+
+
+def _install_fake_llama(
+    monkeypatch: pytest.MonkeyPatch, load_error: Exception | None = None
+) -> list[dict[str, Any]]:
+    loads: list[dict[str, Any]] = []
+
+    class Llama:
+        def __init__(self, **options: Any) -> None:
+            if load_error is not None:
+                raise load_error
+            loads.append(options)
+
+        def tokenize(self, text: bytes) -> list[int]:
+            return list(range(len(text.split())))
+
+        def create_chat_completion(self, messages: object, **options: Any) -> Any:
+            return _reply("{}")
+
+    module = ModuleType("llama_cpp")
+    module.Llama = Llama  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "llama_cpp", module)
+    return loads
+
+
+@pytest.mark.parametrize("context", [512, 4096, 8192])
+def test_load_sets_max_input_tokens_from_the_context_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, context: int
+) -> None:
+    loads = _install_fake_llama(monkeypatch)
+    file = tmp_path / "chat.gguf"
+    file.write_bytes(b"x")
+    model = LlamaInferenceModel.load(NAME, file, context)
+    assert loads == [{"model_path": str(file), "n_ctx": context, "verbose": False}]
+    assert model.max_input_tokens == max_input_tokens(context)
+    # Room is left for the answer and the template.
+    assert 0 < model.max_input_tokens < context
+    assert context - model.max_input_tokens >= context // 4
+    assert model.complete("Do.", "text", SHAPE) == {}
+
+
+@pytest.mark.parametrize("error", [ValueError, RuntimeError, OSError])
+def test_load_turns_a_file_llama_cpp_cannot_load_into_backend_failed_without_a_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    _install_fake_llama(monkeypatch, error(f"bad {tmp_path}"))
+    with pytest.raises(Failure) as raised:
+        LlamaInferenceModel.load(NAME, tmp_path / "chat.gguf", 4096)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert NAME in raised.value.message
+    assert str(tmp_path) not in raised.value.message
+    assert raised.value.__cause__ is None
+
+
+@pytest.mark.parametrize("error", [ImportError, OSError])
+def test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    class Missing:
+        def find_spec(self, *_: object) -> None:
+            raise error(f"no library at {tmp_path}")
+
+    monkeypatch.delitem(sys.modules, "llama_cpp", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [Missing(), *sys.meta_path])
+    with pytest.raises(Failure) as raised:
+        LlamaInferenceModel.load(NAME, tmp_path / "chat.gguf", 4096)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert "not available" in raised.value.message
+    assert str(tmp_path) not in raised.value.message

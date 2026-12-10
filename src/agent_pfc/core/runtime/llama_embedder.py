@@ -16,6 +16,7 @@ import numpy as np
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.runtime.errors import backend_failed as _failed
 from agent_pfc.core.utils.vectors import require_texts
 
 BACKEND_NAME = "llama.cpp"
@@ -158,7 +159,3 @@ def _file_digest(model_name: str, path: PurePath) -> str:
     except OSError:
         # No OS text: it can name a path outside the model folder.
         raise _failed(model_name, "could not be read") from None
-
-
-def _failed(model_name: str, what: str) -> Failure:
-    return Failure(FailureKind.BACKEND_FAILED, f"{model_name} {what}")
