@@ -100,13 +100,19 @@ class LlamaInferenceModel:
         _require_text("text", text)
         if not isinstance(answer_shape, Mapping):
             raise _invalid("answer_shape must be an object")
+        # Only this method raises a Failure from here on: whatever the model
+        # raises or gives is replaced by one that repeats none of it.
         try:
             with self._lock:
                 size = len(self._model.tokenize(instructions.encode())) + len(
                     self._model.tokenize(text.encode())
                 )
-                if size > self._max_input_tokens:
-                    raise _invalid("the instructions and text are too long")
+        except Exception:
+            raise backend_failed(self._model_name, "gave no answer") from None
+        if size > self._max_input_tokens:
+            raise _invalid("the instructions and text are too long")
+        try:
+            with self._lock:
                 response = self._model.create_chat_completion(
                     [
                         {"role": "system", "content": instructions},
@@ -120,10 +126,7 @@ class LlamaInferenceModel:
                     },
                 )
             answer = json.loads(response["choices"][0]["message"]["content"])
-        except Failure:
-            raise
         except Exception:
-            # Whatever the model raised or gave, none of it is repeated.
             raise backend_failed(self._model_name, "gave no answer") from None
         if not isinstance(answer, dict):
             raise backend_failed(self._model_name, "gave an answer that is no object")

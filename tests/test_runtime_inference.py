@@ -117,17 +117,32 @@ def test_a_model_error_or_a_bad_answer_gives_backend_failed_without_the_answer(
     assert raised.value.__cause__ is None
 
 
-def test_a_tokenizer_error_gives_backend_failed() -> None:
+@pytest.mark.parametrize(
+    "error", [RuntimeError(SECRET), Failure(FailureKind.INVALID_INPUT, SECRET)]
+)
+def test_a_tokenizer_error_gives_backend_failed(error: Exception) -> None:
     chat = FakeChat()
 
     def broken(text: bytes) -> list[int]:
-        raise RuntimeError(SECRET)
+        raise error
 
     chat.tokenize = broken  # type: ignore[method-assign]
     with pytest.raises(Failure) as raised:
         _model(chat).complete("Count.", "text", SHAPE)
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert SECRET not in raised.value.message
+
+
+def test_a_failure_raised_by_the_model_is_replaced_not_passed_on() -> None:
+    def reply() -> Any:
+        raise Failure(FailureKind.INVALID_INPUT, SECRET)
+
+    with pytest.raises(Failure) as raised:
+        _model(FakeChat(reply)).complete("Count.", "text", SHAPE)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert NAME in raised.value.message
+    assert SECRET not in raised.value.message
+    assert raised.value.__cause__ is None
 
 
 def test_model_name_is_provider_and_model() -> None:
