@@ -1,0 +1,292 @@
+"""LlamaEmbedder against a fake model: no llama.cpp and no model file."""
+
+import sys
+import threading
+import time
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import numpy as np
+import pytest
+
+from agent_pfc.core.common.embedding import EncoderFingerprint
+from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.runtime.llama_embedder import QUERY_PREFIXES, LlamaEmbedder
+
+NAME = "huggingface/owner/embed"
+SECRET = "private-text"
+DIMENSION = 4
+
+
+def _fingerprint(convention: str = "raw") -> EncoderFingerprint:
+    return EncoderFingerprint(
+        model_name=NAME,
+        backend_name="llama.cpp",
+        backend_version="1",
+        dimension=DIMENSION,
+        text_convention=convention,
+        dtype="float32",
+        model_digest="digest",
+    )
+
+
+class FakeModel:
+    """Gives a vector that depends on its text, or what it is told to."""
+
+    def __init__(self, rows: Callable[[list[str]], Any] | None = None) -> None:
+        self.calls: list[list[str]] = []
+        self._rows = rows or self._default
+
+    @staticmethod
+    def _default(texts: list[str]) -> list[list[float]]:
+        return [
+            [float(len(text)), 1.0 + index, float(ord(text[0])), 2.0]
+            for index, text in enumerate(texts)
+        ]
+
+    def embed(self, input: list[str]) -> Any:
+        self.calls.append(list(input))
+        return self._rows(input)
+
+
+def _embedder(
+    model: FakeModel, prefix: str = "", convention: str = "raw"
+) -> LlamaEmbedder:
+    return LlamaEmbedder(NAME, model, _fingerprint(convention), prefix)
+
+
+def test_llama_embedder_returns_one_unit_row_per_text_in_order() -> None:
+    model = FakeModel()
+    embedder = _embedder(model)
+    texts = ["alpha", "bb", "c"]
+    rows = embedder.encode(texts)
+    assert rows.shape == (3, DIMENSION)
+    assert rows.dtype == np.float32
+    assert np.allclose(np.linalg.norm(rows, axis=1), 1.0, atol=1e-6)
+    expected = np.asarray(FakeModel._default(texts), dtype=np.float64)
+    expected = expected / np.linalg.norm(expected, axis=1, keepdims=True)
+    assert np.allclose(rows, expected, atol=1e-6)
+    # One row of another text does not change the row of this one.
+    single = embedder.encode(["alpha"])
+    assert single.shape == (1, DIMENSION)
+    assert model.calls == [texts, ["alpha"]]
+
+
+def test_no_texts_give_no_rows_and_the_model_is_not_called() -> None:
+    model = FakeModel()
+    embedder = _embedder(model)
+    for method in (embedder.encode, embedder.encode_query):
+        rows = method([])
+        assert rows.shape == (0, DIMENSION)
+        assert rows.dtype == np.float32
+    assert model.calls == []
+
+
+@pytest.mark.parametrize("blank", ["", "   ", "\n\t"])
+def test_a_blank_text_is_invalid_input_naming_its_position_before_the_model_is_called(
+    blank: str,
+) -> None:
+    model = FakeModel()
+    embedder = _embedder(model)
+    for method in (embedder.encode, embedder.encode_query):
+        with pytest.raises(Failure) as raised:
+            method([SECRET, blank])
+        assert raised.value.kind is FailureKind.INVALID_INPUT
+        assert "text 1" in raised.value.message
+        assert SECRET not in raised.value.message
+    assert model.calls == []
+
+
+def test_encode_query_adds_the_prefix_and_the_fingerprint_names_it() -> None:
+    model = FakeModel()
+    embedder = _embedder(model, prefix="Query: ", convention='query prefix "Query: "')
+    embedder.encode(["text"])
+    embedder.encode_query(["text"])
+    assert model.calls == [["text"], ["Query: text"]]
+    assert "Query: " in embedder.fingerprint.text_convention
+    other = _fingerprint('query prefix "Other: "')
+    assert other != embedder.fingerprint
+
+
+def test_a_model_without_a_prefix_gives_the_same_row_for_a_query() -> None:
+    embedder = _embedder(FakeModel())
+    assert np.array_equal(embedder.encode(["text"]), embedder.encode_query(["text"]))
+    assert embedder.fingerprint.text_convention == "raw"
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        lambda texts: [[1.0, 0.0, 0.0] for _ in texts],  # wrong size
+        lambda texts: [[1.0, 0.0, 0.0, float("nan")] for _ in texts],
+        lambda texts: [[1.0, 0.0, 0.0, float("inf")] for _ in texts],
+        lambda texts: [[0.0, 0.0, 0.0, 0.0] for _ in texts],  # zero norm
+        lambda texts: [[1.0, 0.0, 0.0, 0.0]],  # too few rows
+        lambda texts: [[1.0, 0.0, 0.0, 0.0], [1.0, 0.0]],  # ragged
+        lambda texts: [[[1.0, 0.0, 0.0, 0.0]] for _ in texts],  # one row per token
+        lambda texts: [["a", "b", "c", "d"] for _ in texts],
+        lambda texts: (_ for _ in ()).throw(RuntimeError(SECRET)),
+    ],
+)
+def test_a_model_error_or_a_bad_row_gives_backend_failed_and_no_rows(
+    rows: Callable[[list[str]], Any],
+) -> None:
+    embedder = _embedder(FakeModel(rows))
+    # The first text would have a good row; none of them is returned.
+    with pytest.raises(Failure) as raised:
+        embedder.encode(["one", "two"])
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert NAME in raised.value.message
+    assert SECRET not in raised.value.message
+    assert raised.value.__cause__ is None
+
+
+def test_two_threads_reach_the_model_one_at_a_time() -> None:
+    active = 0
+    overlapped = False
+    guard = threading.Lock()
+
+    def rows(texts: list[str]) -> list[list[float]]:
+        nonlocal active, overlapped
+        with guard:
+            active += 1
+            overlapped = overlapped or active > 1
+        time.sleep(0.05)
+        with guard:
+            active -= 1
+        return FakeModel._default(texts)
+
+    embedder = _embedder(FakeModel(rows))
+    threads = [
+        threading.Thread(target=embedder.encode, args=(["text"],)) for _ in range(4)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert not overlapped
+
+
+def test_the_profile_table_gives_qwen3_its_prefix_and_an_unlisted_model_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    qwen = "huggingface/Qwen/Qwen3-Embedding-0.6B-GGUF"
+    assert QUERY_PREFIXES[qwen].startswith("Instruct: ")
+    assert QUERY_PREFIXES[qwen].endswith("\nQuery: ")
+    assert NAME not in QUERY_PREFIXES
+    _install_fake_llama(monkeypatch, size=DIMENSION)
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"model bytes")
+    listed = LlamaEmbedder.load(qwen, file, 2048)
+    unlisted = LlamaEmbedder.load(NAME, file, 2048)
+    assert "Instruct: Given a short description" in listed.fingerprint.text_convention
+    assert unlisted.fingerprint.text_convention == "raw"
+    assert listed.fingerprint != unlisted.fingerprint
+
+
+def _install_fake_llama(
+    monkeypatch: pytest.MonkeyPatch,
+    size: object = DIMENSION,
+    load_error: Exception | None = None,
+) -> list[dict[str, Any]]:
+    """A llama_cpp module whose Llama records how it was loaded."""
+    loads: list[dict[str, Any]] = []
+
+    class Llama:
+        def __init__(self, **options: Any) -> None:
+            if load_error is not None:
+                raise load_error
+            loads.append(options)
+
+        def n_embd(self) -> object:
+            return size
+
+        def embed(self, input: Sequence[str]) -> list[list[float]]:
+            return FakeModel._default(list(input))
+
+    module = ModuleType("llama_cpp")
+    module.Llama = Llama  # type: ignore[attr-defined]
+    module.__version__ = "9.9.9"  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "llama_cpp", module)
+    return loads
+
+
+def test_load_gives_a_fingerprint_of_the_file_and_loads_it_for_embedding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+
+    loads = _install_fake_llama(monkeypatch, size=DIMENSION)
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"model bytes")
+    embedder = LlamaEmbedder.load(NAME, file, 1024)
+    fingerprint = embedder.fingerprint
+    assert fingerprint.model_name == NAME
+    assert fingerprint.backend_name == "llama.cpp"
+    assert fingerprint.backend_version == "9.9.9"
+    assert fingerprint.dimension == DIMENSION
+    assert fingerprint.model_digest == hashlib.sha256(b"model bytes").hexdigest()
+    assert loads == [
+        {"model_path": str(file), "embedding": True, "n_ctx": 1024, "verbose": False}
+    ]
+    assert embedder.encode(["text"]).shape == (1, DIMENSION)
+
+
+@pytest.mark.parametrize("size", [None, 0, -3, True, "4", 2.5])
+def test_load_turns_no_embedding_size_into_backend_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: object
+) -> None:
+    _install_fake_llama(monkeypatch, size=size)
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"x")
+    with pytest.raises(Failure) as raised:
+        LlamaEmbedder.load(NAME, file, 1024)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert NAME in raised.value.message
+    assert str(tmp_path) not in raised.value.message
+
+
+@pytest.mark.parametrize("error", [ValueError, RuntimeError, OSError])
+def test_load_turns_a_file_llama_cpp_cannot_load_into_backend_failed_without_a_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    _install_fake_llama(monkeypatch, load_error=error(f"bad {tmp_path}"))
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"x")
+    with pytest.raises(Failure) as raised:
+        LlamaEmbedder.load(NAME, file, 1024)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert NAME in raised.value.message
+    assert str(tmp_path) not in raised.value.message
+    assert raised.value.__cause__ is None
+
+
+@pytest.mark.parametrize("error", [ImportError, OSError])
+def test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    class Missing:
+        def find_spec(self, *_: object) -> None:
+            raise error(f"no library at {tmp_path}")
+
+    monkeypatch.delitem(sys.modules, "llama_cpp", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [Missing(), *sys.meta_path])
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"x")
+    with pytest.raises(Failure) as raised:
+        LlamaEmbedder.load(NAME, file, 1024)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert "not available" in raised.value.message
+    assert str(tmp_path) not in raised.value.message
+
+
+def test_load_turns_an_unreadable_file_into_backend_failed_without_a_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_fake_llama(monkeypatch)
+    with pytest.raises(Failure) as raised:
+        LlamaEmbedder.load(NAME, tmp_path / "missing.gguf", 1024)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert str(tmp_path) not in raised.value.message

@@ -31,6 +31,7 @@ ALLOWED: dict[str, frozenset[str]] = {
         {"core.common", "core.utils", "core.config", "core.activity"}
     ),
     "core.models": frozenset({"core.common", "core.utils"}),
+    "core.runtime": frozenset({"core.common", "core.utils"}),
 }
 
 # Packages that only group other packages: their __init__ holds only a docstring.
@@ -478,6 +479,9 @@ def test_allowed_examples_include_namespaces_and_acyclic_modules() -> None:
 # core/cache for llama, lancedb, ollama, openai, anthropic, huggingface, gemma, qwen,
 # gguf, sentence and transformers found nothing.
 BACKEND_LIBRARIES = ("llama_cpp", "lancedb")
+# The modules that may import llama_cpp, as two modules may import httpx.
+LLAMA_EMBEDDER = f"{ROOT}.core.runtime.llama_embedder"
+LLAMA_BACKENDS = (LLAMA_EMBEDDER,)
 
 
 def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> None:
@@ -495,6 +499,7 @@ def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> Non
         for module, source in modules.items()
         for library in BACKEND_LIBRARIES
         if _imports(source, library)
+        and not (library == "llama_cpp" and module in LLAMA_BACKENDS)
     ]
     assert importing == []
 
@@ -693,6 +698,8 @@ def test_the_earlier_stories_suite_still_passes_with_the_contract_modules() -> N
         "core.client",
         # Added by model management, which gives the contract no new import.
         "core.models",
+        # Added by the model runtime, which takes the same two packages.
+        "core.runtime",
     }
     # And the real tree, the contract modules included, follows the table.
     assert _contract_modules()
@@ -859,3 +866,33 @@ def test_the_models_package_depends_on_common_and_utils_only() -> None:
     # Every other package of the project is refused.
     for other in ALLOWED.keys() - {"core.models", "core.common", "core.utils"}:
         assert violations(f"{package}.store", f"import {ROOT}.{other}"), other
+
+
+def test_the_runtime_package_depends_on_common_and_utils_only() -> None:
+    package = f"{ROOT}.core.runtime"
+    assert ALLOWED["core.runtime"] == {"core.common", "core.utils"}
+    modules = {
+        module: found
+        for module, found in _source_modules().items()
+        if _within(module, package)
+    }
+    assert LLAMA_EMBEDDER in modules
+    for module, (source, is_package) in modules.items():
+        assert violations(module, source, is_package) == [], module
+    # Every other package of the project is refused.
+    for other in ALLOWED.keys() - {"core.runtime", "core.common", "core.utils"}:
+        assert violations(f"{package}.factory", f"import {ROOT}.{other}"), other
+
+
+def test_only_the_backend_modules_import_llama_cpp() -> None:
+    importing = sorted(
+        module
+        for module, (source, _) in _source_modules().items()
+        if _imports(source, "llama_cpp")
+    )
+    assert importing == sorted(LLAMA_BACKENDS), importing
+    # A module that did would be named, whatever the form of its import.
+    for source in ("import llama_cpp", "from llama_cpp import Llama"):
+        assert _imports(source, "llama_cpp"), source
+    for source in ("import llama_cpp2", "# import llama_cpp", 'x = "import llama_cpp"'):
+        assert not _imports(source, "llama_cpp")
