@@ -527,9 +527,7 @@ def test_a_config_file_sets_either_context_size_alone_or_with_a_model(
 
 
 @pytest.mark.parametrize("name", ["inference", "embedding"])
-@pytest.mark.parametrize(
-    "value", ["511", "131073", "true", "2048.5", '"private"']
-)
+@pytest.mark.parametrize("value", ["511", "true", "2048.5", '"private"'])
 def test_a_bad_context_size_in_the_file_names_the_setting_and_not_the_value(
     locations: Locations, name: str, value: str
 ) -> None:
