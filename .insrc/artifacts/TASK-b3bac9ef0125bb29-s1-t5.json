@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-db0dd32d-3152-49dc-ab56-468368bbda27",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T13:05:33.417Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "envelope": {
+      "description": "LocalModelStore: download, verify and replace",
+      "parent": {
+        "entityId": "STORY-b3bac9ef0125bb29-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-b3bac9ef0125bb29-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 4"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "08f362622428081181c794075432a16775ad012cb64ad1c7fcff6cb8ba2e9bcf",
+        "at": "2026-12-08T12:08:31.803Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:33.421Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "LocalModelStore: download, verify and replace",
+    "summary": "Complete ensure: fetch to a fixed .part name created exclusively (a second concurrent call fails with backend_failed saying a download is in progress and leaves the first alone; a stale .part is discarded), verify SHA-256 against the pin, and os.replace into the final name. Every failure (checksum mismatch, failed fetch, unwritable folder) deletes the temporary file, leaves no bad file under the final name, leaves a present damaged file untouched when the new download fails, names the model, never shows an OS error or a path outside model_dir, and tries no other model or revision. No retry. The fetcher's refusal of an unsupported provider keeps its kind, invalid_configuration, as the LLD requires.",
+    "size": "M",
+    "order": 5,
+    "acceptanceChecks": [
+      "An absent file is downloaded through a fake fetcher, verified and kept at model_dir/provider/model/file",
+      "A present file with a wrong checksum is replaced only after a verified download",
+      "A checksum mismatch, a failed fetch and an unwritable folder raise backend_failed and leave no .part and no bad file under the final name; the one exception to the kind is a fetcher refusing an unsupported provider, whose invalid_configuration the store keeps, naming the model",
+      "A stale .part is discarded and a held one makes the second call fail without touching it"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: a model that is absent is downloaded, verified and kept at model_dir/provider/model/file"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: a present file with a wrong checksum is replaced only after a verified download, and is left untouched when the download fails"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: a checksum mismatch, a failed fetch and an unwritable folder each raise backend_failed and leave no .part and no file under the final name"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: a failed fetch requests no other model or revision"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: a stale .part is discarded and a second ensure while one is held fails and leaves it alone"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}

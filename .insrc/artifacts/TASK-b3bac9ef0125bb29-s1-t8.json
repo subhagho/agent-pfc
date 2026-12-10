@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-3f5e0918-6c80-4463-8a8d-73e460a78232",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T13:05:33.438Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Packaging check and live pin report",
+      "parent": {
+        "entityId": "STORY-b3bac9ef0125bb29-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-b3bac9ef0125bb29-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 4"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "fcc4cdb385f989e8457bb6af26df86fc44140d62d93cc11bc4d2d019d9e87995",
+        "at": "2026-12-07T13:05:33.439Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:33.441Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Packaging check and live pin report",
+    "summary": "Build the package offline and confirm manifest.toml is in the wheel. Re-read the host's headers for both files and report whether they still match the manifest. The bytes are not downloaded or hashed unless the owner asks, and the report says so.",
+    "size": "S",
+    "order": 8,
+    "acceptanceChecks": [
+      "The built wheel lists agent_pfc/core/models/manifest.toml",
+      "The report states for each file whether the header revision and sha256 equal the manifest, and says the bytes were not hashed"
+    ],
+    "tests": [
+      {
+        "level": "live",
+        "name": "Re-read the host headers of each manifest entry and report whether revision and sha256 equal the manifest; the bytes are not hashed (reported by the builder, not run by the gate)"
+      }
+    ],
+    "planTaskId": "t8"
+  },
+  "citations": []
+}

@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-9fe4da16-9a92-43c8-b6f0-a7a21365f57a",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T13:05:33.408Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Ship manifest.toml with the two default pins",
+      "parent": {
+        "entityId": "STORY-b3bac9ef0125bb29-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-b3bac9ef0125bb29-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 4"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "953f2825084ec9d7a4f8000abc50c495c22ede6b71d4761e72e308f03c6ee64a",
+        "at": "2026-12-07T13:05:33.408Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:33.410Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Ship manifest.toml with the two default pins",
+    "summary": "Add src/agent_pfc/core/models/manifest.toml listing the two defaults with the revisions and SHA-256 values the owner accepted from the host's response headers: Qwen/Qwen3-Embedding-0.6B-GGUF file Qwen3-Embedding-0.6B-Q8_0.gguf at 370f27d7550e0def9b39c1f16d3fbaa13aa67728, sha256 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439; google/gemma-4-E2B-it-qat-q4_0-gguf file gemma-4-E2B_q4_0-it.gguf at 675cff42a74c774d6cb76f76d8eacb49b48c9b93, sha256 fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634. The values are not verified by hashing the bytes; a comment in the file says so.",
+    "size": "S",
+    "order": 3,
+    "acceptanceChecks": [
+      "load_packaged_manifest returns both defaults and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_models_manifest.py: the shipped manifest loads and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-ac7fc612-013b-44a4-b2aa-d2d133f293ee",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T13:05:33.429Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Architecture test for the new package and httpx",
+      "parent": {
+        "entityId": "STORY-b3bac9ef0125bb29-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-b3bac9ef0125bb29-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 4"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 3,
+        "contentHash": "b647d8ca652b67e30090712deb7ac524bcb4ae6b1785bed8ee90d30ce5376cab",
+        "at": "2026-12-08T12:08:31.821Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:33.434Z"
+      }
+    },
+    "revision": 3
+  },
+  "body": {
+    "title": "Architecture test for the new package and httpx",
+    "summary": "Complete tests/test_architecture.py: after the allowances added in t2 and t6, add the tests that pin that exactly two modules import httpx (the transport and the fetcher) and that the models package depends on common and utils only.",
+    "size": "S",
+    "order": 7,
+    "acceptanceChecks": [
+      "The httpx rule names exactly the transport and the fetcher modules",
+      "The models package importing anything but common and utils fails the test",
+      "mypy passes"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: only the transport and the fetcher modules import httpx"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the models package depends on common and utils only"
+      }
+    ],
+    "planTaskId": "t7"
+  },
+  "citations": []
+}

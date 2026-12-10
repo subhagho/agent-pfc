@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-c6fc617c-29ef-4734-900a-bd1307b70dbe",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T13:05:33.404Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Manifest, parse and packaged loader",
+      "parent": {
+        "entityId": "STORY-b3bac9ef0125bb29-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-b3bac9ef0125bb29-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 4"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 3,
+        "contentHash": "29a068adba4e8d4a9d55b17138bd25bb7b47754e6b7e87f2cf218b718e4e35ee",
+        "at": "2026-12-08T12:08:31.779Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:33.406Z"
+      }
+    },
+    "revision": 3
+  },
+  "body": {
+    "title": "Manifest, parse and packaged loader",
+    "summary": "Add the package src/agent_pfc/core/models with ModelManifest (refuses repeated entries; pin_for refuses an unlisted or external choice naming the model), the pure parse_manifest over TOML text (tomllib, array of tables models, unknown or missing keys refused, message never repeats the text), and load_packaged_manifest reading manifest.toml through importlib.resources. In the same task change tests/test_architecture.py, which otherwise fails as soon as the package exists: add the core.models row (common and utils only) to the import table and to the expected set of the earlier-stories test, and let only core/models/packaged.py import importlib.resources despite the core's ban on loader modules, with a test of that exception.",
+    "size": "M",
+    "order": 2,
+    "acceptanceChecks": [
+      "parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key and a repeated entry",
+      "pin_for returns the pin of a listed choice and raises invalid_configuration naming the model for an unlisted one",
+      "load_packaged_manifest raises invalid_configuration when the resource is missing or invalid",
+      "tests/test_architecture.py has the core.models row and allows importlib.resources in core/models/packaged.py only"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_models_manifest.py: parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key, a bad sha256, a blank or spaced revision, a bad name and a repeated entry"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_manifest.py: pin_for returns the pin of a listed choice and refuses an unlisted one naming the model"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_manifest.py: load_packaged_manifest raises invalid_configuration when the resource is missing or invalid"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: only the packaged manifest module may import package resources"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

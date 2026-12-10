@@ -30,7 +30,7 @@
     "triageRationale": "Owner re-sized to a feature on 2026-12-07 and chose a repo manifest of supported models with listed models only. Selection by configuration already exists; the new work is the manifest, the store and the fetcher.",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "completed",
       "revision": {
         "number": 1,
         "contentHash": "5588ca4c3ce09661c840a1432c5cfbcf7e26ce7042543b1fe40a91bf33f51f20",

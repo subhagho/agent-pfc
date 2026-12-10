@@ -1,0 +1,610 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 23,
+        "contentHash": "3c21004b01d4497718de954adf65248116607930a5cb6c5ccb53bc8b3eccf5ac",
+        "at": "2026-12-09T14:54:24.615Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "createdAt": "2026-12-07T13:43:16.112Z",
+    "updatedAt": "2026-12-09T14:54:24.602Z",
+    "standalone": true,
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "epicSlug": "model-management-download-pin-verify-local",
+    "revision": 23
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "t1",
+        "commit": "52f56c0",
+        "ranAt": "2026-12-08T05:29:32.010Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_manifest.py: a valid ManifestEntry is accepted; a bad name, a blank or spaced revision and a sha256 that is not 64 lowercase hex each raise invalid_configuration naming the field",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_valid_manifest_entry_is_accepted_and_frozen",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_name_that_breaks_the_download_rules_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_blank_or_spaced_revision_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_sha256_that_is_not_64_lowercase_hex_is_refused",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_models_manifest.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 668,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_models_manifest.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t2",
+        "commit": "cc3e92a",
+        "ranAt": "2026-12-08T12:08:47.361Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_manifest.py: parse_manifest accepts a valid and an empty manifest and refuses bad TOML, a missing or unknown key, a bad sha256, a blank or spaced revision, a bad name and a repeated entry",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_parse_manifest_accepts_a_valid_manifest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_parse_manifest_accepts_an_empty_manifest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_parse_manifest_refuses_a_bad_manifest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_name_that_breaks_the_download_rules_is_refused",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_manifest.py: pin_for returns the pin of a listed choice and refuses an unlisted one naming the model",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_parse_manifest_accepts_a_valid_manifest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_pin_for_refuses_an_unlisted_choice_naming_the_model",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_manifest.py: load_packaged_manifest raises invalid_configuration when the resource is missing or invalid",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_load_packaged_manifest_refuses_a_missing_or_invalid_resource",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: only the packaged manifest module may import package resources",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_only_the_packaged_manifest_module_may_import_package_resources",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1180,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_manifest.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 496,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_manifest.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t3",
+        "commit": "65bdd89",
+        "ranAt": "2026-12-08T10:00:49.930Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_manifest.py: the shipped manifest loads and pin_for finds DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL from config/loader.py",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_the_shipped_manifest_lists_a_default_model",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_models_manifest.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 645,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_models_manifest.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t4",
+        "commit": "092f5dd",
+        "ranAt": "2026-12-08T10:02:16.040Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_store.py: an external choice and an unlisted choice raise invalid_configuration before the fake fetcher is called",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_an_external_or_unlisted_choice_is_refused_before_any_request",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: a present file with the right checksum is returned with no fetch",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_present_file_with_the_right_checksum_is_returned_with_no_fetch",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: the present file is hashed on every call, so a file changed between two calls is caught",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_the_present_file_is_hashed_on_every_call",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_file_changed_between_two_calls_is_caught",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_models_store.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 473,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_models_store.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t5",
+        "commit": "730c305",
+        "ranAt": "2026-12-09T14:47:18.055Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_store.py: a model that is absent is downloaded, verified and kept at model_dir/provider/model/file",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_an_absent_model_is_downloaded_verified_and_kept",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: a present file with a wrong checksum is replaced only after a verified download, and is left untouched when the download fails",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_damaged_file_is_replaced_by_a_verified_download",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_failed_download_changes_nothing_under_the_final_name",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_file_finished_by_another_process_before_the_lock_is_not_fetched_again",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: a checksum mismatch, a failed fetch and an unwritable folder each raise backend_failed and leave no .part and no file under the final name",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_failed_download_changes_nothing_under_the_final_name",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_an_unwritable_folder_is_a_backend_failure",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_fetch_failure_keeps_its_kind_and_reason_and_names_the_model",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: a failed fetch requests no other model or revision",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_failed_download_changes_nothing_under_the_final_name",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: a stale .part is discarded and a second ensure while one is held fails and leaves it alone",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_stale_part_file_is_discarded",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_second_ensure_during_a_download_fails_and_leaves_it_alone",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_models_store.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 916,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_models_store.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t6",
+        "commit": "0d8d7f7",
+        "ranAt": "2026-12-09T14:50:42.876Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_fetcher.py: only the URL of the pinned revision is asked of the host, its HTTPS redirect is followed and no credentials are sent",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_only_the_url_of_the_pinned_revision_is_requested_without_credentials",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_redirect_of_the_host_is_followed",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_redirect_carries_no_credentials",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_fetcher.py: a redirect that is not HTTPS is refused as backend_failed and not requested",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_redirect_that_is_not_https_is_refused_and_not_requested",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_fetcher.py: a body larger than one chunk is streamed to the destination",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_body_larger_than_one_chunk_is_streamed_to_the_destination",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_fetcher.py: connection error, timeout and an error status become backend_failed",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_connection_error_or_timeout_is_a_backend_failure",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_transfer_that_breaks_off_is_a_backend_failure",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_an_error_status_is_a_backend_failure_naming_the_code",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_setting_of_the_environment_that_cannot_be_used_is_a_backend_failure",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_a_proxy_that_needs_a_missing_package_is_a_backend_failure",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_fetcher.py: a 401 and a 403 become backend_failed saying access was refused",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_refused_access_is_a_backend_failure_saying_so",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_fetcher.py: a provider other than huggingface raises invalid_configuration and no request is made",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_another_provider_is_refused_with_no_request",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_models_fetcher.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 650,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_models_fetcher.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t7",
+        "commit": "9aaf987",
+        "ranAt": "2026-12-08T14:26:38.197Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_architecture.py: only the transport and the fetcher modules import httpx",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_only_the_transport_and_the_fetcher_modules_import_httpx",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: the models package depends on common and utils only",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_the_models_package_depends_on_common_and_utils_only",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 993,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t8",
+        "commit": "0d8d7f7",
+        "ranAt": "2026-12-09T14:54:24.602Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "Re-read the host headers of each manifest entry and report whether revision and sha256 equal the manifest; the bytes are not hashed (reported by the builder, not run by the gate)",
+            "level": "live",
+            "source": "mapping",
+            "cases": [],
+            "files": [],
+            "reported": {
+              "result": "pass",
+              "evidence": "BUILD.md summary, PIN REPORT: header revision and sha256 equal the manifest for both files, no bytes hashed for that comparison; the owner-authorised extra Qwen download is reported separately there"
+            }
+          }
+        ],
+        "files": [],
+        "note": "the gate ran no test: every named test of this Task was reported by the builder"
+      }
+    ]
+  },
+  "citations": []
+}

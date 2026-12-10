@@ -1,0 +1,108 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-7800d6eb-405a-4057-9dd6-6c384caeebd6",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T13:05:33.423Z",
+    "epicCreatedAt": "2026-12-07T07:07:21.494Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "b3bac9ef0125bb29",
+    "storyId": "s1",
+    "envelope": {
+      "description": "HttpxFetcher",
+      "parent": {
+        "entityId": "STORY-b3bac9ef0125bb29-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-b3bac9ef0125bb29-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 4"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-b3bac9ef0125bb29-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 4,
+        "contentHash": "e5a2c1785d8819e9edd3b87b1a2aefef880c022e9b7ecee3f73aa8016a02d5af",
+        "at": "2026-12-08T14:24:14.294Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-07T13:05:33.426Z"
+      }
+    },
+    "revision": 4
+  },
+  "body": {
+    "title": "HttpxFetcher",
+    "summary": "Add the one new module that imports httpx: a ModelFetcher for the huggingface provider that asks the host for the URL of the pinned revision and for no other, follows the redirect the host answers it with (for both default files, a 302 to its content server) over HTTPS only, sends no credentials, streams to destination in chunks, turns 401 and 403 into backend_failed saying access was refused, other statuses, a redirect that is not HTTPS, transport errors and timeouts into backend_failed, and an unsupported provider into invalid_configuration with no request. The LLD says the URL of the pinned revision only is requested; the redirect is how the host serves that URL, and the builder reports this reading in the BUILD record. In the same task change tests/test_architecture.py, which otherwise fails as soon as the module exists, so that this fetcher module may import httpx as well as the transport, and correct the docstring of core/client/httpx_transport.py, which otherwise says it is the only module that imports httpx.",
+    "size": "M",
+    "order": 6,
+    "acceptanceChecks": [
+      "Against httpx.MockTransport the only URL asked of huggingface.co is that of the pinned revision, the HTTPS redirect it is answered with is followed to the file, and no request carries credentials",
+      "A redirect to a URL that is not HTTPS raises backend_failed and no request is sent to that URL",
+      "A body larger than one chunk is streamed to the destination",
+      "Connection error, timeout, 401, 403 and another error status each become backend_failed with the right message",
+      "A provider other than huggingface raises invalid_configuration with no request",
+      "tests/test_architecture.py allows httpx in the transport and the fetcher modules only",
+      "The only change to core/client/httpx_transport.py is its docstring, which no longer says it is the only module that imports httpx"
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "tests/test_models_fetcher.py: only the URL of the pinned revision is asked of the host, its HTTPS redirect is followed and no credentials are sent"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_models_fetcher.py: a redirect that is not HTTPS is refused as backend_failed and not requested"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_models_fetcher.py: a body larger than one chunk is streamed to the destination"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_models_fetcher.py: connection error, timeout and an error status become backend_failed"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_models_fetcher.py: a 401 and a 403 become backend_failed saying access was refused"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_models_fetcher.py: a provider other than huggingface raises invalid_configuration and no request is made"
+      }
+    ],
+    "planTaskId": "t6"
+  },
+  "citations": []
+}
