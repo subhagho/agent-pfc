@@ -30,7 +30,7 @@
     "triageRationale": "One cohesive story with real design choices and several build tasks, under a single design, and no Epic framing, as module 2 was. Nothing runs a model today, so the runtime is new code behind the existing Embedder and InferenceModel protocols: a llama.cpp backend for each, a router from ModelChoice, and the M14 check against the send_history setting that already exists. Design choices to settle in the LLD: which llama.cpp library and how it is imported, whether external providers are in this module, and M15 (Proposed) for keys and substitution; the owner decides those.",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "draft",
+      "status": "approved",
       "revision": {
         "number": 1,
         "contentHash": "5f4c7a1628d3ea302ec661181600641d437caaf410c95133d9c65004f635db26",
@@ -41,7 +41,16 @@
           "properties": {}
         }
       },
-      "signoffs": []
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-10T04:22:31.807Z"
+      }
     },
     "revision": 1,
     "questionResolutions": {
@@ -72,7 +81,13 @@
         "rationale": "Owner decision 2026-12-10: left undecided until external embedding providers are designed in a later story. Nothing here depends on it: an external embedding choice is refused whatever send_history says, and no setting for it is named or shaped now.",
         "resolvedAt": "2026-12-10T04:21:39.773Z"
       }
-    }
+    },
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "56d6991bf13a129ba5568fecf6eeead8c037de78"
   },
   "body": {
     "summary": {
