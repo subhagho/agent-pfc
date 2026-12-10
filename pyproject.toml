@@ -25,8 +25,3 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-
-# mypy may run outside the project environment, where llama_cpp is not installed.
-[[tool.mypy.overrides]]
-module = "llama_cpp"
-ignore_missing_imports = true

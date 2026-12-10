@@ -70,7 +70,8 @@ class LlamaEmbedder:
         no embedding size.
         """
         try:
-            import llama_cpp
+            # mypy may run where llama_cpp is not installed; it ships its own types.
+            import llama_cpp  # type: ignore[import-not-found,unused-ignore]
         except (ImportError, OSError):
             raise _failed(model_name, "llama.cpp is not available") from None
         digest = _file_digest(model_name, path)
