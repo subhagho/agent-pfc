@@ -11,7 +11,7 @@ from pathlib import PurePath
 from typing import Any, Protocol, cast
 
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.runtime.context import require_trained_context
+from agent_pfc.core.runtime.context import require_loadable_context
 from agent_pfc.core.runtime.errors import backend_failed as _failed
 
 # Of the context, a quarter is left for the answer, which is also the most the
@@ -79,13 +79,12 @@ class LlamaInferenceModel:
         except (ImportError, OSError) as error:
             raise _failed(model_name, "llama.cpp is not available", error) from None
         try:
+            require_loadable_context(llama_cpp, model_name, path, context_tokens)
             model = llama_cpp.Llama(
                 model_path=str(path), n_ctx=context_tokens, verbose=False
             )
-            metadata = model.metadata
         except (ValueError, RuntimeError, OSError) as error:
             raise _failed(model_name, "could not be loaded", error) from None
-        require_trained_context(model_name, metadata, context_tokens)
         limit = max_input_tokens(context_tokens)
         return cls(model_name, cast(_ChatModel, model), limit)
 

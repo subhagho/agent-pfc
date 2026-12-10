@@ -192,7 +192,9 @@ def _install_fake_llama(
         def __init__(self, **options: Any) -> None:
             if load_error is not None:
                 raise load_error
-            loads.append(options)
+            # A look at the file's header is not a load of the model.
+            if not options.get("vocab_only"):
+                loads.append(options)
 
         metadata = (
             {}
@@ -261,12 +263,15 @@ def test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path(
 def test_load_refuses_a_context_beyond_what_the_model_was_trained_for(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _install_fake_llama(monkeypatch, trained=4096)
+    loads = _install_fake_llama(monkeypatch, trained=4096)
     file = tmp_path / "chat.gguf"
     file.write_bytes(b"x")
     assert LlamaInferenceModel.load(NAME, file, 4096).max_input_tokens > 0
+    assert len(loads) == 1
     with pytest.raises(Failure) as raised:
         LlamaInferenceModel.load(NAME, file, 8192)
+    # Refused from the file's header: nothing was allocated for 8192.
+    assert len(loads) == 1
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
     assert NAME in raised.value.message
     assert "4096" in raised.value.message and "8192" in raised.value.message
