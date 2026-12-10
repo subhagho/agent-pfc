@@ -58,6 +58,13 @@
         "choice": "A setting for each model, not hardcoded",
         "rationale": "Owner decision 2026-12-10: the context size is a setting, not a constant. Settings gains models.inference.context_tokens (default 8192) and models.embedding.context_tokens (default 2048), each a whole number of at least 512, checked and named by the loader as the other settings are; the config file may set them. This changes the LLD's 'Settings and the loader are unchanged': Settings, its loader and their tests change (a ModelChoice is not changed). build_inference_model and build_embedder pass the setting to load as context_tokens; LlamaInferenceModel derives max_input_tokens from it, leaving room for the answer. The live check reports the memory and time of both defaults on the real files.",
         "resolvedAt": "2026-12-10T04:20:03.783Z"
+      },
+      "qe084a085": {
+        "question": "llama-cpp-python builds native code when installed, and was chosen as a required dependency by the owner on 2026-12-10. The builder checks that a clean install from pyproject.toml works on this machine and reports it; the installer in module 11 is not part of this story.",
+        "status": "resolved",
+        "choice": "Validate the declared dependency and document its build prerequisites",
+        "rationale": "Owner decision 2026-12-10: llama-cpp-python stays a required dependency. The builder runs a clean install from pyproject.toml into a throwaway environment with default build settings and reports the command, the time and the outcome, and also lists the tools the native compile needs (compiler, cmake and the like) so module 11's installer can provide them. Module 11's installer is not built here.",
+        "resolvedAt": "2026-12-10T04:21:24.530Z"
       }
     }
   },
