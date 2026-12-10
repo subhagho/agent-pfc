@@ -1,0 +1,698 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1796875112993-0piipt",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-10T04:03:16.639Z",
+    "epicCreatedAt": "2026-12-10T04:03:16.639Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 283349,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "8803cf38f3734910",
+    "epicSlug": "model-runtime-run-local-external-models",
+    "storyId": "s1",
+    "hldBaseRunId": "wf-1796875112993-0piipt",
+    "hldEffectiveHash": "8803cf38f3734910f054f070f1358f260bf21c2539f9df2333db819f464901fc",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Model runtime: run local and external models behind the provider-free interfaces",
+    "standalone": true,
+    "sizeClass": "feature",
+    "triageRationale": "One cohesive story with real design choices and several build tasks, under a single design, and no Epic framing, as module 2 was. Nothing runs a model today, so the runtime is new code behind the existing Embedder and InferenceModel protocols: a llama.cpp backend for each, a router from ModelChoice, and the M14 check against the send_history setting that already exists. Design choices to settle in the LLD: which llama.cpp library and how it is imported, whether external providers are in this module, and M15 (Proposed) for keys and substitution; the owner decides those.",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "5f4c7a1628d3ea302ec661181600641d437caaf410c95133d9c65004f635db26",
+        "at": "2026-12-10T04:03:16.716Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1,
+    "questionResolutions": {
+      "qb21eb6ad": {
+        "question": "The query prefix text and the end-of-text handling that the Qwen3 Embedding model needs are not known from the code. The builder checks them against the real file in the live test and reports them; the unit tests fix only that a prefix is added by encode_query and named in text_convention.",
+        "status": "resolved",
+        "choice": "Profile table in the embedder module",
+        "rationale": "Owner decision 2026-12-10: a small table inside llama_embedder.py maps provider/model to its query prefix (empty for an unlisted model); Qwen3 Embedding gets an 'Instruct: <task>\\nQuery: ' wrapper whose task wording the live check may tune, and the prefix is named in the fingerprint's text_convention. Model knowledge stays in the backend, not the factory or the manifest.",
+        "resolvedAt": "2026-12-10T04:11:15.281Z"
+      }
+    }
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "Adds a runtime package that runs the two models on this machine through llama.cpp and hands them out as the existing Embedder and InferenceModel. One factory builds each model from the settings: it checks the choice first, asks the module 2 store for the verified model file of a local choice, and loads it. An external choice, for inference or embedding, is refused with a configuration error that names the model, because the owner decided this story is local only; for inference the message says whether send_history forbids it or no external provider exists. llama.cpp is imported in the two backend modules only, and a model that fails is never replaced by another."
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Standalone feature — no parent HLD. Design directly against the repo, grounded on the s1 analyze passes. There are no HLD shared contracts to honour.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s1",
+        "owns": [],
+        "depends": [],
+        "internal": "Model runtime: run local and external models behind the provider-free interfaces"
+      },
+      "adjacentBoundaries": [],
+      "rolloutPhase": "standalone",
+      "nonFunctional": {}
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "build_inference_model",
+          "signature": "def build_inference_model(settings: Settings, store: ModelStore) -> InferenceModel",
+          "parameters": [
+            {
+              "name": "settings",
+              "type": "Settings",
+              "purpose": "The checked settings; settings.inference_model is the choice and settings.send_history the permission for external models.",
+              "optional": false
+            },
+            {
+              "name": "store",
+              "type": "ModelStore",
+              "purpose": "Makes the local file present and checked; faked in tests.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "InferenceModel",
+            "meaning": "A loaded model that answers an instruction about a text as one JSON object."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The choice is external. The message names provider/model and says send_history is false, or, when it is true, that no external provider is supported. The choice is not listed in the manifest (from the store)."
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The store cannot make the file present, or llama.cpp cannot be loaded or cannot load the file. The message names the model and holds no path and no text of an underlying error."
+            }
+          ],
+          "preconditions": [
+            "settings is a checked Settings"
+          ],
+          "postconditions": [
+            "The returned model_name is provider/model of settings.inference_model",
+            "No external model is built and no network call is made",
+            "No other model is tried when this one fails",
+            "The file loaded is the one the store returned in this call, whose checksum matches its pin"
+          ]
+        },
+        {
+          "name": "build_embedder",
+          "signature": "def build_embedder(settings: Settings, store: ModelStore) -> Embedder",
+          "parameters": [
+            {
+              "name": "settings",
+              "type": "Settings",
+              "purpose": "The checked settings; settings.embedding_model is the choice.",
+              "optional": false
+            },
+            {
+              "name": "store",
+              "type": "ModelStore",
+              "purpose": "Makes the local file present and checked; faked in tests.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Embedder",
+            "meaning": "A loaded model whose vectors are unit rows and whose fingerprint identifies the model file."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The choice is external; the message names provider/model and says no external embedding provider is supported. The choice is not listed in the manifest (from the store)."
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The store cannot make the file present, or llama.cpp cannot be loaded or cannot load the file, or the model has no embedding size."
+            }
+          ],
+          "preconditions": [
+            "settings is a checked Settings"
+          ],
+          "postconditions": [
+            "The fingerprint's model_name is provider/model of settings.embedding_model, its backend_name is llama.cpp, and its model_digest is the SHA-256 of the file loaded",
+            "No external model is built",
+            "No other model is tried when this one fails"
+          ]
+        },
+        {
+          "name": "LlamaInferenceModel",
+          "signature": "class LlamaInferenceModel: def __init__(self, model_name: str, model: _ChatModel, max_input_tokens: int) -> None; @classmethod def load(cls, model_name: str, path: PurePath, context_tokens: int = 8192) -> LlamaInferenceModel; @property def model_name(self) -> str; def complete(self, instructions: str, text: str, answer_shape: Mapping[str, object]) -> Mapping[str, object]",
+          "parameters": [
+            {
+              "name": "model_name",
+              "type": "str",
+              "purpose": "provider/model, reported as model_name and named in failures.",
+              "optional": false
+            },
+            {
+              "name": "model",
+              "type": "_ChatModel",
+              "purpose": "The loaded chat model: what llama.cpp's Llama provides (chat completion with a JSON schema, a token count). Tests pass a fake.",
+              "optional": false
+            },
+            {
+              "name": "max_input_tokens",
+              "type": "int",
+              "purpose": "The most tokens of instructions and text together that the model's context allows with room for the answer.",
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": "PurePath",
+              "purpose": "The verified model file; load imports llama_cpp and loads it.",
+              "optional": false
+            },
+            {
+              "name": "context_tokens",
+              "type": "int",
+              "purpose": "The context size to load with.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "Mapping[str, object]",
+            "meaning": "complete returns the answer parsed as a JSON object, produced under the given answer_shape as a schema."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "instructions or text is blank, or together they exceed max_input_tokens. The message never repeats them."
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "llama.cpp raises, or the answer is not JSON, or is JSON but not an object. The message names the model only."
+            }
+          ],
+          "preconditions": [
+            "Only this module and llama_embedder import llama_cpp"
+          ],
+          "postconditions": [
+            "Calls are serialised: one at a time reach the loaded model",
+            "Sampling is greedy (temperature 0), so the same input gives the same answer",
+            "A failure is raised, never answered by another model",
+            "No failure message holds the instructions, the text or the answer"
+          ]
+        },
+        {
+          "name": "LlamaEmbedder",
+          "signature": "class LlamaEmbedder: def __init__(self, model_name: str, model: _EmbeddingModel, fingerprint: EncoderFingerprint, query_prefix: str) -> None; @classmethod def load(cls, model_name: str, path: PurePath) -> LlamaEmbedder; @property def fingerprint(self) -> EncoderFingerprint; def encode(self, texts: Sequence[str]) -> np.ndarray; def encode_query(self, texts: Sequence[str]) -> np.ndarray",
+          "parameters": [
+            {
+              "name": "model",
+              "type": "_EmbeddingModel",
+              "purpose": "The loaded embedding model: what llama.cpp's Llama provides (embed a list of texts, embedding size). Tests pass a fake.",
+              "optional": false
+            },
+            {
+              "name": "fingerprint",
+              "type": "EncoderFingerprint",
+              "purpose": "Identity of this model file; its text_convention names the query prefix.",
+              "optional": false
+            },
+            {
+              "name": "query_prefix",
+              "type": "str",
+              "purpose": "What this model needs before a query text; empty when it needs none.",
+              "optional": false
+            },
+            {
+              "name": "path",
+              "type": "PurePath",
+              "purpose": "The verified model file; load imports llama_cpp, loads it for embedding and hashes it for model_digest.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "np.ndarray",
+            "meaning": "encode and encode_query return one unit row per text, float32, of the fingerprint's dimension, in input order; no texts give no rows."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "A text is blank, naming its position and never the text, before the model is called."
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "llama.cpp raises, or returns a row that is the wrong size, not finite or of zero length. All rows or none."
+            }
+          ],
+          "preconditions": [
+            "texts each have a character that is not whitespace"
+          ],
+          "postconditions": [
+            "Rows are normalised to unit length here, not by the caller",
+            "encode_query adds query_prefix to each text; encode adds nothing",
+            "A change in query_prefix changes fingerprint.text_convention",
+            "Calls are serialised: one at a time reach the loaded model"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "LlamaInferenceModel",
+        "change": "new",
+        "details": "Implements InferenceModel with llama.cpp. Holds the loaded model and a lock, and no state about earlier calls.",
+        "callSites": [
+          "src/agent_pfc/core/common/inference.py:11-38"
+        ]
+      },
+      {
+        "entity": "LlamaEmbedder",
+        "change": "new",
+        "details": "Implements Embedder with llama.cpp. Holds the loaded model, its EncoderFingerprint (backend_name llama.cpp, backend_version from llama_cpp, dimension from the model, dtype float32, model_digest the file's SHA-256) and the query prefix.",
+        "callSites": [
+          "src/agent_pfc/core/common/embedding.py:20-86"
+        ]
+      },
+      {
+        "entity": "Settings",
+        "change": "invariant-change",
+        "details": "No field changes. models.inference.send_history, a bool defaulting to false, is read for the first time, by build_inference_model.",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py:146-175",
+          "src/agent_pfc/core/config/loader.py:89-102"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "The inference choice is external and send_history is false",
+          "detection": "build_inference_model reads settings.inference_model.mode before the store is called and finds external while settings.send_history is false.",
+          "response": "Raise Failure(invalid_configuration) naming provider/model and saying that models.inference.send_history is false. Nothing is loaded, no store call is made.",
+          "userImpact": "Setting up the model fails at start with a message that names it and the setting, and nothing is indexed.",
+          "recoverable": false
+        },
+        {
+          "scenario": "The inference choice is external and send_history is true",
+          "detection": "As above, with settings.send_history true.",
+          "response": "Raise Failure(invalid_configuration) naming provider/model and saying that no external provider is supported yet. Nothing is loaded.",
+          "userImpact": "The owner knows the history setting is not the cause; an external provider is a later story.",
+          "recoverable": false
+        },
+        {
+          "scenario": "The embedding choice is external",
+          "detection": "build_embedder reads settings.embedding_model.mode and finds external.",
+          "response": "Raise Failure(invalid_configuration) naming provider/model and saying that no external embedding provider is supported yet, whatever send_history is.",
+          "userImpact": "A clear refusal at start.",
+          "recoverable": false
+        },
+        {
+          "scenario": "The local choice is not in the manifest, or the file cannot be made present or checked",
+          "detection": "store.ensure raises a Failure.",
+          "response": "Let that Failure out unchanged: invalid_configuration for an unlisted choice, backend_failed for a failed, refused or mismatched download. No other model is tried.",
+          "userImpact": "The message of module 2 names the model.",
+          "recoverable": true
+        },
+        {
+          "scenario": "llama.cpp cannot be imported or its library cannot be loaded",
+          "detection": "load catches ImportError and OSError around the import of llama_cpp.",
+          "response": "Raise Failure(backend_failed) naming the model and saying llama.cpp is not available; chain nothing, so no path or library text is shown.",
+          "userImpact": "A broken install is named; module 11 installs it.",
+          "recoverable": false
+        },
+        {
+          "scenario": "llama.cpp cannot load the model file (wrong format, too little memory)",
+          "detection": "Llama(...) raises ValueError, RuntimeError or OSError in load.",
+          "response": "Raise Failure(backend_failed) naming the model and saying it could not be loaded, with no path and no library text.",
+          "userImpact": "The model is unavailable until the cause is fixed; no other model is used.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The embedding model reports no embedding size",
+          "detection": "load reads the size from the loaded model and finds it missing, zero or not a whole number.",
+          "response": "Raise Failure(backend_failed) naming the model and saying it gives no embeddings.",
+          "userImpact": "A chat-only model chosen as the embedder is named at start, not at the first query.",
+          "recoverable": false
+        },
+        {
+          "scenario": "encode or encode_query is given a blank text",
+          "detection": "Each text is checked for a non-whitespace character before llama.cpp is called.",
+          "response": "Raise Failure(invalid_input) naming the position and never the text; no row is computed.",
+          "userImpact": "The caller learns which text is blank.",
+          "recoverable": true
+        },
+        {
+          "scenario": "llama.cpp raises while embedding, or returns a row of the wrong size, a non-finite value or zero length",
+          "detection": "Each call is wrapped; each returned row is checked for length equal to the fingerprint dimension, finite values and a non-zero norm before it is normalised.",
+          "response": "Raise Failure(backend_failed) naming the model; return no rows at all, even if earlier rows were good.",
+          "userImpact": "All rows or none, as the protocol says.",
+          "recoverable": true
+        },
+        {
+          "scenario": "complete is given blank instructions or text, or more tokens than the context allows",
+          "detection": "Blank check first, then the token count of instructions and text from the loaded model against max_input_tokens.",
+          "response": "Raise Failure(invalid_input) saying the input is blank or too long; the message holds neither text.",
+          "userImpact": "The parser can split a long text and retry.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The model's answer is not JSON, or is JSON that is not an object, or llama.cpp raises",
+          "detection": "json.loads of the answer, then an isinstance check for a mapping, inside a wrapper around the call.",
+          "response": "Raise Failure(backend_failed) naming the model only; the answer is not repeated and no second attempt or other model is used.",
+          "userImpact": "The parser sees a failed call and decides what to do with that window.",
+          "recoverable": true
+        },
+        {
+          "scenario": "Two threads call the same loaded model at once",
+          "detection": "Each call takes the model's lock before reaching llama.cpp.",
+          "response": "The second call waits; calls run one at a time.",
+          "userImpact": "No corrupted state; throughput of one model is one call at a time.",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "encode or encode_query with no texts",
+          "expected": "Returns an array of shape (0, dimension) without calling llama.cpp."
+        },
+        {
+          "input": "A query for a model with an empty query_prefix",
+          "expected": "encode_query and encode give the same row for the same text, and text_convention is raw."
+        },
+        {
+          "input": "A query for a model that needs a prefix",
+          "expected": "encode_query embeds prefix plus text; encode embeds the text alone; the two rows differ; text_convention names the prefix."
+        },
+        {
+          "input": "The model file changes (a manifest bump) while the model name stays the same",
+          "expected": "model_digest, the SHA-256 of the file loaded, differs, so the fingerprint differs and vectors stored under the old one are not mixed with the new."
+        },
+        {
+          "input": "complete with an answer_shape that has no properties",
+          "expected": "The schema is passed as given and any object satisfies it; an answer that is not an object still fails."
+        },
+        {
+          "input": "Both models built in one process",
+          "expected": "Each is its own loaded model with its own lock, so an embedding call does not wait for an inference call."
+        },
+        {
+          "input": "settings.send_history true with local models",
+          "expected": "No effect: only an external inference choice looks at it."
+        },
+        {
+          "input": "The same ModelChoice built twice",
+          "expected": "Two loaded models; the factory keeps no cache, and the caller holds the one it wants."
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "Embedder rows are unit, one per text, in order, all or none; a blank text is invalid_input naming its position and raised before the backend; whatever a query needs is added by the implementation; a change in what is added changes text_convention.",
+          "source": "c2"
+        },
+        {
+          "text": "A failed model is never answered by another model, and no failure message repeats the instructions or the text, in InferenceModel as in the factory.",
+          "source": "c2"
+        },
+        {
+          "text": "Settings keeps the embedding and inference choices separate and one send_history flag, false by default; ModelChoice and the loader are not changed.",
+          "source": "c3"
+        },
+        {
+          "text": "A local choice is made present and checked by the module 2 store in the same call that loads it; the runtime never reads a file the store did not return.",
+          "source": "c4"
+        },
+        {
+          "text": "Failure messages name the model and never a path outside the model folder, a key or the text, as the models package already does.",
+          "source": "c5"
+        },
+        {
+          "text": "A lower layer does not depend on a higher one: the runtime depends on common and utils, and llama_cpp is imported only in its two backend modules, the way httpx is kept in two.",
+          "source": "c4"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testFramework": "pytest, as in tests/ (test_model_interfaces.py, test_embedding.py, test_embedding_cache.py, test_models_store.py, test_architecture.py); mypy over the whole tree. llama.cpp is faked behind the two small protocols the backends take, as the fetcher was faked with httpx.MockTransport and the embedder with tests/fake_embedder.py.",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Prove the embedder's rules with a fake embedding model and no llama.cpp.",
+          "subjects": [
+            "LlamaEmbedder returns one unit row per text, in order, float32, of the fingerprint's dimension, and no rows for no texts",
+            "LlamaEmbedder raises invalid_input naming the position of a blank text before the model is called",
+            "LlamaEmbedder.encode_query adds the query prefix and encode adds nothing; text_convention names the prefix, and a different prefix gives a different fingerprint",
+            "LlamaEmbedder gives backend_failed, and no rows, when the model raises or returns a row of the wrong size, a non-finite value or zero norm",
+            "Two threads calling one LlamaEmbedder reach the fake model one at a time"
+          ],
+          "fixturesNeeded": [
+            "A fake embedding model that returns given rows or raises",
+            "A fake that records overlapping calls"
+          ]
+        },
+        {
+          "level": "unit",
+          "purpose": "Prove the inference model's rules with a fake chat model and no llama.cpp.",
+          "subjects": [
+            "LlamaInferenceModel returns the parsed object and passes the answer_shape as the JSON schema, with instructions and text as separate messages and temperature 0",
+            "LlamaInferenceModel raises invalid_input for blank instructions or text and for input over max_input_tokens, without repeating either",
+            "LlamaInferenceModel raises backend_failed for a model error, an answer that is not JSON and JSON that is not an object, naming the model and never the answer",
+            "model_name is provider/model",
+            "Calls reach the fake model one at a time"
+          ],
+          "fixturesNeeded": [
+            "A fake chat model that returns given answers or raises",
+            "A fake token counter"
+          ]
+        },
+        {
+          "level": "unit",
+          "purpose": "Prove the factory's decisions with a fake store and fake backends.",
+          "subjects": [
+            "build_inference_model refuses an external choice with invalid_configuration naming it and saying send_history is false, and, with send_history true, saying no external provider is supported, before the store is called",
+            "build_embedder refuses an external choice naming it, whatever send_history is, before the store is called",
+            "A local choice is built from the path the store returned for that choice, and the embedding and inference choices are built independently of each other",
+            "A failure of the store, or of a backend load, is raised as it is and no other model is tried",
+            "send_history true with local models changes nothing",
+            "load turns a missing llama_cpp, a file it cannot load and a model with no embedding size into backend_failed that names the model and holds no path"
+          ],
+          "fixturesNeeded": [
+            "A fake ModelStore that records ensure calls and returns or raises",
+            "A monkeypatched load on each backend class",
+            "A monkeypatched import of llama_cpp that fails"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "Keep the architecture rules.",
+          "subjects": [
+            "tests/test_architecture.py: the runtime package depends on common and utils only, and only the two backend modules import llama_cpp"
+          ]
+        },
+        {
+          "level": "live",
+          "purpose": "Prove the backends against the two real default models. Not run by the gate.",
+          "subjects": [
+            "The default Qwen3 Embedding file gives unit vectors of one size, a query prefix that changes the query vector, and nearer vectors for a related than an unrelated text",
+            "The default Gemma file answers an instruction under a small answer_shape with a JSON object, and the fingerprint's model_digest equals the manifest sha256"
+          ],
+          "fixturesNeeded": [
+            "The two model files, made present by the module 2 store, and some minutes of CPU"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_runtime_factory.py: a local choice is built from the path the store returned, and the embedding and inference choices are built independently",
+            "tests/test_runtime_embedder.py: LlamaEmbedder returns one unit row per text in order",
+            "tests/test_runtime_inference.py: LlamaInferenceModel returns the parsed object under the answer_shape"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_runtime_factory.py: an external inference choice is refused naming it, with send_history false and with it true, before the store is called",
+            "tests/test_runtime_factory.py: an external embedding choice is refused naming it"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_runtime_embedder.py: encode_query adds the query prefix, encode does not, and the fingerprint names the prefix",
+            "tests/test_runtime_embedder.py: a blank text is invalid_input naming its position before the model is called",
+            "tests/test_runtime_inference.py: blank input and input over the limit are invalid_input without repeating the input"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_runtime_embedder.py: a model error or a bad row gives backend_failed and no rows",
+            "tests/test_runtime_inference.py: a model error, a non-JSON answer and a non-object answer give backend_failed without the answer",
+            "tests/test_runtime_factory.py: a failed store or load is raised as it is and no other model is tried"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_architecture.py: only the two backend modules import llama_cpp",
+            "tests/test_architecture.py: the runtime package depends on common and utils only"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "live: the default Qwen3 embedding file gives unit vectors and a query prefix that changes the query vector",
+            "live: the default Gemma file answers under an answer_shape with a JSON object, and the embedder's model_digest equals the manifest sha256"
+          ]
+        }
+      ]
+    },
+    "migration": {
+      "stateBefore": "The Embedder and InferenceModel protocols exist (src/agent_pfc/core/common/embedding.py:54-86, src/agent_pfc/core/common/inference.py:11-38) with no implementation and no caller. Settings holds the two ModelChoice values and send_history, which nothing reads (src/agent_pfc/core/common/settings.py:146-175, src/agent_pfc/core/config/loader.py:89-102). The module 2 store returns the checked local file (src/agent_pfc/core/models/store.py:21-73). No code imports llama_cpp or reads an environment key; llama-cpp-python 0.3.38 is installed in .venv but not listed in pyproject.toml (pyproject.toml:10-14).",
+      "stateAfter": "A runtime package src/agent_pfc/core/runtime has LlamaEmbedder, LlamaInferenceModel and the two build functions. llama-cpp-python is a declared, required dependency. The architecture test pins that the runtime depends on common and utils only and that only the two backend modules import llama_cpp. Settings, ModelChoice, the loader and the module 2 package are unchanged.",
+      "migrationSteps": [
+        {
+          "order": 1,
+          "action": "Declare llama-cpp-python in pyproject.toml dependencies, at the version in .venv, and refresh the lock file if the project has one. It builds native code on install.",
+          "rollbackable": true
+        },
+        {
+          "order": 2,
+          "action": "Add the runtime package with LlamaEmbedder and its tests against a fake embedding model, and extend the architecture test to cover the new package and the llama_cpp allowance for that one module.",
+          "rollbackable": true,
+          "prerequisiteFlags": [
+            "llama-cpp-python declared"
+          ]
+        },
+        {
+          "order": 3,
+          "action": "Add LlamaInferenceModel with its tests against a fake chat model, and extend the llama_cpp allowance to its module.",
+          "rollbackable": true
+        },
+        {
+          "order": 4,
+          "action": "Add the two build functions with their tests against a fake store and fake backends, including the send_history rule.",
+          "rollbackable": true
+        },
+        {
+          "order": 5,
+          "action": "Report the live check of the two real default models: vectors, query prefix, a JSON answer and the model_digest against the manifest. The builder reports it; the gate does not run it.",
+          "rollbackable": true,
+          "prerequisiteFlags": [
+            "real model files present through the module 2 store"
+          ]
+        }
+      ],
+      "backwardCompat": "Nothing existing changes: the protocols, Settings, ModelChoice, the loader and the module 2 package are only read, and no caller exists yet. The new names are added and none is removed. The one rule that changes is the architecture test, which gains a package row and a second import allowance, as for httpx. The one visible effect is a new required dependency, which builds native code on install.",
+      "zeroDowntime": true,
+      "dataRewriteRequired": false
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Local backends and a router that refuses external",
+        "oneLineSummary": "A llama.cpp embedder and inference model, and one factory that builds each from Settings; an external choice is checked and refused clearly.",
+        "approach": "A new package core/runtime holds a LlamaEmbedder and a LlamaInferenceModel, the only modules that import llama_cpp, and a factory with build_embedder(settings, store) and build_inference_model(settings, store). The factory takes the model mode from the ModelChoice, asks the module 2 LocalModelStore for the checked file of a local choice and loads it, and keeps no model in memory beyond what it returns. For an external inference choice it applies the M14 rule first: when send_history is false it raises invalid_configuration naming the model; when it is true it raises invalid_configuration saying no external provider is supported yet. An external embedding choice is refused the same way. No key is read and no external code is written, so M15 stays unbuilt and the owner's open decisions are not needed. A failed model raises backend_failed and no other model is tried.",
+        "pros": [
+          "Smallest design that fully meets M5, M6, M11, M12 and M14, and does not rest on M15, which is Proposed.",
+          "llama_cpp is imported in two backend modules only, so no other layer sees it.",
+          "Adding an external provider later changes the factory, not the callers."
+        ],
+        "cons": [
+          "M13 is half met: the setting exists and is checked, but history can never actually reach an external model yet.",
+          "M15's key handling is left to a later story."
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a2",
+        "name": "Local backends and one external HTTP backend",
+        "oneLineSummary": "As a1, plus an external inference and embedding backend over httpx that reads its key from the environment.",
+        "approach": "As a1, and a second pair of backends in core/runtime for an external provider reached over HTTPS with httpx, which the architecture test already allows in two modules and would allow in a third. The key comes from an environment variable named by the provider, is passed to the request as a header, and is never put in a Failure message, a log record or the settings file. M14 is enforced in the factory before any external call, so history leaves the machine only when send_history is true. A failed external call raises backend_failed and no other model is tried. ModelChoice has no field for an endpoint or a key name, so either the provider name selects a fixed endpoint or ModelChoice and the loader change, which touches the settings contract.",
+        "pros": [
+          "Meets M11 to M14 fully, and M13 is real: history can go to an external model when allowed.",
+          "Key handling is built once, in one place, and tested."
+        ],
+        "cons": [
+          "Builds on M15, which is Proposed, and on provider choices the owner has not made.",
+          "Needs an endpoint per provider, or a change to ModelChoice and the loader, which are settled contracts.",
+          "Roughly doubles the story, with a network backend that cannot be tested against a real service here."
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Builds on M15, which is Proposed, and on provider choices not made; needs an endpoint per provider or a change to ModelChoice and the loader; the owner chose local only on 2026-12-10."
+      },
+      {
+        "id": "a3",
+        "name": "Local backends and a registry of backends by provider",
+        "oneLineSummary": "As a1, with the factory choosing from a table of backends keyed by mode and provider, so a later story adds an entry.",
+        "approach": "As a1, but the factory looks up (mode, provider) in a registry of backend builders, each a small function that takes a ModelChoice, the settings and the store and returns an Embedder or InferenceModel. The registry starts with the local huggingface entries, which load a file from the store, and has no external entry. An unregistered choice raises invalid_configuration naming the model; an external inference choice still meets the M14 check first, so the failure names whether history is not allowed or no provider is registered. The registry is data built at start and passed in, not a global, so tests register fakes.",
+        "pros": [
+          "A later external story adds one entry and tests, without editing the factory.",
+          "Tests register fakes, so the router is tested without llama.cpp."
+        ],
+        "cons": [
+          "More structure than the story needs today, with one kind of entry.",
+          "The registry is a flexibility nobody has asked for yet."
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Scores as a1 but adds a registry for a single kind of backend, a flexibility nobody asked for."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [
+      "The query prefix text and the end-of-text handling that the Qwen3 Embedding model needs are not known from the code. The builder checks them against the real file in the live test and reports them; the unit tests fix only that a prefix is added by encode_query and named in text_convention.",
+      "The default context size of 8192 tokens for the inference model is a guess for the Gemma 4 E2B file. The live check reports the memory and time it takes and whether the parser's windows fit; max_input_tokens follows from it.",
+      "llama-cpp-python builds native code when installed, and was chosen as a required dependency by the owner on 2026-12-10. The builder checks that a clean install from pyproject.toml works on this machine and reports it; the installer in module 11 is not part of this story.",
+      "When an external embedding provider is added later, whether the embedding model, which also reads conversation text, is covered by send_history or needs its own setting is not decided here; the setting is named models.inference.send_history."
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "analyze-bundle",
+      "ref": "s1 capability-discovery bundle",
+      "quotedText": "No clear match: the six partial matches are the two protocols, ModelChoice settings, LocalModelStore and CachedEmbedder; no llama.cpp, no API key and no environment key in src."
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/embedding.py:54-86",
+      "quotedText": "Embedder rows are unit, in input order, all rows or none; InferenceModel: A failure is raised, never answered by another model."
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/settings.py:146-175",
+      "quotedText": "Whether conversation history may be sent to an external inference model: send_history: bool."
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/store.py:21-73",
+      "quotedText": "ensure returns the path of the file whose SHA-256 equals its pin, in the same call."
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/failures.py",
+      "quotedText": "Failure(kind, message), with messages that name the model and never the text."
+    }
+  ]
+}
