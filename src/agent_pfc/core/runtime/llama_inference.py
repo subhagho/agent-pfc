@@ -11,7 +11,6 @@ from pathlib import PurePath
 from typing import Any, Protocol, cast
 
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.runtime.errors import backend_failed
 
 # Of the context, a quarter is left for the answer, which is also the most the
 # model may write; a fixed amount is left for the chat template around the input.
@@ -74,13 +73,13 @@ class LlamaInferenceModel:
             # mypy may run where llama_cpp is not installed; it ships its own types.
             import llama_cpp  # type: ignore[import-not-found,unused-ignore]
         except (ImportError, OSError):
-            raise backend_failed(model_name, "llama.cpp is not available") from None
+            raise _failed(model_name, "llama.cpp is not available") from None
         try:
             model = llama_cpp.Llama(
                 model_path=str(path), n_ctx=context_tokens, verbose=False
             )
         except (ValueError, RuntimeError, OSError):
-            raise backend_failed(model_name, "could not be loaded") from None
+            raise _failed(model_name, "could not be loaded") from None
         limit = max_input_tokens(context_tokens)
         return cls(model_name, cast(_ChatModel, model), limit)
 
@@ -108,7 +107,7 @@ class LlamaInferenceModel:
                     self._model.tokenize(text.encode())
                 )
         except Exception:
-            raise backend_failed(self._model_name, "gave no answer") from None
+            raise _failed(self._model_name, "gave no answer") from None
         if size > self._max_input_tokens:
             raise _invalid("the instructions and text are too long")
         try:
@@ -127,9 +126,9 @@ class LlamaInferenceModel:
                 )
             answer = json.loads(response["choices"][0]["message"]["content"])
         except Exception:
-            raise backend_failed(self._model_name, "gave no answer") from None
+            raise _failed(self._model_name, "gave no answer") from None
         if not isinstance(answer, dict):
-            raise backend_failed(self._model_name, "gave an answer that is no object")
+            raise _failed(self._model_name, "gave an answer that is no object")
         return answer
 
 
@@ -140,3 +139,7 @@ def _require_text(name: str, value: object) -> None:
 
 def _invalid(message: str) -> Failure:
     return Failure(FailureKind.INVALID_INPUT, message)
+
+
+def _failed(model_name: str, what: str) -> Failure:
+    return Failure(FailureKind.BACKEND_FAILED, f"{model_name} {what}")
