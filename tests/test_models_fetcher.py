@@ -1,5 +1,6 @@
 """The Hugging Face download, against a mocked host."""
 
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from functools import partial
@@ -10,6 +11,7 @@ import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry
+from agent_pfc.core.models import httpx_fetcher
 from agent_pfc.core.models.httpx_fetcher import HttpxFetcher
 
 ENTRY = ManifestEntry(
@@ -23,6 +25,14 @@ URL = f"https://huggingface.co/owner/model/resolve/{ENTRY.revision}/sub/m.gguf"
 
 Handler = Callable[[httpx.Request], httpx.Response]
 Serve = Callable[[Handler], list[httpx.Request]]
+
+
+@pytest.fixture(autouse=True)
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """No real wait between attempts; gives the waits asked for."""
+    asked: list[float] = []
+    monkeypatch.setattr(httpx_fetcher.time, "sleep", asked.append)
+    return asked
 
 
 @pytest.fixture
@@ -176,7 +186,7 @@ def test_a_transfer_that_breaks_off_is_a_backend_failure(
     assert "secret" not in failure.message
 
 
-@pytest.mark.parametrize("status", [206, 302, 404, 500])
+@pytest.mark.parametrize("status", [302, 404, 416, 500])
 def test_an_error_status_is_a_backend_failure_naming_the_code(
     status: int, serve: Serve, tmp_path: Path
 ) -> None:
@@ -243,3 +253,267 @@ def test_another_provider_is_refused_with_no_request(
     assert failure.kind is FailureKind.INVALID_CONFIGURATION
     assert "elsewhere" in failure.message
     assert requests == []
+
+
+PAYLOAD = b"0123456789"
+
+
+def ranges(requests: list[httpx.Request]) -> list[str]:
+    return [r.headers["range"] for r in requests]
+
+
+def host_with_ranges(
+    payload: bytes = PAYLOAD,
+    before: Callable[[int, int], httpx.Response | None] | None = None,
+) -> Handler:
+    """A host that answers a Range request as HTTP says; `before` may answer first."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        found = re.fullmatch(r"bytes=(\d+)-(\d+)", request.headers["range"])
+        assert found is not None
+        first, last = int(found.group(1)), int(found.group(2))
+        if before is not None and (early := before(first, last)) is not None:
+            return early
+        last = min(last, len(payload) - 1)
+        return httpx.Response(
+            206,
+            content=payload[first : last + 1],
+            headers={"Content-Range": f"bytes {first}-{last}/{len(payload)}"},
+        )
+
+    return answer
+
+
+def test_a_file_is_asked_for_in_ranges_and_written_whole(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(host_with_ranges())
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, tmp_path / "part")
+    assert ranges(requests) == ["bytes=0-3", "bytes=4-7", "bytes=8-9"]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+    for request in requests:
+        assert request.headers["accept-encoding"] == "identity"
+        assert not {"authorization", "cookie"} & set(request.headers)
+
+
+def test_a_file_of_a_whole_number_of_ranges_is_not_asked_for_again(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(host_with_ranges(b"01234567"))
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, tmp_path / "part")
+    assert ranges(requests) == ["bytes=0-3", "bytes=4-7"]
+    assert (tmp_path / "part").read_bytes() == b"01234567"
+
+
+def test_a_file_smaller_than_a_range_is_one_request(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(host_with_ranges())
+    HttpxFetcher(range_bytes=64).fetch(ENTRY, tmp_path / "part")
+    assert ranges(requests) == ["bytes=0-63"]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_host_that_ignores_ranges_gives_the_whole_file_once(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(lambda request: httpx.Response(200, content=PAYLOAD))
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, tmp_path / "part")
+    assert len(requests) == 1
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_range_that_times_out_is_asked_for_again_and_the_file_is_whole(
+    serve: Serve, tmp_path: Path, waits: list[float]
+) -> None:
+    failed: list[int] = []
+
+    def flaky(first: int, last: int) -> httpx.Response | None:
+        if first == 4 and not failed:
+            failed.append(first)
+            raise httpx.ReadTimeout("secret detail")
+        return None
+
+    requests = serve(host_with_ranges(before=flaky))
+    HttpxFetcher(range_bytes=4, retry_wait=1.5).fetch(ENTRY, tmp_path / "part")
+    assert ranges(requests) == ["bytes=0-3", "bytes=4-7", "bytes=4-7", "bytes=8-9"]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+    assert waits == [1.5]
+
+
+def test_a_range_that_breaks_off_is_asked_for_again_from_the_last_byte(
+    serve: Serve, tmp_path: Path
+) -> None:
+    broken: list[int] = []
+
+    class Breaks(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield PAYLOAD[4:6]
+            raise httpx.ReadError("secret detail")
+
+    def answer(first: int, last: int) -> httpx.Response | None:
+        if first == 4 and not broken:
+            broken.append(first)
+            return httpx.Response(
+                206, stream=Breaks(), headers={"Content-Range": "bytes 4-7/10"}
+            )
+        return None
+
+    requests = serve(host_with_ranges(before=answer))
+    # Bytes are written a chunk at a time, so a chunk of two is written at once.
+    HttpxFetcher(range_bytes=4, chunk_bytes=2).fetch(ENTRY, tmp_path / "part")
+    assert ranges(requests) == ["bytes=0-3", "bytes=4-7", "bytes=6-9"]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_range_that_ends_early_without_an_error_is_asked_for_again(
+    serve: Serve, tmp_path: Path
+) -> None:
+    short: list[int] = []
+
+    def answer(first: int, last: int) -> httpx.Response | None:
+        if first == 0 and not short:
+            short.append(first)
+            return httpx.Response(
+                206, content=b"01", headers={"Content-Range": "bytes 0-3/10"}
+            )
+        return None
+
+    requests = serve(host_with_ranges(before=answer))
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, tmp_path / "part")
+    assert ranges(requests) == ["bytes=0-3", "bytes=2-5", "bytes=6-9"]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_the_attempts_are_bounded_and_the_failure_says_nothing_of_the_cause(
+    serve: Serve, tmp_path: Path, waits: list[float]
+) -> None:
+    def fail(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("secret detail", request=request)
+
+    requests = serve(fail)
+    with pytest.raises(Failure) as raised:
+        HttpxFetcher(retries=2, retry_wait=0.5).fetch(ENTRY, tmp_path / "part")
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert "in time" in raised.value.message
+    assert "secret" not in raised.value.message
+    assert len(requests) == 3
+    assert waits == [0.5, 0.5]
+
+
+def test_a_byte_that_arrives_starts_the_count_of_attempts_again(
+    serve: Serve, tmp_path: Path
+) -> None:
+    seen: set[int] = set()
+
+    def once_each(first: int, last: int) -> httpx.Response | None:
+        if first not in seen:
+            seen.add(first)
+            raise httpx.ReadTimeout("secret detail")
+        return None
+
+    requests = serve(host_with_ranges(before=once_each))
+    # One attempt without a byte is the most that is allowed, and each range
+    # needs one, so a count that never started again would give up at the second.
+    HttpxFetcher(range_bytes=4, retries=1).fetch(ENTRY, tmp_path / "part")
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+    assert len(requests) == 6
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Content-Range": "bytes 0-3/*"},
+        {"Content-Range": "bytes 4-7/10"},
+        # Starts later than asked: these bytes would be written in the wrong place.
+        {"Content-Range": "bytes 1-3/10"},
+        {"Content-Range": "bytes 0-7/10"},
+        {"Content-Range": "bytes 0-3/3"},
+        {"Content-Range": "bytes 3-0/10"},
+        {"Content-Range": "items 0-3/10"},
+    ],
+)
+def test_a_range_other_than_the_one_asked_for_is_a_backend_failure(
+    headers: dict[str, str], serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(
+        lambda request: httpx.Response(206, content=b"0123", headers=headers)
+    )
+    failure = failure_of_ranges(tmp_path / "part")
+    assert failure.kind is FailureKind.BACKEND_FAILED
+    assert "range" in failure.message
+    assert len(requests) == 1
+
+
+def failure_of_ranges(destination: Path) -> Failure:
+    with pytest.raises(Failure) as raised:
+        HttpxFetcher(range_bytes=4).fetch(ENTRY, destination)
+    return raised.value
+
+
+def test_a_file_whose_size_changes_between_ranges_is_a_backend_failure(
+    serve: Serve, tmp_path: Path
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.headers["range"] == "bytes=0-3":
+            return httpx.Response(
+                206, content=b"0123", headers={"Content-Range": "bytes 0-3/10"}
+            )
+        return httpx.Response(
+            206, content=b"4567", headers={"Content-Range": "bytes 4-7/12"}
+        )
+
+    serve(answer)
+    failure = failure_of_ranges(tmp_path / "part")
+    assert "changed" in failure.message
+
+
+def test_more_bytes_than_the_range_stated_is_a_backend_failure(
+    serve: Serve, tmp_path: Path
+) -> None:
+    serve(
+        lambda request: httpx.Response(
+            206, content=b"01234", headers={"Content-Range": "bytes 0-3/10"}
+        )
+    )
+    failure = failure_of_ranges(tmp_path / "part")
+    assert "more than" in failure.message
+
+
+def test_a_host_that_ignores_a_later_range_starts_the_file_again(
+    serve: Serve, tmp_path: Path
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.headers["range"] == "bytes=0-3":
+            return httpx.Response(
+                206, content=b"0123", headers={"Content-Range": "bytes 0-3/10"}
+            )
+        return httpx.Response(200, content=PAYLOAD)
+
+    requests = serve(answer)
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, tmp_path / "part")
+    assert len(requests) == 2
+    # Not the first four bytes twice: the whole file, once.
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_status_that_is_no_answer_to_a_range_is_not_asked_for_again(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(lambda request: httpx.Response(500))
+    failure = failure_of_ranges(tmp_path / "part")
+    assert failure.message == "the host answered with status 500"
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize(
+    "options",
+    [{"range_bytes": 0}, {"chunk_bytes": 0}, {"retries": -1}, {"retry_wait": -1.0}],
+)
+def test_a_size_or_a_count_that_cannot_be_used_is_refused(
+    options: dict[str, float],
+) -> None:
+    with pytest.raises(Failure) as raised:
+        HttpxFetcher(**options)  # type: ignore[arg-type]
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION

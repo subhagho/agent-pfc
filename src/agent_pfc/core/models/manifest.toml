@@ -1,8 +1,8 @@
 # The supported local models, each file pinned to a revision and a SHA-256.
 #
 # The values of these two entries were read from the host's response headers
-# (x-repo-commit and x-linked-etag). The files themselves have not been
-# downloaded and hashed to confirm them.
+# (x-repo-commit and x-linked-etag). On 2026-12-10 both files were downloaded and
+# hashed, and the SHA-256 of each equals its pin.
 
 [[models]]
 provider = "huggingface"

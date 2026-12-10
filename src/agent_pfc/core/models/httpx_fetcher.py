@@ -2,11 +2,16 @@
 
 The one module of this package that knows the host and the library. It asks for
 the pinned revision and follows where the host sends that request, which for a
-large file is a content server, over HTTPS only. It does not check the bytes:
-the store does.
+large file is a content server, over HTTPS only. A file is asked for in ranges,
+because a proxy may hold back one answer of several gigabytes for good, and a
+range that fails is asked for again from the last byte written. It does not
+check the bytes: the store does.
 """
 
-from pathlib import PurePath
+import re
+import time
+from pathlib import Path, PurePath
+from typing import BinaryIO
 from urllib.parse import quote
 
 import httpx
@@ -16,20 +21,44 @@ from agent_pfc.core.common.models import ManifestEntry
 
 PROVIDER = "huggingface"
 HOST = "https://huggingface.co"
+RANGE_BYTES = 64 * 1024 * 1024
+RETRIES = 3
+RETRY_WAIT_SECONDS = 2.0
+
+_CONTENT_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+)")
 
 
 class HttpxFetcher:
-    """Streams the file of an entry to its destination, with no credentials."""
+    """Downloads the file of an entry to its destination, with no credentials."""
 
-    def __init__(self, timeout: float = 30.0, chunk_bytes: int = 1_048_576) -> None:
+    def __init__(
+        self,
+        timeout: float = 30.0,
+        chunk_bytes: int = 1_048_576,
+        range_bytes: int = RANGE_BYTES,
+        retries: int = RETRIES,
+        retry_wait: float = RETRY_WAIT_SECONDS,
+    ) -> None:
+        if range_bytes < 1 or chunk_bytes < 1 or retries < 0 or retry_wait < 0:
+            raise Failure(
+                FailureKind.INVALID_CONFIGURATION,
+                "the sizes and the retries of a download cannot be negative or zero",
+            )
         # How long to wait without a byte, not for the whole file.
         self._timeout = timeout
+        # How much is written at once, and how much is asked for at once.
         self._chunk_bytes = chunk_bytes
+        self._range_bytes = range_bytes
+        # How often a range is asked for again without a byte arriving.
+        self._retries = retries
+        self._retry_wait = retry_wait
 
     def fetch(self, entry: ManifestEntry, destination: PurePath) -> None:
         """Write the file of `entry` to `destination`.
 
-        An error of writing the file is left as the OSError it is.
+        An error of writing the file is left as the OSError it is. A range that
+        times out or breaks off is asked for again from the last byte written, up
+        to `retries` times in a row without a byte arriving.
         """
         if entry.provider != PROVIDER:
             raise Failure(
@@ -42,14 +71,8 @@ class HttpxFetcher:
         )
         client = self._client()
         try:
-            with (
-                client,
-                # The bytes of the file as they are, which the pin is of.
-                client.stream(
-                    "GET", url, headers={"Accept-Encoding": "identity"}
-                ) as response,
-            ):
-                self._save(response, destination)
+            with client, _Output(Path(destination)) as output:
+                self._download(client, url, output)
         except httpx.TimeoutException:
             raise _failed("the host did not answer in time") from None
         except (httpx.HTTPError, httpx.InvalidURL):
@@ -75,15 +98,111 @@ class HttpxFetcher:
                 "the certificate settings of the environment cannot be used"
             ) from None
 
-    def _save(self, response: httpx.Response, destination: PurePath) -> None:
-        status = response.status_code
-        if status in (401, 403):
-            raise _failed(f"access was refused (status {status})")
-        if status != 200:
-            raise _failed(f"the host answered with status {status}")
-        with open(destination, "wb") as target:
-            for chunk in response.iter_bytes(self._chunk_bytes):
-                target.write(chunk)
+    def _download(self, client: httpx.Client, url: str, output: "_Output") -> None:
+        """Ask for range after range until the whole file is written."""
+        total: int | None = None
+        failures = 0
+        while total is None or output.position < total:
+            start = output.position
+            try:
+                total = self._range(client, url, output, total)
+                failures = 0
+            except httpx.TransportError:
+                # A byte that arrived is progress, and the count starts again.
+                failures = 0 if output.position > start else failures + 1
+                if failures > self._retries:
+                    raise
+                time.sleep(self._retry_wait)
+
+    def _range(
+        self, client: httpx.Client, url: str, output: "_Output", total: int | None
+    ) -> int:
+        """Write the next range; give the size of the whole file."""
+        start = output.position
+        last = start + self._range_bytes - 1
+        if total is not None:
+            last = min(last, total - 1)
+        headers = {
+            # The bytes of the file as they are, which the pin is of.
+            "Accept-Encoding": "identity",
+            "Range": f"bytes={start}-{last}",
+        }
+        with client.stream("GET", url, headers=headers) as response:
+            status = response.status_code
+            if status in (401, 403):
+                raise _failed(f"access was refused (status {status})")
+            if status == 200:
+                # The host does not do ranges: the whole file, from the start.
+                output.restart()
+                self._write(response, output, None)
+                return output.position
+            if status != 206:
+                raise _failed(f"the host answered with status {status}")
+            end, size = _checked_range(response, start, last, total)
+            self._write(response, output, end - start + 1)
+            return size
+
+    def _write(
+        self, response: httpx.Response, output: "_Output", expected: int | None
+    ) -> None:
+        output.open()
+        written = 0
+        for chunk in response.iter_bytes(self._chunk_bytes):
+            written += len(chunk)
+            if expected is not None and written > expected:
+                raise _failed("the host sent more than the range it was asked for")
+            output.write(chunk)
+        if expected is not None and written < expected:
+            # Stopped early, as a broken transfer: asked for again from here.
+            raise httpx.ReadError("the range ended early")
+
+
+def _checked_range(
+    response: httpx.Response, start: int, last: int, total: int | None
+) -> tuple[int, int]:
+    """The last byte and the size of the file the answer states, if the range
+    starts where it was asked to and goes no further."""
+    found = _CONTENT_RANGE.fullmatch(response.headers.get("content-range", ""))
+    if found is None:
+        raise _failed("the host answered a range without saying which")
+    first, end, size = (int(part) for part in found.groups())
+    if first != start or end < first or end > last or end >= size:
+        raise _failed("the host answered a range other than the one asked for")
+    if total is not None and size != total:
+        raise _failed("the size of the file changed while it was downloaded")
+    return end, size
+
+
+class _Output:
+    """The destination, created when the first answer is accepted."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._file: BinaryIO | None = None
+        self.position = 0
+
+    def __enter__(self) -> "_Output":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self._file is not None:
+            self._file.close()
+
+    def open(self) -> BinaryIO:
+        if self._file is None:
+            self._file = open(self._path, "wb")
+        return self._file
+
+    def write(self, data: bytes) -> None:
+        self.open().write(data)
+        self.position += len(data)
+
+    def restart(self) -> None:
+        """Forget what was written, for a host that sends the whole file again."""
+        if self._file is not None:
+            self._file.seek(0)
+            self._file.truncate()
+        self.position = 0
 
 
 def _guard(request: httpx.Request) -> None:
