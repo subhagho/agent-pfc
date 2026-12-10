@@ -13,7 +13,11 @@ import pytest
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.runtime.llama_embedder import QUERY_PREFIXES, LlamaEmbedder
+from agent_pfc.core.runtime.llama_embedder import (
+    QUERY_PREFIXES,
+    LlamaEmbedder,
+    query_convention,
+)
 
 NAME = "huggingface/owner/embed"
 SECRET = "private-text"
@@ -51,10 +55,8 @@ class FakeModel:
         return self._rows(input)
 
 
-def _embedder(
-    model: FakeModel, prefix: str = "", convention: str = "raw"
-) -> LlamaEmbedder:
-    return LlamaEmbedder(NAME, model, _fingerprint(convention), prefix)
+def _embedder(model: FakeModel, prefix: str = "") -> LlamaEmbedder:
+    return LlamaEmbedder(NAME, model, _fingerprint(query_convention(prefix)), prefix)
 
 
 def test_llama_embedder_returns_one_unit_row_per_text_in_order() -> None:
@@ -109,13 +111,19 @@ def test_a_blank_text_is_invalid_input_naming_its_position_before_the_model_is_c
 
 def test_encode_query_adds_the_prefix_and_the_fingerprint_names_it() -> None:
     model = FakeModel()
-    embedder = _embedder(model, prefix="Query: ", convention='query prefix "Query: "')
+    embedder = _embedder(model, prefix="Query: ")
     embedder.encode(["text"])
     embedder.encode_query(["text"])
     assert model.calls == [["text"], ["Query: text"]]
     assert "Query: " in embedder.fingerprint.text_convention
-    other = _fingerprint('query prefix "Other: "')
+    # Another prefix gives another fingerprint, and the two cannot be mixed up.
+    other = _embedder(FakeModel(), prefix="Other: ").fingerprint
     assert other != embedder.fingerprint
+    with pytest.raises(Failure) as raised:
+        LlamaEmbedder(NAME, FakeModel(), embedder.fingerprint, "Other: ")
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    with pytest.raises(Failure):
+        LlamaEmbedder(NAME, FakeModel(), _fingerprint("raw"), "Query: ")
 
 
 def test_a_model_without_a_prefix_gives_the_same_row_for_a_query() -> None:
@@ -135,6 +143,7 @@ def test_a_model_without_a_prefix_gives_the_same_row_for_a_query() -> None:
         lambda texts: [[1.0, 0.0, 0.0, 0.0], [1.0, 0.0]],  # ragged
         lambda texts: [[[1.0, 0.0, 0.0, 0.0]] for _ in texts],  # one row per token
         lambda texts: [["a", "b", "c", "d"] for _ in texts],
+        lambda texts: [[10**400, 0, 0, 0] for _ in texts],  # too large for a float
         lambda texts: (_ for _ in ()).throw(RuntimeError(SECRET)),
     ],
 )

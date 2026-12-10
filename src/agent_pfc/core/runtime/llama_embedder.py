@@ -46,6 +46,13 @@ class LlamaEmbedder:
         fingerprint: EncoderFingerprint,
         query_prefix: str,
     ) -> None:
+        # The fingerprint must say what is added to a query, or vectors made with
+        # another prefix could be mixed with these.
+        if fingerprint.text_convention != query_convention(query_prefix):
+            raise Failure(
+                FailureKind.INVALID_INPUT,
+                "the fingerprint's text_convention must name the query prefix",
+            )
         self._model_name = model_name
         self._model = model
         self._fingerprint = fingerprint
@@ -85,7 +92,7 @@ class LlamaEmbedder:
             backend_name=BACKEND_NAME,
             backend_version=str(llama_cpp.__version__),
             dimension=size,
-            text_convention=_text_convention(prefix),
+            text_convention=query_convention(prefix),
             dtype="float32",
             model_digest=digest,
         )
@@ -120,7 +127,7 @@ class LlamaEmbedder:
         dimension = self._fingerprint.dimension
         try:
             rows = np.asarray(raw, dtype=np.float64)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             raise _failed(self._model_name, "gave vectors it cannot use") from None
         if rows.shape != (count, dimension) or not np.isfinite(rows).all():
             raise _failed(self._model_name, "gave vectors it cannot use")
@@ -138,7 +145,8 @@ class LlamaEmbedder:
         return cast(np.ndarray, unit)
 
 
-def _text_convention(prefix: str) -> str:
+def query_convention(prefix: str) -> str:
+    """The text_convention of an embedder that adds `prefix` to a query."""
     return "raw" if not prefix else f"query prefix {json.dumps(prefix)}"
 
 
