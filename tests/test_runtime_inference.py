@@ -182,7 +182,9 @@ def test_calls_reach_the_model_one_at_a_time() -> None:
 
 
 def _install_fake_llama(
-    monkeypatch: pytest.MonkeyPatch, load_error: Exception | None = None
+    monkeypatch: pytest.MonkeyPatch,
+    load_error: Exception | None = None,
+    trained: object = 131072,
 ) -> list[dict[str, Any]]:
     loads: list[dict[str, Any]] = []
 
@@ -191,6 +193,12 @@ def _install_fake_llama(
             if load_error is not None:
                 raise load_error
             loads.append(options)
+
+        metadata = (
+            {}
+            if trained is None
+            else {"general.architecture": "a", "a.context_length": str(trained)}
+        )
 
         def tokenize(self, text: bytes) -> list[int]:
             return list(range(len(text.split())))
@@ -248,3 +256,41 @@ def test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path(
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert "not available" in raised.value.message
     assert str(tmp_path) not in raised.value.message
+
+
+def test_load_refuses_a_context_beyond_what_the_model_was_trained_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_fake_llama(monkeypatch, trained=4096)
+    file = tmp_path / "chat.gguf"
+    file.write_bytes(b"x")
+    assert LlamaInferenceModel.load(NAME, file, 4096).max_input_tokens > 0
+    with pytest.raises(Failure) as raised:
+        LlamaInferenceModel.load(NAME, file, 8192)
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+    assert NAME in raised.value.message
+    assert "4096" in raised.value.message and "8192" in raised.value.message
+    assert str(tmp_path) not in raised.value.message
+
+
+@pytest.mark.parametrize("trained", [None, 0, -1, "x"])
+def test_load_goes_on_when_the_model_does_not_state_its_trained_context(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, trained: object
+) -> None:
+    _install_fake_llama(monkeypatch, trained=trained)
+    file = tmp_path / "chat.gguf"
+    file.write_bytes(b"x")
+    assert LlamaInferenceModel.load(NAME, file, 4096).max_input_tokens > 0
+
+
+def test_the_class_of_a_backend_error_is_logged_and_its_text_is_not(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def broken() -> Any:
+        raise RuntimeError(SECRET)
+
+    with caplog.at_level("DEBUG", logger="agent_pfc.core.runtime.errors"):
+        with pytest.raises(Failure):
+            _model(FakeChat(broken)).complete("Do.", "text", SHAPE)
+    assert "RuntimeError" in caplog.text and NAME in caplog.text
+    assert SECRET not in caplog.text
