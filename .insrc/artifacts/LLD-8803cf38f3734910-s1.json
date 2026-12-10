@@ -65,6 +65,12 @@
         "choice": "Validate the declared dependency and document its build prerequisites",
         "rationale": "Owner decision 2026-12-10: llama-cpp-python stays a required dependency. The builder runs a clean install from pyproject.toml into a throwaway environment with default build settings and reports the command, the time and the outcome, and also lists the tools the native compile needs (compiler, cmake and the like) so module 11's installer can provide them. Module 11's installer is not built here.",
         "resolvedAt": "2026-12-10T04:21:24.530Z"
+      },
+      "q0ca21f76": {
+        "question": "When an external embedding provider is added later, whether the embedding model, which also reads conversation text, is covered by send_history or needs its own setting is not decided here; the setting is named models.inference.send_history.",
+        "status": "deferred",
+        "rationale": "Owner decision 2026-12-10: left undecided until external embedding providers are designed in a later story. Nothing here depends on it: an external embedding choice is refused whatever send_history says, and no setting for it is named or shaped now.",
+        "resolvedAt": "2026-12-10T04:21:39.773Z"
       }
     }
   },
