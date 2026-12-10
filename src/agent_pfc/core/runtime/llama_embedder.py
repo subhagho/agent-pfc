@@ -124,10 +124,18 @@ class LlamaEmbedder:
             raise _failed(self._model_name, "gave vectors it cannot use") from None
         if rows.shape != (count, dimension) or not np.isfinite(rows).all():
             raise _failed(self._model_name, "gave vectors it cannot use")
-        norms = np.linalg.norm(rows, axis=1, keepdims=True)
-        if not (norms > 0).all():
+        # Scaled by the largest value first, so that a huge value cannot overflow
+        # the norm and a tiny one cannot underflow it.
+        scale = np.abs(rows).max(axis=1, keepdims=True)
+        if not (scale > 0).all():
             raise _failed(self._model_name, "gave vectors it cannot use")
-        return cast(np.ndarray, (rows / norms).astype(np.float32))
+        scaled = rows / scale
+        unit = (scaled / np.linalg.norm(scaled, axis=1, keepdims=True)).astype(
+            np.float32
+        )
+        if not np.isfinite(unit).all():
+            raise _failed(self._model_name, "gave vectors it cannot use")
+        return cast(np.ndarray, unit)
 
 
 def _text_convention(prefix: str) -> str:

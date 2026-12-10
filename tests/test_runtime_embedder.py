@@ -74,6 +74,14 @@ def test_llama_embedder_returns_one_unit_row_per_text_in_order() -> None:
     assert model.calls == [texts, ["alpha"]]
 
 
+@pytest.mark.parametrize("size", [1e308, 1e-320, 3e38, 1e-40])
+def test_a_row_of_extreme_but_finite_values_is_still_a_unit_row(size: float) -> None:
+    embedder = _embedder(FakeModel(lambda texts: [[size, size, 0.0, 0.0]] * len(texts)))
+    rows = embedder.encode(["text"])
+    assert np.isfinite(rows).all()
+    assert np.allclose(np.linalg.norm(rows, axis=1), 1.0, atol=1e-6)
+
+
 def test_no_texts_give_no_rows_and_the_model_is_not_called() -> None:
     model = FakeModel()
     embedder = _embedder(model)
