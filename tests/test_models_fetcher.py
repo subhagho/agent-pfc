@@ -469,6 +469,25 @@ def test_a_file_whose_size_changes_between_ranges_is_a_backend_failure(
     assert "changed" in failure.message
 
 
+def test_the_size_stated_by_an_answer_that_ended_early_still_holds(
+    serve: Serve, tmp_path: Path
+) -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.headers["range"] == "bytes=0-3":
+            # Ends after two bytes of the four it declared, of a file of 10.
+            return httpx.Response(
+                206, content=b"01", headers={"Content-Range": "bytes 0-3/10"}
+            )
+        # The asked-for range is now answered as if the file had 6 bytes.
+        return httpx.Response(
+            206, content=b"2345", headers={"Content-Range": "bytes 2-5/6"}
+        )
+
+    serve(answer)
+    failure = failure_of_ranges(tmp_path / "part")
+    assert "changed" in failure.message
+
+
 def test_more_bytes_than_the_range_stated_is_a_backend_failure(
     serve: Serve, tmp_path: Path
 ) -> None:

@@ -100,12 +100,11 @@ class HttpxFetcher:
 
     def _download(self, client: httpx.Client, url: str, output: "_Output") -> None:
         """Ask for range after range until the whole file is written."""
-        total: int | None = None
         failures = 0
-        while total is None or output.position < total:
+        while output.total is None or output.position < output.total:
             start = output.position
             try:
-                total = self._range(client, url, output, total)
+                self._range(client, url, output)
                 failures = 0
             except httpx.TransportError:
                 # A byte that arrived is progress, and the count starts again.
@@ -114,14 +113,13 @@ class HttpxFetcher:
                     raise
                 time.sleep(self._retry_wait)
 
-    def _range(
-        self, client: httpx.Client, url: str, output: "_Output", total: int | None
-    ) -> int:
-        """Write the next range; give the size of the whole file."""
+    def _range(self, client: httpx.Client, url: str, output: "_Output") -> None:
+        """Write the next range. The size of the file is kept as soon as the first
+        answer states it, so that a range asked for again is held to it."""
         start = output.position
         last = start + self._range_bytes - 1
-        if total is not None:
-            last = min(last, total - 1)
+        if output.total is not None:
+            last = min(last, output.total - 1)
         headers = {
             # The bytes of the file as they are, which the pin is of.
             "Accept-Encoding": "identity",
@@ -135,12 +133,12 @@ class HttpxFetcher:
                 # The host does not do ranges: the whole file, from the start.
                 output.restart()
                 self._write(response, output, None)
-                return output.position
+                output.total = output.position
+                return
             if status != 206:
                 raise _failed(f"the host answered with status {status}")
-            end, size = _checked_range(response, start, last, total)
+            end, output.total = _checked_range(response, start, last, output.total)
             self._write(response, output, end - start + 1)
-            return size
 
     def _write(
         self, response: httpx.Response, output: "_Output", expected: int | None
@@ -180,6 +178,8 @@ class _Output:
         self._path = path
         self._file: BinaryIO | None = None
         self.position = 0
+        # The size of the whole file, once an answer has stated it.
+        self.total: int | None = None
 
     def __enter__(self) -> "_Output":
         return self
@@ -203,6 +203,7 @@ class _Output:
             self._file.seek(0)
             self._file.truncate()
         self.position = 0
+        self.total = None
 
 
 def _guard(request: httpx.Request) -> None:
