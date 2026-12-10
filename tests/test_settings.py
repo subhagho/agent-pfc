@@ -74,7 +74,8 @@ def test_declared_defaults_match_the_design() -> None:
             Settings,
             (
                 "embedding_model inference_model send_history server "
-                "archive_sessions retrieval compaction logging client"
+                "archive_sessions retrieval compaction logging client "
+                "inference_context_tokens embedding_context_tokens"
             ),
         ),
         (ActivityRecord, "at process level event message"),
@@ -245,6 +246,8 @@ def test_a_wrong_setting_is_rejected_naming_it(
     attribute = {
         "models.embedding": "embedding_model",
         "models.inference": "inference_model",
+        "models.inference.context_tokens": "inference_context_tokens",
+        "models.embedding.context_tokens": "embedding_context_tokens",
     }.get(name, name.rpartition(".")[2])
     assert_invalid(name, lambda: replace(definition, **{attribute: value}))
 
@@ -327,3 +330,25 @@ def test_settings_have_a_client_field_with_a_default() -> None:
     assert SETTINGS.client == ClientSettings()
     other = ClientSettings(connect_timeout_seconds=5)
     assert replace(SETTINGS, client=other).client is other
+
+
+def test_the_context_sizes_default_to_8192_and_2048() -> None:
+    assert SETTINGS.inference_context_tokens == 8192
+    assert SETTINGS.embedding_context_tokens == 2048
+
+
+@pytest.mark.parametrize(
+    "name", ["models.inference.context_tokens", "models.embedding.context_tokens"]
+)
+@pytest.mark.parametrize("value", [511, 0, -1, True, 2048.0, "2048", None])
+def test_a_bad_context_size_is_refused_naming_its_setting(
+    name: str, value: object
+) -> None:
+    attribute = name.split(".")[1] + "_context_tokens"
+    changes: dict[str, Any] = {attribute: value}
+    assert_invalid(name, lambda: replace(SETTINGS, **changes))
+
+
+def test_the_smallest_context_size_is_accepted() -> None:
+    allowed = replace(SETTINGS, inference_context_tokens=512)
+    assert allowed.inference_context_tokens == 512

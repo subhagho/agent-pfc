@@ -505,3 +505,33 @@ def test_the_readme_describes_the_client_table_and_its_defaults() -> None:
         "3600",
     ):
         assert text in section, text
+
+
+@pytest.mark.parametrize("name", ["inference", "embedding"])
+@pytest.mark.parametrize(
+    ("table", "chosen"),
+    [("", None), (LOCAL_TABLE, LOCAL), (EXTERNAL_TABLE, EXTERNAL)],
+)
+def test_a_config_file_sets_either_context_size_alone_or_with_a_model(
+    locations: Locations, name: str, table: str, chosen: ModelChoice | None
+) -> None:
+    settings = _load(locations, f"[models.{name}]\n{table}context_tokens = 4096\n")
+    assert getattr(settings, f"{name}_context_tokens") == 4096
+    other = "embedding" if name == "inference" else "inference"
+    assert getattr(settings, f"{other}_context_tokens") == (
+        2048 if other == "embedding" else 8192
+    )
+    # Set alone, it keeps the default model.
+    default = INFERENCE if name == "inference" else EMBEDDING
+    assert getattr(settings, f"{name}_model") == (chosen or default)
+
+
+@pytest.mark.parametrize("name", ["inference", "embedding"])
+@pytest.mark.parametrize("value", ["511", "true", "2048.5", '"private"'])
+def test_a_bad_context_size_in_the_file_names_the_setting_and_not_the_value(
+    locations: Locations, name: str, value: str
+) -> None:
+    _write(locations, f"[models.{name}]\ncontext_tokens = {value}\n")
+    message = _rejection(locations)
+    assert message.startswith(f"models.{name}.context_tokens "), message
+    assert "private" not in message

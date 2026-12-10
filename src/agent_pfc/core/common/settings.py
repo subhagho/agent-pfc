@@ -140,6 +140,12 @@ class ClientSettings:
         _require_limit("client.request_timeout_seconds", self.request_timeout_seconds)
 
 
+# The fewest tokens a model may be loaded to hold, and the defaults.
+MIN_CONTEXT_TOKENS = 512
+DEFAULT_INFERENCE_CONTEXT_TOKENS = 8192
+DEFAULT_EMBEDDING_CONTEXT_TOKENS = 2048
+
+
 @dataclass(frozen=True, kw_only=True)
 class Settings:
     """One checked set of settings."""
@@ -155,6 +161,9 @@ class Settings:
     compaction: CompactionSettings
     logging: LoggingSettings
     client: ClientSettings = field(default_factory=ClientSettings)
+    # How many tokens each model is loaded to hold at once.
+    inference_context_tokens: int = DEFAULT_INFERENCE_CONTEXT_TOKENS
+    embedding_context_tokens: int = DEFAULT_EMBEDDING_CONTEXT_TOKENS
 
     def __post_init__(self) -> None:
         for name, value, expected in (
@@ -174,6 +183,19 @@ class Settings:
         ):
             if not isinstance(flag, bool):
                 raise _invalid(f"{name} must be true or false")
+        for name, size in (
+            ("models.inference.context_tokens", self.inference_context_tokens),
+            ("models.embedding.context_tokens", self.embedding_context_tokens),
+        ):
+            # bool is a subclass of int.
+            if (
+                not isinstance(size, int)
+                or isinstance(size, bool)
+                or size < MIN_CONTEXT_TOKENS
+            ):
+                raise _invalid(
+                    f"{name} must be a whole number, {MIN_CONTEXT_TOKENS} or more"
+                )
 
 
 def _require_download_names(provider: str, model: str, file: str) -> None:

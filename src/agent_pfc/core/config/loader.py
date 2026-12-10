@@ -10,6 +10,8 @@ from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.locations import Locations
 from agent_pfc.core.common.settings import (
+    DEFAULT_EMBEDDING_CONTEXT_TOKENS,
+    DEFAULT_INFERENCE_CONTEXT_TOKENS,
     ClientSettings,
     CompactionSettings,
     LoggingSettings,
@@ -85,13 +87,16 @@ def _read(file: Path) -> dict[str, Any]:
 def _settings(document: dict[str, Any], log_directory: str) -> Settings:
     _require_known(document, _TOP_NAMES, "")
     models = _table(document, "models", "models", _MODEL_NAMES)
-    embedding = _model_table(models, "embedding")
-    inference = _model_table(models, "inference", "send_history")
-    send_history: Any = False
-    if inference is not None and "send_history" in inference:
-        send_history = inference.pop("send_history")
-        # It may be set alone, which keeps the default model.
-        inference = inference or None
+    embedding = _model_table(models, "embedding", "context_tokens")
+    inference = _model_table(models, "inference", "send_history", "context_tokens")
+    # Each may be set alone, which keeps the default model.
+    embedding_tokens, embedding = _taken(
+        embedding, "context_tokens", DEFAULT_EMBEDDING_CONTEXT_TOKENS
+    )
+    inference_tokens, inference = _taken(
+        inference, "context_tokens", DEFAULT_INFERENCE_CONTEXT_TOKENS
+    )
+    send_history, inference = _taken(inference, "send_history", False)
     logging = _section(document, "logging", LoggingSettings)
     level = logging.get("level")
     if isinstance(level, str) and level in list(ActivityLevel):
@@ -100,6 +105,8 @@ def _settings(document: dict[str, Any], log_directory: str) -> Settings:
         embedding_model=_model(embedding, "embedding", DEFAULT_EMBEDDING_MODEL),
         inference_model=_model(inference, "inference", DEFAULT_INFERENCE_MODEL),
         send_history=send_history,
+        inference_context_tokens=inference_tokens,
+        embedding_context_tokens=embedding_tokens,
         server=ServerSettings(**_section(document, "server", ServerSettings)),
         archive_sessions=document.get("archive_sessions", False),
         retrieval=RetrievalSettings(
@@ -111,6 +118,16 @@ def _settings(document: dict[str, Any], log_directory: str) -> Settings:
         logging=LoggingSettings(**{"directory": log_directory, **logging}),
         client=ClientSettings(**_section(document, "client", ClientSettings)),
     )
+
+
+def _taken(
+    table: dict[str, Any] | None, key: str, default: Any
+) -> tuple[Any, dict[str, Any] | None]:
+    """The value of `key` in a model table, without it; none if the table is empty."""
+    if table is None or key not in table:
+        return default, table
+    value = table.pop(key)
+    return value, table or None
 
 
 def _model_table(
