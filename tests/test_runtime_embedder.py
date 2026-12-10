@@ -41,6 +41,7 @@ class FakeModel:
 
     def __init__(self, rows: Callable[[list[str]], Any] | None = None) -> None:
         self.calls: list[list[str]] = []
+        self.truncates: list[bool] = []
         self._rows = rows or self._default
 
     @staticmethod
@@ -50,13 +51,22 @@ class FakeModel:
             for index, text in enumerate(texts)
         ]
 
-    def embed(self, input: list[str]) -> Any:
+    def tokenize(self, text: bytes) -> list[int]:
+        """A word is a token."""
+        return list(range(len(text.split())))
+
+    def embed(self, input: list[str], *, truncate: bool) -> Any:
+        self.truncates.append(truncate)
         self.calls.append(list(input))
         return self._rows(input)
 
 
-def _embedder(model: FakeModel, prefix: str = "") -> LlamaEmbedder:
-    return LlamaEmbedder(NAME, model, _fingerprint(query_convention(prefix)), prefix)
+def _embedder(
+    model: FakeModel, prefix: str = "", max_tokens: int = 1000
+) -> LlamaEmbedder:
+    return LlamaEmbedder(
+        NAME, model, _fingerprint(query_convention(prefix)), prefix, max_tokens
+    )
 
 
 def test_llama_embedder_returns_one_unit_row_per_text_in_order() -> None:
@@ -120,10 +130,10 @@ def test_encode_query_adds_the_prefix_and_the_fingerprint_names_it() -> None:
     other = _embedder(FakeModel(), prefix="Other: ").fingerprint
     assert other != embedder.fingerprint
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder(NAME, FakeModel(), embedder.fingerprint, "Other: ")
+        LlamaEmbedder(NAME, FakeModel(), embedder.fingerprint, "Other: ", 10)
     assert raised.value.kind is FailureKind.INVALID_INPUT
     with pytest.raises(Failure):
-        LlamaEmbedder(NAME, FakeModel(), _fingerprint("raw"), "Query: ")
+        LlamaEmbedder(NAME, FakeModel(), _fingerprint("raw"), "Query: ", 10)
 
 
 def test_a_model_without_a_prefix_gives_the_same_row_for_a_query() -> None:
@@ -207,6 +217,7 @@ def _install_fake_llama(
     monkeypatch: pytest.MonkeyPatch,
     size: object = DIMENSION,
     load_error: Exception | None = None,
+    trained: object = 32768,
 ) -> list[dict[str, Any]]:
     """A llama_cpp module whose Llama records how it was loaded."""
     loads: list[dict[str, Any]] = []
@@ -220,7 +231,16 @@ def _install_fake_llama(
         def n_embd(self) -> object:
             return size
 
-        def embed(self, input: Sequence[str]) -> list[list[float]]:
+        metadata = (
+            {}
+            if trained is None
+            else {"general.architecture": "a", "a.context_length": str(trained)}
+        )
+
+        def tokenize(self, text: bytes) -> list[int]:
+            return list(range(len(text.split())))
+
+        def embed(self, input: Sequence[str], **options: Any) -> list[list[float]]:
             return FakeModel._default(list(input))
 
     module = ModuleType("llama_cpp")
@@ -245,8 +265,16 @@ def test_load_gives_a_fingerprint_of_the_file_and_loads_it_for_embedding(
     assert fingerprint.backend_version == "9.9.9"
     assert fingerprint.dimension == DIMENSION
     assert fingerprint.model_digest == hashlib.sha256(b"model bytes").hexdigest()
+    # A text is cut at the batch size, so the batch is as large as the context.
     assert loads == [
-        {"model_path": str(file), "embedding": True, "n_ctx": 1024, "verbose": False}
+        {
+            "model_path": str(file),
+            "embedding": True,
+            "n_ctx": 1024,
+            "n_batch": 1024,
+            "n_ubatch": 1024,
+            "verbose": False,
+        }
     ]
     assert embedder.encode(["text"]).shape == (1, DIMENSION)
 
@@ -307,3 +335,86 @@ def test_load_turns_an_unreadable_file_into_backend_failed_without_a_path(
         LlamaEmbedder.load(NAME, tmp_path / "missing.gguf", 1024)
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert str(tmp_path) not in raised.value.message
+
+
+def test_load_refuses_a_context_beyond_what_the_model_was_trained_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_fake_llama(monkeypatch, trained=2048)
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"x")
+    assert LlamaEmbedder.load(NAME, file, 2048).fingerprint.dimension == DIMENSION
+    with pytest.raises(Failure) as raised:
+        LlamaEmbedder.load(NAME, file, 4096)
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+    assert NAME in raised.value.message
+    assert "2048" in raised.value.message and "4096" in raised.value.message
+    assert str(tmp_path) not in raised.value.message
+
+
+@pytest.mark.parametrize("trained", [None, 0, -1, "x"])
+def test_load_goes_on_when_the_model_does_not_state_its_trained_context(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, trained: object
+) -> None:
+    _install_fake_llama(monkeypatch, trained=trained)
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"x")
+    assert LlamaEmbedder.load(NAME, file, 4096).encode(["a"]).shape == (1, DIMENSION)
+
+
+@pytest.mark.parametrize("method", ["encode", "encode_query"])
+def test_a_text_over_the_limit_is_refused_not_cut_short(method: str) -> None:
+    model = FakeModel()
+    embedder = _embedder(model, prefix="Query: ", max_tokens=5)
+    call = getattr(embedder, method)
+    # The prefix is a token too: "Query: " is one word.
+    fits = "one two three four" if method == "encode_query" else "a b c d e"
+    assert call([fits]).shape == (1, DIMENSION)
+    calls = len(model.calls)
+    over = f"{SECRET} " * 6
+    with pytest.raises(Failure) as raised:
+        call([fits, over])
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert "text 1" in raised.value.message and "5 tokens" in raised.value.message
+    assert SECRET not in raised.value.message
+    # The model was not asked, so no row was made of any of them.
+    assert len(model.calls) == calls
+
+
+def test_the_model_is_told_not_to_cut_a_text_short() -> None:
+    model = FakeModel()
+    _embedder(model).encode(["one two"])
+    assert model.truncates == [False]
+
+
+def test_a_limit_that_is_not_a_whole_number_is_refused() -> None:
+    for bad in (0, -1, True, 2.5, "3", None):
+        with pytest.raises(Failure) as raised:
+            _embedder(FakeModel(), max_tokens=bad)  # type: ignore[arg-type]
+        assert raised.value.kind is FailureKind.INVALID_INPUT
+
+
+def test_a_tokenizer_error_gives_backend_failed_without_its_text() -> None:
+    class Broken(FakeModel):
+        def tokenize(self, text: bytes) -> list[int]:
+            raise RuntimeError(SECRET)
+
+    with pytest.raises(Failure) as raised:
+        _embedder(Broken()).encode(["text"])
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert SECRET not in raised.value.message
+    assert raised.value.__cause__ is None
+
+
+def test_the_class_of_a_backend_error_is_logged_and_its_text_is_not(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    class Broken(FakeModel):
+        def embed(self, input: list[str], *, truncate: bool) -> Any:
+            raise RuntimeError(SECRET)
+
+    with caplog.at_level("DEBUG", logger="agent_pfc.core.runtime.errors"):
+        with pytest.raises(Failure):
+            _embedder(Broken()).encode(["text"])
+    assert "RuntimeError" in caplog.text and NAME in caplog.text
+    assert SECRET not in caplog.text

@@ -16,6 +16,8 @@ import numpy as np
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.runtime.context import require_trained_context
+from agent_pfc.core.runtime.errors import backend_failed as _failed
 from agent_pfc.core.utils.vectors import require_texts
 
 BACKEND_NAME = "llama.cpp"
@@ -33,7 +35,9 @@ QUERY_PREFIXES: Mapping[str, str] = {
 class _EmbeddingModel(Protocol):
     """What of llama.cpp's Llama this module uses; tests pass a fake."""
 
-    def embed(self, input: list[str]) -> list[list[float]]: ...
+    def embed(self, input: list[str], *, truncate: bool) -> list[list[float]]: ...
+
+    def tokenize(self, text: bytes) -> list[int]: ...
 
 
 class LlamaEmbedder:
@@ -45,6 +49,7 @@ class LlamaEmbedder:
         model: _EmbeddingModel,
         fingerprint: EncoderFingerprint,
         query_prefix: str,
+        max_tokens: int,
     ) -> None:
         # The fingerprint must say what is added to a query, or vectors made with
         # another prefix could be mixed with these.
@@ -53,8 +58,13 @@ class LlamaEmbedder:
                 FailureKind.INVALID_INPUT,
                 "the fingerprint's text_convention must name the query prefix",
             )
+        if not isinstance(max_tokens, int) or isinstance(max_tokens, bool):
+            raise Failure(FailureKind.INVALID_INPUT, "max_tokens must be a number")
+        if max_tokens < 1:
+            raise Failure(FailureKind.INVALID_INPUT, "max_tokens must be one or more")
         self._model_name = model_name
         self._model = model
+        self._max_tokens = max_tokens
         self._fingerprint = fingerprint
         self._query_prefix = query_prefix
         self._lock = threading.Lock()
@@ -65,26 +75,36 @@ class LlamaEmbedder:
     ) -> "LlamaEmbedder":
         """Load the checked file at `path` for embedding.
 
+        A text of more than `context_tokens` tokens, with its query prefix, is
+        refused by encode and encode_query as invalid_input, never cut short.
+
         Raises a backend_failed Failure naming the model, and no path or library
         text, when llama.cpp is missing, cannot load the file, or the model has
-        no embedding size.
+        no embedding size; an invalid_configuration Failure when the model was
+        trained for fewer tokens than `context_tokens`.
         """
         try:
             # mypy may run where llama_cpp is not installed; it ships its own types.
             import llama_cpp  # type: ignore[import-not-found,unused-ignore]
-        except (ImportError, OSError):
-            raise _failed(model_name, "llama.cpp is not available") from None
+        except (ImportError, OSError) as error:
+            raise _failed(model_name, "llama.cpp is not available", error) from None
         digest = _file_digest(model_name, path)
         try:
+            # llama.cpp cuts a text to its batch size, which is 512 unless told,
+            # and a text must fit one physical batch: both are the context.
             model = llama_cpp.Llama(
                 model_path=str(path),
                 embedding=True,
                 n_ctx=context_tokens,
+                n_batch=context_tokens,
+                n_ubatch=context_tokens,
                 verbose=False,
             )
             size = model.n_embd()
-        except (ValueError, RuntimeError, OSError):
-            raise _failed(model_name, "could not be loaded") from None
+            metadata = model.metadata
+        except (ValueError, RuntimeError, OSError) as error:
+            raise _failed(model_name, "could not be loaded", error) from None
+        require_trained_context(model_name, metadata, context_tokens)
         if not isinstance(size, int) or isinstance(size, bool) or size < 1:
             raise _failed(model_name, "gives no embeddings")
         prefix = QUERY_PREFIXES.get(model_name, "")
@@ -97,7 +117,13 @@ class LlamaEmbedder:
             dtype="float32",
             model_digest=digest,
         )
-        return cls(model_name, cast(_EmbeddingModel, model), fingerprint, prefix)
+        return cls(
+            model_name,
+            cast(_EmbeddingModel, model),
+            fingerprint,
+            prefix,
+            context_tokens,
+        )
 
     @property
     def fingerprint(self) -> EncoderFingerprint:
@@ -116,11 +142,21 @@ class LlamaEmbedder:
         dimension = self._fingerprint.dimension
         if not texts:
             return np.empty((0, dimension), np.float32)
+        inputs = [prefix + text for text in texts]
         try:
             with self._lock:
-                raw = self._model.embed([prefix + text for text in texts])
-        except Exception:
-            raise _failed(self._model_name, "failed to embed") from None
+                # Counted as llama.cpp counts, so that none is cut short.
+                sizes = [len(self._model.tokenize(i.encode("utf-8"))) for i in inputs]
+                if all(size <= self._max_tokens for size in sizes):
+                    raw = self._model.embed(inputs, truncate=False)
+        except Exception as error:
+            raise _failed(self._model_name, "failed to embed", error) from None
+        for index, size in enumerate(sizes):
+            if size > self._max_tokens:
+                raise Failure(
+                    FailureKind.INVALID_INPUT,
+                    f"text {index} is longer than {self._max_tokens} tokens",
+                )
         return self._unit_rows(raw, len(texts))
 
     def _unit_rows(self, raw: object, count: int) -> np.ndarray:
@@ -128,8 +164,10 @@ class LlamaEmbedder:
         dimension = self._fingerprint.dimension
         try:
             rows = np.asarray(raw, dtype=np.float64)
-        except (TypeError, ValueError, OverflowError):
-            raise _failed(self._model_name, "gave vectors it cannot use") from None
+        except (TypeError, ValueError, OverflowError) as error:
+            raise _failed(
+                self._model_name, "gave vectors it cannot use", error
+            ) from None
         if rows.shape != (count, dimension) or not np.isfinite(rows).all():
             raise _failed(self._model_name, "gave vectors it cannot use")
         # Scaled by the largest value first, so that a huge value cannot overflow
@@ -155,10 +193,6 @@ def _file_digest(model_name: str, path: PurePath) -> str:
     try:
         with Path(path).open("rb") as stream:
             return hashlib.file_digest(stream, "sha256").hexdigest()
-    except OSError:
+    except OSError as error:
         # No OS text: it can name a path outside the model folder.
-        raise _failed(model_name, "could not be read") from None
-
-
-def _failed(model_name: str, what: str) -> Failure:
-    return Failure(FailureKind.BACKEND_FAILED, f"{model_name} {what}")
+        raise _failed(model_name, "could not be read", error) from None
