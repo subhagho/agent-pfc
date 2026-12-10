@@ -340,7 +340,9 @@ def test_the_context_sizes_default_to_8192_and_2048() -> None:
 @pytest.mark.parametrize(
     "name", ["models.inference.context_tokens", "models.embedding.context_tokens"]
 )
-@pytest.mark.parametrize("value", [511, 0, -1, True, 2048.0, "2048", None])
+@pytest.mark.parametrize(
+    "value", [511, 0, -1, 131073, 10**12, True, 2048.0, "2048", None]
+)
 def test_a_bad_context_size_is_refused_naming_its_setting(
     name: str, value: object
 ) -> None:
@@ -349,6 +351,9 @@ def test_a_bad_context_size_is_refused_naming_its_setting(
     assert_invalid(name, lambda: replace(SETTINGS, **changes))
 
 
-def test_the_smallest_context_size_is_accepted() -> None:
-    allowed = replace(SETTINGS, inference_context_tokens=512)
+def test_the_smallest_and_the_largest_context_size_are_accepted() -> None:
+    allowed = replace(
+        SETTINGS, inference_context_tokens=512, embedding_context_tokens=131072
+    )
     assert allowed.inference_context_tokens == 512
+    assert allowed.embedding_context_tokens == 131072

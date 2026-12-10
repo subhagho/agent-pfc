@@ -140,8 +140,10 @@ class ClientSettings:
         _require_limit("client.request_timeout_seconds", self.request_timeout_seconds)
 
 
-# The fewest tokens a model may be loaded to hold, and the defaults.
+# The fewest and the most tokens a model may be loaded to hold, and the defaults.
+# The most keeps a mistyped size from asking for memory no machine has.
 MIN_CONTEXT_TOKENS = 512
+MAX_CONTEXT_TOKENS = 131072
 DEFAULT_INFERENCE_CONTEXT_TOKENS = 8192
 DEFAULT_EMBEDDING_CONTEXT_TOKENS = 2048
 
@@ -191,10 +193,11 @@ class Settings:
             if (
                 not isinstance(size, int)
                 or isinstance(size, bool)
-                or size < MIN_CONTEXT_TOKENS
+                or not MIN_CONTEXT_TOKENS <= size <= MAX_CONTEXT_TOKENS
             ):
                 raise _invalid(
-                    f"{name} must be a whole number, {MIN_CONTEXT_TOKENS} or more"
+                    f"{name} must be a whole number from {MIN_CONTEXT_TOKENS} "
+                    f"to {MAX_CONTEXT_TOKENS}"
                 )
 
 
