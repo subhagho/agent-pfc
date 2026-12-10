@@ -226,7 +226,9 @@ def _install_fake_llama(
         def __init__(self, **options: Any) -> None:
             if load_error is not None:
                 raise load_error
-            loads.append(options)
+            # A look at the file's header is not a load of the model.
+            if not options.get("vocab_only"):
+                loads.append(options)
 
         def n_embd(self) -> object:
             return size
@@ -340,12 +342,15 @@ def test_load_turns_an_unreadable_file_into_backend_failed_without_a_path(
 def test_load_refuses_a_context_beyond_what_the_model_was_trained_for(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _install_fake_llama(monkeypatch, trained=2048)
+    loads = _install_fake_llama(monkeypatch, trained=2048)
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
     assert LlamaEmbedder.load(NAME, file, 2048).fingerprint.dimension == DIMENSION
+    assert len(loads) == 1
     with pytest.raises(Failure) as raised:
         LlamaEmbedder.load(NAME, file, 4096)
+    # Refused from the file's header: nothing was allocated for 4096.
+    assert len(loads) == 1
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
     assert NAME in raised.value.message
     assert "2048" in raised.value.message and "4096" in raised.value.message

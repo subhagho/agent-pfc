@@ -1,6 +1,8 @@
 """Checking the context a model is loaded for against the one it was made for."""
 
 from collections.abc import Mapping
+from pathlib import PurePath
+from typing import Any
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 
@@ -29,3 +31,17 @@ def require_trained_context(
             f"{model_name} was trained for {trained} tokens and is not loaded "
             f"for {requested}",
         )
+
+
+def require_loadable_context(
+    llama_cpp: Any, model_name: str, path: PurePath, requested: int
+) -> None:
+    """Refuse `requested` tokens, before the model is loaded for them, when the file
+    says it was trained for fewer.
+
+    Only the file's header is read, because loading a model for a huge context
+    allocates its memory first. `llama_cpp` is the library, passed in so that only
+    the backend modules import it. Its errors are for the caller to turn.
+    """
+    probe = llama_cpp.Llama(model_path=str(path), vocab_only=True, verbose=False)
+    require_trained_context(model_name, probe.metadata, requested)

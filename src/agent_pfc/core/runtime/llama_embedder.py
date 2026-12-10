@@ -16,7 +16,7 @@ import numpy as np
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.runtime.context import require_trained_context
+from agent_pfc.core.runtime.context import require_loadable_context
 from agent_pfc.core.runtime.errors import backend_failed as _failed
 from agent_pfc.core.utils.vectors import require_texts
 
@@ -90,6 +90,7 @@ class LlamaEmbedder:
             raise _failed(model_name, "llama.cpp is not available", error) from None
         digest = _file_digest(model_name, path)
         try:
+            require_loadable_context(llama_cpp, model_name, path, context_tokens)
             # llama.cpp cuts a text to its batch size, which is 512 unless told,
             # and a text must fit one physical batch: both are the context.
             model = llama_cpp.Llama(
@@ -101,10 +102,8 @@ class LlamaEmbedder:
                 verbose=False,
             )
             size = model.n_embd()
-            metadata = model.metadata
         except (ValueError, RuntimeError, OSError) as error:
             raise _failed(model_name, "could not be loaded", error) from None
-        require_trained_context(model_name, metadata, context_tokens)
         if not isinstance(size, int) or isinstance(size, bool) or size < 1:
             raise _failed(model_name, "gives no embeddings")
         prefix = QUERY_PREFIXES.get(model_name, "")
