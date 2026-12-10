@@ -401,7 +401,7 @@ def test_the_attempts_are_bounded_and_the_failure_says_nothing_of_the_cause(
     assert waits == [0.5, 0.5]
 
 
-def test_a_byte_that_arrives_starts_the_count_of_attempts_again(
+def test_the_attempts_are_counted_for_each_range(
     serve: Serve, tmp_path: Path
 ) -> None:
     seen: set[int] = set()
@@ -413,11 +413,38 @@ def test_a_byte_that_arrives_starts_the_count_of_attempts_again(
         return None
 
     requests = serve(host_with_ranges(before=once_each))
-    # One attempt without a byte is the most that is allowed, and each range
-    # needs one, so a count that never started again would give up at the second.
+    # One new attempt is the most that is allowed for a range, and each range
+    # needs one, so a count kept for the whole file would give up at the second.
     HttpxFetcher(range_bytes=4, retries=1).fetch(ENTRY, tmp_path / "part")
     assert (tmp_path / "part").read_bytes() == PAYLOAD
     assert len(requests) == 6
+
+
+def test_an_attempt_that_wrote_bytes_still_counts_against_its_range(
+    serve: Serve, tmp_path: Path
+) -> None:
+    class OneByteThenBreaks(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield b"x"
+            raise httpx.ReadError("secret detail")
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        first = int(request.headers["range"].split("=")[1].split("-")[0])
+        return httpx.Response(
+            206,
+            stream=OneByteThenBreaks(),
+            headers={"Content-Range": f"bytes {first}-{first + 3}/10"},
+        )
+
+    requests = serve(answer)
+    with pytest.raises(Failure) as raised:
+        HttpxFetcher(range_bytes=4, chunk_bytes=1, retries=2).fetch(
+            ENTRY, tmp_path / "part"
+        )
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert "secret" not in raised.value.message
+    # One byte more each time, and still only the first try and two more.
+    assert ranges(requests) == ["bytes=0-3", "bytes=1-4", "bytes=2-5"]
 
 
 @pytest.mark.parametrize(

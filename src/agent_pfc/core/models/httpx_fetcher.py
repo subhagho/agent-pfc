@@ -49,7 +49,7 @@ class HttpxFetcher:
         # How much is written at once, and how much is asked for at once.
         self._chunk_bytes = chunk_bytes
         self._range_bytes = range_bytes
-        # How often a range is asked for again without a byte arriving.
+        # How often one range is asked for again before the download fails.
         self._retries = retries
         self._retry_wait = retry_wait
 
@@ -58,7 +58,8 @@ class HttpxFetcher:
 
         An error of writing the file is left as the OSError it is. A range that
         times out or breaks off is asked for again from the last byte written, up
-        to `retries` times in a row without a byte arriving.
+        to `retries` times for each range; a range that is whole starts the count
+        again for the next.
         """
         if entry.provider != PROVIDER:
             raise Failure(
@@ -102,13 +103,12 @@ class HttpxFetcher:
         """Ask for range after range until the whole file is written."""
         failures = 0
         while output.total is None or output.position < output.total:
-            start = output.position
             try:
                 self._range(client, url, output)
                 failures = 0
             except httpx.TransportError:
-                # A byte that arrived is progress, and the count starts again.
-                failures = 0 if output.position > start else failures + 1
+                # Every attempt counts, whatever it wrote, until a range is whole.
+                failures += 1
                 if failures > self._retries:
                     raise
                 time.sleep(self._retry_wait)
