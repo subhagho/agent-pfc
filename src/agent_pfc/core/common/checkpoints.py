@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from agent_pfc.core.utils.validation import (
+    require_identifier,
     require_offset_time,
     require_position,
     require_text,
@@ -21,8 +22,8 @@ class Checkpoint:
     last_message_at: str
 
     def __post_init__(self) -> None:
-        require_text("agent", self.agent)
-        require_text("session_id", self.session_id)
+        require_identifier("agent", self.agent)
+        require_identifier("session_id", self.session_id)
         require_text("file", self.file)
         require_position("position", self.position)
         require_text("last_message_id", self.last_message_id)

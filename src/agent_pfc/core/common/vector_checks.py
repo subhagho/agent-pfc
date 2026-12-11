@@ -11,7 +11,12 @@ UNIT_NORM_TOLERANCE = 1e-4
 
 
 def require_texts(texts: Sequence[str]) -> None:
-    """Raise invalid_input at a blank or non-text item, naming its position only."""
+    """Raise invalid_input at a blank or non-text item, naming its position only.
+
+    A bare string or bytes is refused: it is not a batch of its characters.
+    """
+    if isinstance(texts, str | bytes):
+        raise Failure(FailureKind.INVALID_INPUT, "texts must be a list of texts")
     for index, text in enumerate(texts):
         if not isinstance(text, str):
             raise Failure(FailureKind.INVALID_INPUT, f"text {index} must be text")

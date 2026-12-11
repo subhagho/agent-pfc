@@ -129,6 +129,14 @@ def test_blank_text_is_refused_before_the_backend_computes_anything() -> None:
     require_texts([])  # no texts is valid
 
 
+@pytest.mark.parametrize("texts", ["abc", "", b"abc"])
+def test_require_texts_refuses_a_bare_str_and_bytes(texts: Any) -> None:
+    with pytest.raises(Failure) as raised:
+        require_texts(texts)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert "abc" not in str(raised.value)
+
+
 def test_vector_fault_reports_each_kind_of_invalid_vector() -> None:
     fingerprint = fake_fingerprint()
     good = FakeEmbedder().encode(["a"])[0]

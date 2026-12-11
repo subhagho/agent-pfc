@@ -5,7 +5,11 @@ from pathlib import PurePath
 
 from agent_pfc.core.common.entries import ProjectId, Reach, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.utils.validation import require_relative_path, require_text
+from agent_pfc.core.utils.validation import (
+    require_identifier,
+    require_relative_path,
+    require_text,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,7 +68,7 @@ class Eligibility:
         for module in self.modules:
             require_relative_path("modules", module)
         if self.user is not None:
-            require_text("user", self.user)
+            require_identifier("user", self.user)
 
     def includes(self, key: ScopeKey) -> bool:
         """Whether entries with this key apply."""

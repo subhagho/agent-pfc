@@ -22,6 +22,7 @@ from agent_pfc.core.common.entries import (
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
+    require_identifier,
     require_position,
     require_relative_path,
     require_text,
@@ -65,7 +66,7 @@ class ScopeContext:
         for path in self.module_paths:
             require_relative_path("module_paths", path)
         if self.user is not None:
-            require_text("user", self.user)
+            require_identifier("user", self.user)
 
 
 @dataclass(frozen=True, kw_only=True)

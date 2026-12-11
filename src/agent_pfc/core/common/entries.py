@@ -9,6 +9,7 @@ from enum import StrEnum
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
+    require_identifier,
     require_offset_time,
     require_position,
     require_relative_path,
@@ -36,7 +37,7 @@ class ProjectId:
     value: str
 
     def __post_init__(self) -> None:
-        require_text("project", self.value)
+        require_identifier("project", self.value)
 
 
 class Reach(StrEnum):
@@ -78,7 +79,7 @@ class ScopeKey:
         if self.module_path is not None:
             require_relative_path("module_path", self.module_path)
         if self.user is not None:
-            require_text("user", self.user)
+            require_identifier("user", self.user)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -118,8 +119,8 @@ class Source:
     spoken_at: str
 
     def __post_init__(self) -> None:
-        require_text("agent", self.agent)
-        require_text("session_id", self.session_id)
+        require_identifier("agent", self.agent)
+        require_identifier("session_id", self.session_id)
         require_text("file", self.file)
         require_position("position", self.position)
         require_offset_time("spoken_at", self.spoken_at)
@@ -183,7 +184,7 @@ class Entry:
             raise _invalid("kind must be an EntryKind")
         if not isinstance(self.scope, Scope):
             raise _invalid("scope must be a Scope")
-        require_text("id", self.id)
+        require_identifier("id", self.id)
         require_text("text", self.text)
         if len(self.text) > MAX_TEXT_LENGTH:
             raise _invalid(f"text must be at most {MAX_TEXT_LENGTH} characters")

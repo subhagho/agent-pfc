@@ -173,3 +173,14 @@ def test_bad_batch_is_not_cached(tmp_path: Path, spoil) -> None:
         CachedEmbedder(_BadEmbedder(spoil), tmp_path).encode_query(["a", "b"])
     assert caught.value.kind is FailureKind.BACKEND_FAILED
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("method", ["encode", "encode_query"])
+def test_encode_of_a_bare_str_is_refused(tmp_path: Path, method: str) -> None:
+    inner = FakeEmbedder()
+    cached = CachedEmbedder(inner, tmp_path)
+    with pytest.raises(Failure) as raised:
+        getattr(cached, method)("abc")
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert not list(tmp_path.rglob("*.npy"))
+

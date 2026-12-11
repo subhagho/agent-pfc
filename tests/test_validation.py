@@ -6,6 +6,7 @@ import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
+    require_identifier,
     require_offset_time,
     require_position,
     require_relative_path,
@@ -87,7 +88,7 @@ def test_text_that_cannot_be_kept_is_rejected_without_repeating_it(
 
 @pytest.mark.parametrize(
     "path",
-    ["src", "src/agent_pfc/core", ".github", "a..b/c.d", "my docs/ /x", "src/c:d"],
+    ["src", "src/agent_pfc/core", ".github", "a..b/c.d", "my docs/x y", "src/c:d"],
 )
 def test_relative_path_is_accepted_unchanged(path: str) -> None:
     assert require_relative_path("module_path", path) is path
@@ -125,3 +126,65 @@ def test_other_path_is_rejected_naming_the_field_without_repeating_it(
     assert raised.value.kind is FailureKind.INVALID_INPUT
     assert raised.value.message.startswith("module_path ")
     assert "secret" not in raised.value.message
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["a/b", "a\\b", ".", "..", "a\nb", "a\tb", "a\x7fb", "a\x85b", " ", None],
+)
+def test_require_identifier_refuses_separators_dot_segments_and_control_characters(
+    value: object,
+) -> None:
+    with pytest.raises(Failure) as raised:
+        require_identifier("agent", value)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert str(raised.value).startswith("agent ")
+
+
+@pytest.mark.parametrize("value", ["claude", "p-1", "a.b", "...", "sam smith", "二"])
+def test_require_identifier_returns_a_plain_name_unchanged(value: str) -> None:
+    assert require_identifier("agent", value) is value
+
+
+def test_the_require_text_docstring_does_not_claim_path_safety() -> None:
+    assert "path" not in (require_text.__doc__ or "")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "CON",
+        "aux.txt",
+        "src/nul/a.py",
+        "com1.tar.gz",
+        "Lpt9",
+        "aux .txt",
+        "src./a",
+        "a.",
+        "src /a",
+        "a ",
+        "src/ /a",
+    ],
+)
+def test_reserved_and_aliasing_parts_are_refused_in_a_relative_path(
+    path: str,
+) -> None:
+    with pytest.raises(Failure) as raised:
+        require_relative_path("module_path", path)
+    assert str(raised.value).startswith("module_path ")
+
+
+@pytest.mark.parametrize(
+    "path", [".github", "src/console", "com0", "com10", "a b/c", " a", "auxiliary.py"]
+)
+def test_names_that_only_resemble_reserved_ones_are_accepted(path: str) -> None:
+    assert require_relative_path("module_path", path) is path
+
+
+def test_the_empty_path_is_accepted_only_when_the_project_root_is_allowed() -> None:
+    assert require_relative_path("paths", "", allow_project_root=True) == ""
+    with pytest.raises(Failure):
+        require_relative_path("paths", "")
+    for value in (" ", "/", "."):
+        with pytest.raises(Failure):
+            require_relative_path("paths", value, allow_project_root=True)

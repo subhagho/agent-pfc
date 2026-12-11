@@ -14,7 +14,11 @@ from agent_pfc.core.common.entries import EntryKind, EntryStatus, ProjectId
 from agent_pfc.core.common.extraction import Candidate
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.storage import Matches, ScoredEntry
-from agent_pfc.core.utils.validation import require_relative_path, require_text
+from agent_pfc.core.utils.validation import (
+    require_identifier,
+    require_relative_path,
+    require_text,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -59,7 +63,7 @@ class PhraseQueryRequest:
         ):
             raise _invalid("phrases must be a non-empty tuple of QueryPhrase")
         if self.user is not None:
-            require_text("user", self.user)
+            require_identifier("user", self.user)
         if self.kind is not None:
             require_instance("kind", self.kind, EntryKind)
 
@@ -162,8 +166,8 @@ class CheckpointRequest:
 
     def __post_init__(self) -> None:
         require_version(self.version)
-        require_text("agent", self.agent)
-        require_text("session_id", self.session_id)
+        require_identifier("agent", self.agent)
+        require_identifier("session_id", self.session_id)
 
 
 @dataclass(frozen=True, kw_only=True)
