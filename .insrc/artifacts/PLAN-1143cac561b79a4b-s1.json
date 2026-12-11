@@ -1,0 +1,570 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1796987344310-fq23db",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:11:13.899Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 129233,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "epicSlug": "fix-module-1-defects-found-critical",
+    "storyId": "s1",
+    "lldRunId": "wf-1796972813926-a4ewp7",
+    "lldEffectiveHash": "59026ef356bbfe06607b43981346438692ffbc39888de9e98aff919f11bd2e9f",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "3d04210292b42c8e3a181cc60fc103171cb241ff1a58add0349a8e338eb0204a",
+        "at": "2026-12-11T11:11:14.001Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:39.428Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "5450900e9ee97d84ce931ff8119f47e3cfa5b067"
+  },
+  "body": {
+    "summary": {
+      "prose": "Building this fixes the 20 module 1 defects in nine tasks: first the two module moves and the layering rule, then the checks in common, the update contract, the behaviour in logging, caching, the client and path listing, and last the weak tests. Each fix lands with its own test that fails on the old code, so the suite stays green after every task.",
+      "audience": "technical"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Move the failure type to utils and the vector checks to common, and enforce the layering",
+        "summary": "Define Failure and FailureKind in core/utils/failures.py with a re-export in core/common/failures.py; move the vector checks to core/common/vector_checks.py and change the five importers; make the architecture test require that utils imports nothing of the project, common imports only utils, and httpx is imported only by the transport and the fetcher (ac19).",
+        "size": "M",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "utils imports nothing of the project and the architecture test fails if it does",
+          "common/failures re-exports Failure and FailureKind and its importers are unchanged",
+          "httpx imports are confined to the two named files",
+          "no module imports core.utils.vectors any more",
+          "suite and mypy pass"
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "tests/test_architecture.py: utils imports nothing of the project"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_architecture.py: common imports only utils"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_architecture.py: httpx is imported only by the transport and the fetcher"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Tighten the text, identifier and path checks",
+        "summary": "require_texts refuses a bare str or bytes; require_text no longer claims path safety; add require_identifier and use it for Entry.id, agent and session_id in entries.py, checkpoints.py and contract_query.py, user in entries.py, extraction.py, projects.py and contract_query.py, and the ProjectId value, leaving Registration.repo_id and file paths as text; require_relative_path refuses blank parts, trailing dots and spaces and Windows reserved names, and takes allow_project_root (ac4, ac10, ac18).",
+        "size": "M",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "a bare string is refused as a batch",
+          "ids with separators, dot segments or control characters are refused at every named site",
+          "reserved and aliasing path parts are refused",
+          "allow_project_root accepts the empty path and only when asked"
+        ],
+        "derivedFrom": [
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_embedding.py: require_texts refuses a bare str and bytes"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_embedding_cache.py: encode of a bare str is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_validation.py: require_identifier refuses separators, dot segments and control characters"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_validation.py: the require_text docstring does not claim path safety"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_validation.py: CON, aux.txt, a trailing dot, a trailing space and a blank part are refused in a relative path"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Fix Comparison, the shared content check, the codec enum branch and long failure messages",
+        "summary": "Comparison refuses repeated ids or positions and replacing what it duplicates; Candidate and Entry check text, entities and sources through one function; encode_value returns a plain value for an enumeration; failure_for_status cuts a long message (ac1, ac14).",
+        "size": "S",
+        "order": 3,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "a self-contradicting comparison is refused",
+          "Candidate and Entry refuse the same bad content",
+          "an enumeration encodes as a plain value",
+          "a long message is cut to the ErrorAnswer length"
+        ],
+        "derivedFrom": [
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_extraction_definitions.py: a duplicate that replaces what it duplicates is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_extraction_definitions.py: a repeated id or position in replaces is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_extraction_definitions.py: Candidate and Entry refuse the same bad text, entities and sources"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_error.py: encode_value gives a plain str for an enumeration"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_failures.py: failure_for_status cuts a long message"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Make stored vectors and entries immutable and the store-side change as strict as the request",
+        "summary": "StoredVector keeps a read-only copy; Entry.retire becomes with_retirement and its seven test calls change; Addition refuses repeated terms; add Checkpoint.is_at_or_after and document position; Change refuses repeated retirements and a checkpoint behind (ac6, ac7, ac8, ac17).",
+        "size": "M",
+        "order": 4,
+        "dependsOn": [
+          "t2",
+          "t3"
+        ],
+        "acceptanceChecks": [
+          "a write to the source array does not change a StoredVector",
+          "Entry is hashable and retiring returns a new entry",
+          "Addition and Change refuse the repeated and backward cases",
+          "an equal checkpoint is accepted"
+        ],
+        "derivedFrom": [
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_storage_definitions.py: writing to the source array leaves a StoredVector unchanged and read-only"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: with_retirement returns a new Entry and leaves the receiver active"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: an Entry can be hashed and put in a set"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: a retired entry cannot be retired again"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_storage_definitions.py: Addition refuses repeated term texts"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_storage_definitions.py: Change refuses repeated retirements and a to_checkpoint behind"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_checkpoints.py: is_at_or_after in one file and across files"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_checkpoints.py: the docstring states the unit of position"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "Require provider/model names in Provenance and NewEntry",
+        "summary": "Both model names must be provider/model, the placeholder embedding model of NewEntry takes that form, and the fixtures that use bare names change (ac13).",
+        "size": "S",
+        "order": 5,
+        "dependsOn": [
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "a bare model name is refused in Provenance and NewEntry",
+          "NewEntry still builds with its placeholder",
+          "no fixture uses a bare model name for a case meant to be valid"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py: Provenance refuses a bare model name and accepts provider/model"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: NewEntry refuses a bare extraction_model and builds with the placeholder embedding model"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: the wire fixtures use provider/model and a bare name is refused"
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "title": "Align the update and query contracts with the requirements",
+        "summary": "ScopedRetirement accepts any scope and UpdateRequest holds retirements to the additions' rule and checks checkpoint order; PhraseQueryRequest.paths accepts the project folder; the ContractVersion docstring states that receivers upgrade first (ac5, ac9, ac11).",
+        "size": "M",
+        "order": 6,
+        "dependsOn": [
+          "t2",
+          "t4",
+          "t5"
+        ],
+        "acceptanceChecks": [
+          "module and personal retirements of the project round-trip through the codec",
+          "a retirement of another project and a checkpoint behind are refused",
+          "the empty path is accepted in a query and still refused in Candidate.module_paths",
+          "the docstring states the upgrade order"
+        ],
+        "derivedFrom": [
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a module and a personal retirement of the project are accepted"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a retirement of another project is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: a to_checkpoint behind from_checkpoint is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py: an update with a module retirement round-trips"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py: PhraseQueryRequest.paths accepts the project folder"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_extraction_definitions.py: Candidate.module_paths still refuses the project folder"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_version.py: an older receiver refuses a newer minor and a newer receiver accepts an older one"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_version.py: the class docstring states that receivers are upgraded first"
+          }
+        ]
+      },
+      {
+        "id": "t7",
+        "title": "Fix logging start-up, activity nesting, the dated log handler and keep_days",
+        "summary": "start_activity works with no temporary folder when a directory is given; activities close in any order; a planted link moves the handler to the next number; the day never moves back; keep_days counts today and is documented (ac3, ac15).",
+        "size": "M",
+        "order": 7,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "each of the logging cases has a test that fails on the old code",
+          "the root level is restored in either closing order"
+        ],
+        "derivedFrom": [
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_activity.py: an explicit directory starts when no temporary folder is found"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_activity.py: closing in the opposite order restores the root level"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_log_files.py: a symlink at today's file name moves to the next number"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_log_files.py: an older record does not move the day back"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_log_files.py: keep_days 1 keeps only today"
+          }
+        ]
+      },
+      {
+        "id": "t8",
+        "title": "Fix the embedding cache, the client retry and the path listing",
+        "summary": "A cache read or write failure never fails a call; the client tries 5 times with doubling waits and the old pin changes; canonical_path lists an unchanged parent once (ac2, ac12, ac16).",
+        "size": "M",
+        "order": 8,
+        "dependsOn": [
+          "t1",
+          "t2"
+        ],
+        "acceptanceChecks": [
+          "computed vectors are returned when the cache cannot be written",
+          "waits double up to the cap and the defaults are 5 attempts",
+          "a rename in the parent is still seen"
+        ],
+        "derivedFrom": [
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_embedding_cache.py: a write that fails still returns the computed vectors"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_embedding_cache.py: a read that fails still computes"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identity_paths.py: the parent listing is read once while the parent is unchanged and again after a rename"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_client.py: waits double up to the cap and the call fails after the last attempt"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_client_parts.py: the defaults are 5 attempts, with their bounds"
+          }
+        ]
+      },
+      {
+        "id": "t9",
+        "title": "Replace the tests that assert nothing",
+        "summary": "Assert the fields of the constructed Comparison, read protocol members and parameters from the protocols, and replace the busy wait with an event and a time-out (ac20); finish with the whole suite, mypy and the line-length check.",
+        "size": "S",
+        "order": 9,
+        "dependsOn": [
+          "t6",
+          "t7",
+          "t8"
+        ],
+        "acceptanceChecks": [
+          "a changed protocol signature fails a test",
+          "no busy wait remains",
+          "whole suite and mypy pass and no line is over 88 characters"
+        ],
+        "derivedFrom": [
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_extraction_definitions.py: the constructed Comparison's fields are asserted"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_storage_interfaces.py: protocol members and parameters are read from the protocol"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_model_interfaces.py: protocol members and parameters are read from the protocol"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_client_httpx.py: the wait for calls to end uses an event with a time-out"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "Comparison and Candidate",
+        "coveredByTaskIds": [
+          "t3",
+          "t9"
+        ]
+      },
+      {
+        "lldStrategyItem": "CachedEmbedder",
+        "coveredByTaskIds": [
+          "t2",
+          "t8"
+        ]
+      },
+      {
+        "lldStrategyItem": "start_activity and Activity",
+        "coveredByTaskIds": [
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "DatedFileHandler",
+        "coveredByTaskIds": [
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "require_texts, require_text, require_relative_path, require_identifier",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "ContractVersion",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "StoredVector, Entry, Addition, Change, Checkpoint",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "ScopedRetirement and UpdateRequest",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "PhraseQueryRequest",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "canonical_path",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      },
+      {
+        "lldStrategyItem": "Provenance and NewEntry",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "encode_value and failure_for_status",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "RetryPolicy and Client._send",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      },
+      {
+        "lldStrategyItem": "the codec round trips of UpdateRequest with module and personal retirements in tests/test_contract_wire.py",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "the existing contract tests in tests/test_contract_requests.py",
+        "coveredByTaskIds": [
+          "t4",
+          "t5",
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py with utils depending on nothing, common depending only on utils, and httpx imported only by the transport and the fetcher",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "analyze-bundle",
+      "ref": "Module moves and their importers"
+    },
+    {
+      "id": "c2",
+      "kind": "analyze-bundle",
+      "ref": "Definitions in common"
+    },
+    {
+      "id": "c3",
+      "kind": "analyze-bundle",
+      "ref": "Update and query contract"
+    },
+    {
+      "id": "c4",
+      "kind": "analyze-bundle",
+      "ref": "Behaviour outside common"
+    },
+    {
+      "id": "c5",
+      "kind": "analyze-bundle",
+      "ref": "Weak tests and the build gate"
+    }
+  ]
+}
