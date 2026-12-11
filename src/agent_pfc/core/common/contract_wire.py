@@ -80,8 +80,8 @@ def encode_message(message: object) -> dict[str, object]:
     kind = _type_of(message)
     # A message is a dataclass, which encodes as an object.
     encoded = dict(encode_value(message))  # type: ignore[call-overload]
-    # Some parts can change after they were checked (an Entry can be retired), so
-    # what is sent is checked again: nothing goes out that could not come in.
+    # What is sent is checked again: nothing goes out that could not come in, even
+    # a value that was changed past its freeze.
     decode_value(kind, encoded, "")
     return encoded
 

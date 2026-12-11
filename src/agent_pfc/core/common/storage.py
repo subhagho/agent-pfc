@@ -34,6 +34,7 @@ class StoredVector:
     """A vector with the identity of the embedder that produced it.
 
     The values must fit the identity: its size and type, finite, of unit length.
+    They are copied and cannot be written, so they stay as they were checked.
     """
 
     fingerprint: EncoderFingerprint
@@ -47,6 +48,9 @@ class StoredVector:
         fault = vector_fault(self.values, self.fingerprint)
         if fault:
             raise _invalid(f"values must fit the fingerprint: {fault}")
+        # Over bytes, so that it cannot be made writable again.
+        copy = np.frombuffer(self.values.tobytes(), dtype=self.values.dtype)
+        object.__setattr__(self, "values", copy)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -67,7 +71,7 @@ class Addition:
     """An active entry to store, its vector and its terms, possibly none.
 
     Each term points to the entry by being part of the addition: one entry to
-    many terms. All vectors are of one embedding identity.
+    many terms, none repeated. All vectors are of one embedding identity.
     """
 
     entry: Entry
@@ -85,6 +89,8 @@ class Addition:
             isinstance(term, Term) for term in self.terms
         ):
             raise _invalid("terms must be a tuple of Term")
+        if len({term.text for term in self.terms}) != len(self.terms):
+            raise _invalid("terms must not repeat")
         if any(term.vector.fingerprint != self.fingerprint for term in self.terms):
             raise _invalid("terms must be embedded as the entry is")
 
@@ -99,7 +105,8 @@ class Change:
 
     `from_checkpoint` is what the store must hold for the session when the
     change is applied, absent for its first change. Both checkpoints are of one
-    session. Additions have distinct ids and one embedding identity.
+    session, and the second is not behind the first. Additions have distinct ids
+    and one embedding identity; retirements name distinct entries.
     """
 
     from_checkpoint: Checkpoint | None
@@ -118,6 +125,8 @@ class Change:
                 self.to_checkpoint.session_id,
             ):
                 raise _invalid("from_checkpoint must be of the session of to_checkpoint")
+            if not self.to_checkpoint.is_at_or_after(self.from_checkpoint):
+                raise _invalid("to_checkpoint must not be behind from_checkpoint")
         if not isinstance(self.additions, tuple) or not all(
             isinstance(addition, Addition) for addition in self.additions
         ):
@@ -131,6 +140,9 @@ class Change:
             isinstance(retirement, Retirement) for retirement in self.retirements
         ):
             raise _invalid("retirements must be a tuple of Retirement")
+        retired = [retirement.entry_id for retirement in self.retirements]
+        if len(set(retired)) != len(retired):
+            raise _invalid("retirements must name distinct entries")
 
 
 class ChangeStatus(StrEnum):

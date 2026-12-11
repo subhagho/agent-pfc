@@ -158,15 +158,16 @@ def test_tags_after_non_latin_text_and_repeated_names_are_accepted() -> None:
 
 
 @pytest.mark.parametrize("replaced_by", [None, "e-2"])
-def test_retire_changes_the_same_entry_and_records_the_time(
+def test_with_retirement_returns_a_new_entry_and_leaves_the_receiver_active(
     replaced_by: str | None,
 ) -> None:
     entry = make()
-    held = entry
     before = dataclasses.asdict(entry)
-    entry.retire(RETIRED_AT, replaced_by)
-    assert held is entry
-    assert dataclasses.asdict(entry) == before | {
+    retired = entry.with_retirement(RETIRED_AT, replaced_by)
+    assert retired is not entry
+    assert entry == make()
+    assert entry.status is EntryStatus.ACTIVE
+    assert dataclasses.asdict(retired) == before | {
         "status": EntryStatus.RETIRED,
         "retired_at": RETIRED_AT,
         "replaced_by": replaced_by,
@@ -174,14 +175,14 @@ def test_retire_changes_the_same_entry_and_records_the_time(
 
 
 @pytest.mark.parametrize("replaced_by", [None, "e-3"])
-def test_retiring_a_retired_entry_fails_and_changes_nothing(
-    replaced_by: str | None,
-) -> None:
-    entry = make()
-    entry.retire(RETIRED_AT, "e-2")
-    before = dataclasses.asdict(entry)
-    assert_invalid("status", lambda: entry.retire("2026-11-28T00:00:00Z", replaced_by))
-    assert dataclasses.asdict(entry) == before
+def test_a_retired_entry_cannot_be_retired_again(replaced_by: str | None) -> None:
+    retired = make().with_retirement(RETIRED_AT, "e-2")
+    before = dataclasses.asdict(retired)
+    assert_invalid(
+        "status",
+        lambda: retired.with_retirement("2026-11-28T00:00:00Z", replaced_by),
+    )
+    assert dataclasses.asdict(retired) == before
 
 
 @pytest.mark.parametrize(
@@ -195,20 +196,17 @@ def test_retiring_a_retired_entry_fails_and_changes_nothing(
         ("replaced_by", RETIRED_AT, 2),
     ],
 )
-def test_retire_with_an_invalid_value_leaves_the_entry_active(
+def test_with_retirement_refuses_an_invalid_value(
     field: str, retired_at: Any, replaced_by: Any
 ) -> None:
     entry = make()
-    assert_invalid(field, lambda: entry.retire(retired_at, replaced_by))
+    assert_invalid(field, lambda: entry.with_retirement(retired_at, replaced_by))
     assert entry == make()
-    assert entry.status is EntryStatus.ACTIVE
 
 
-def test_retire_without_a_time_is_a_programming_error() -> None:
-    entry = make()
+def test_with_retirement_without_a_time_is_a_programming_error() -> None:
     with pytest.raises(TypeError):
-        entry.retire()  # type: ignore[call-arg]
-    assert entry == make()
+        make().with_retirement()  # type: ignore[call-arg]
 
 
 def test_retired_entry_needs_a_time_and_active_entry_has_none() -> None:
@@ -235,14 +233,13 @@ def test_assigning_a_field_of_an_entry_directly_is_rejected() -> None:
     assert entry == make()
 
 
-def test_entries_compare_by_value_and_are_not_hashable() -> None:
+def test_an_entry_can_be_hashed_and_put_in_a_set() -> None:
     first, second = make(), make()
     assert first is not second and first == second
-    assert first != make(id="e-2")
-    second.retire(RETIRED_AT)
-    assert first != second
-    with pytest.raises(TypeError):
-        hash(first)
+    assert hash(first) == hash(second)
+    retired = first.with_retirement(RETIRED_AT)
+    assert {first, second, retired, make(id="e-2")} == {first, retired, make(id="e-2")}
+    assert len({first, second, retired, make(id="e-2")}) == 3
 
 
 @pytest.mark.parametrize(

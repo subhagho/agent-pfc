@@ -226,3 +226,42 @@ def test_matches_refuse_invalid_lists_and_an_entry_twice_in_one_list(field: str)
     for bad in ([scored("e-1")], (SECRET,)):
         changes: dict[str, Any] = {field: bad}
         refused(field, lambda: Matches(**changes))
+
+
+def test_writing_to_the_source_array_leaves_a_stored_vector_read_only() -> None:
+    source = FakeEmbedder().encode(["a"])[0].copy()
+    expected = source.copy()
+    held = StoredVector(fingerprint=fake_fingerprint(), values=source)
+    source[:] = 0
+    np.testing.assert_array_equal(held.values, expected)
+    assert held.values.dtype == expected.dtype
+    with pytest.raises(ValueError):
+        held.values[0] = 1.0
+    with pytest.raises(ValueError):
+        held.values.setflags(write=True)
+
+
+def test_addition_refuses_repeated_term_texts() -> None:
+    terms = (
+        Term(text="database", vector=vector("a")),
+        Term(text="database", vector=vector("b")),
+    )
+    refused("terms", lambda: Addition(entry=make(), vector=vector(), terms=terms))
+
+
+def test_change_refuses_repeated_retirements_and_a_to_checkpoint_behind() -> None:
+    retirement = Retirement(entry_id="e-0", retired_at="2026-11-27T12:00:00Z")
+    refused(
+        "retirements",
+        lambda: Change(
+            from_checkpoint=None,
+            to_checkpoint=checkpoint(),
+            retirements=(retirement, retirement),
+        ),
+    )
+    refused(
+        "to_checkpoint",
+        lambda: Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(1)),
+    )
+    # A replay with no new turns leaves off where it started.
+    Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(2))

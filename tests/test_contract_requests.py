@@ -264,8 +264,7 @@ def test_a_query_answer_refuses_repeats_and_retired_entries_and_allows_no_match(
     refused(PhraseQueryResponse, version=VERSION, results=(first, again))
     # An entry may not repeat in one list, and a retired entry is never returned.
     refused(PhraseResults, matches=(scored("e-1"), scored("e-1")))
-    retired = make(id="e-3")
-    retired.retire("2026-11-27T09:30:00Z")
+    retired = make(id="e-3").with_retirement("2026-11-27T09:30:00Z")
     assert retired.status is EntryStatus.RETIRED
     refused(PhraseResults, matches=(ScoredEntry(entry=retired, score=1.0),))
     refused(PhraseQueryResponse, version=VERSION, results=())

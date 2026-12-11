@@ -4,7 +4,7 @@ Every definition checks itself when created, so one that exists is valid.
 Failure messages start with the name of the field at fault.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from agent_pfc.core.common.failures import Failure, FailureKind
@@ -158,8 +158,8 @@ class NamedEntity:
 class Entry:
     """One instruction or data point, with the scope it applies to.
 
-    Only `retire` changes an entry. Entries compare by value and, since they
-    can change, cannot be hashed.
+    An entry never changes: retiring gives a new one. Entries compare and hash
+    by value.
     """
 
     id: str
@@ -172,8 +172,6 @@ class Entry:
     status: EntryStatus
     retired_at: str | None = None
     replaced_by: str | None = None
-
-    __hash__ = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
         # A missing kind or scope is reported before anything else.
@@ -197,15 +195,18 @@ class Entry:
                 if getattr(self, field) is not None:
                     raise _invalid(f"{field} must be absent on an active entry")
 
-    def retire(self, retired_at: str, replaced_by: str | None = None) -> None:
-        """Retire this entry, once, at the time the caller gives."""
+    def with_retirement(
+        self, retired_at: str, replaced_by: str | None = None
+    ) -> "Entry":
+        """This entry retired at the time the caller gives; this one is unchanged."""
         if self.status is EntryStatus.RETIRED:
             raise _invalid("status is already retired")
-        _check_retirement(self.id, retired_at, replaced_by)
-        # The only change an entry allows, made past the freeze.
-        object.__setattr__(self, "status", EntryStatus.RETIRED)
-        object.__setattr__(self, "retired_at", retired_at)
-        object.__setattr__(self, "replaced_by", replaced_by)
+        return replace(
+            self,
+            status=EntryStatus.RETIRED,
+            retired_at=retired_at,
+            replaced_by=replaced_by,
+        )
 
 
 def require_content(text: object, entities: object, sources: object) -> None:

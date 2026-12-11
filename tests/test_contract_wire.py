@@ -471,8 +471,10 @@ def test_a_message_that_changed_after_it_was_built_is_not_encoded() -> None:
         results=(PhraseResults(matches=(scored("e-1"), scored("e-2"))),),
     )
     assert encode_message(answer)["results"]
-    # An entry can be retired after the answer holding it was checked.
-    answer.results[0].matches[0].entry.retire("2026-11-27T09:30:00Z")
+    # A retired entry put past the freeze into an answer that was checked.
+    held = answer.results[0].matches[0]
+    retired = held.entry.with_retirement("2026-11-27T09:30:00Z")
+    object.__setattr__(held, "entry", retired)
     with pytest.raises(Failure) as raised:
         encode_message(answer)
     assert raised.value.kind is FailureKind.INVALID_INPUT

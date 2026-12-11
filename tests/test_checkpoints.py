@@ -43,3 +43,25 @@ def test_invalid_checkpoint_value_is_rejected_naming_the_field(
         Checkpoint(**(CHECKPOINT | {field: value}))
     assert raised.value.kind is FailureKind.INVALID_INPUT
     assert raised.value.message.startswith(f"{field} ")
+
+
+@pytest.mark.parametrize(
+    ("file", "position", "expected"),
+    [
+        ("/logs/s-1.jsonl", 43, True),
+        ("/logs/s-1.jsonl", 42, True),
+        ("/logs/s-1.jsonl", 41, False),
+        ("/logs/s-2.jsonl", 0, True),
+    ],
+)
+def test_is_at_or_after_in_one_file_and_across_files(
+    file: str, position: int, expected: bool
+) -> None:
+    later = Checkpoint(**(CHECKPOINT | {"file": file, "position": position}))
+    assert later.is_at_or_after(Checkpoint(**CHECKPOINT)) is expected
+
+
+def test_the_docstring_states_the_unit_of_position() -> None:
+    text = " ".join((Checkpoint.__doc__ or "").split())
+    assert "offset in `file` where the next read" in text
+    assert "unit of that agent's history reader" in text
