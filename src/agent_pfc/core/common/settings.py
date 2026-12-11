@@ -104,7 +104,10 @@ class CompactionSettings:
 
 @dataclass(frozen=True, kw_only=True)
 class LoggingSettings:
-    """Where activity files are written, what is recorded and for how long."""
+    """Where activity files are written, what is recorded and for how long.
+
+    `keep_days` is the number of days of files kept, today counted as the first.
+    """
 
     directory: str
     level: ActivityLevel = ActivityLevel.INFO

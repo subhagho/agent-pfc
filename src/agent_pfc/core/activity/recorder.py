@@ -2,6 +2,7 @@
 
 import logging
 import re
+import threading
 from pathlib import Path
 
 from agent_pfc.core.activity.files import DatedFileHandler
@@ -20,19 +21,54 @@ from agent_pfc.core.utils.validation import require_text
 _PROCESS_NAME = re.compile(r"[a-z][a-z0-9-]*")
 
 
+class _RootLevel:
+    """Keeps the root logger low enough for the open activities, in any order.
+
+    It lowers the level only as far as needed, so that others still get what they
+    did, and a level someone else sets is theirs to keep.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        # The level each open activity needs.
+        self._needed: list[int] = []
+        # The level without them, and the one this last set.
+        self._without = self._set = logging.NOTSET
+
+    def need(self, level: int) -> None:
+        root = logging.getLogger()
+        with self._lock:
+            if not self._needed or root.level != self._set:
+                self._without = root.level
+            self._needed.append(level)
+            self._apply(root)
+
+    def release(self, level: int) -> None:
+        root = logging.getLogger()
+        with self._lock:
+            self._needed.remove(level)
+            if root.level == self._set:
+                self._apply(root)
+
+    def _apply(self, root: logging.Logger) -> None:
+        self._set = min([self._without, *self._needed])
+        if root.level != self._set:
+            root.setLevel(self._set)
+
+
+_ROOT_LEVEL = _RootLevel()
+
+
 class Activity:
     """The one way a process records activity until it closes it."""
 
     def __init__(self, handler: logging.Handler) -> None:
         """Adds `handler` to the root logger. Use start_activity."""
-        root = logging.getLogger()
         self._handler = handler
-        self._previous_level = root.level
-        # Lowered only as far as needed, so that others still get what they did.
-        self._lowered = root.level > handler.level
-        if self._lowered:
-            root.setLevel(handler.level)
-        root.addHandler(handler)
+        # Kept, so that what is released is what was asked for.
+        self._level = handler.level
+        _ROOT_LEVEL.need(self._level)
+        logging.getLogger().addHandler(handler)
         self._closed = False
 
     def record(self, level: ActivityLevel, event: str, message: str) -> None:
@@ -69,11 +105,8 @@ class Activity:
         if self._closed:
             return
         self._closed = True
-        root = logging.getLogger()
-        root.removeHandler(self._handler)
-        # A level someone else has set since is theirs to keep.
-        if self._lowered and root.level == self._handler.level:
-            root.setLevel(self._previous_level)
+        logging.getLogger().removeHandler(self._handler)
+        _ROOT_LEVEL.release(self._level)
         self._handler.close()
 
 
@@ -87,7 +120,7 @@ def start_activity(process: str, settings: LoggingSettings) -> Activity:
         )
     directory = Path(settings.directory)
     # The default sits in a shared temporary folder: check agent-pfc's folder too.
-    is_default = directory == Path(current_locations().log_dir)
+    is_default = _is_default_directory(directory)
     handler = DatedFileHandler(
         directory,
         process,
@@ -98,3 +131,11 @@ def start_activity(process: str, settings: LoggingSettings) -> Activity:
     handler.setLevel(LEVEL_NUMBERS[settings.level])
     handler.setFormatter(ActivityFormatter(process))
     return Activity(handler)
+
+
+def _is_default_directory(directory: Path) -> bool:
+    try:
+        return directory == Path(current_locations().log_dir)
+    except Failure:
+        # With no default folder to be had, a directory that is given is not it.
+        return False

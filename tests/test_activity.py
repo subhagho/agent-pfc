@@ -352,8 +352,8 @@ def test_the_size_limit_and_days_kept_come_from_the_settings(
 ) -> None:
     directory.mkdir()
     today = datetime.now().astimezone().date()
-    old = directory / f"worker-{today - timedelta(days=3)}-1.jsonl"
-    kept = directory / f"worker-{today - timedelta(days=2)}-1.jsonl"
+    old = directory / f"worker-{today - timedelta(days=2)}-1.jsonl"
+    kept = directory / f"worker-{today - timedelta(days=1)}-1.jsonl"
     old.touch()
     kept.touch()
     activity = start(max_size_mb=1, keep_days=2)
@@ -366,21 +366,20 @@ def test_the_size_limit_and_days_kept_come_from_the_settings(
 
 
 @pytest.mark.parametrize("cause", ["home", "temporary folder"])
-def test_starting_activity_fails_when_the_current_locations_cannot_be_found(
-    directory: Path, monkeypatch: pytest.MonkeyPatch, cause: str
+def test_an_explicit_directory_starts_when_no_temporary_folder_is_found(
+    directory: Path,
+    start: Start,
+    monkeypatch: pytest.MonkeyPatch,
+    cause: str,
 ) -> None:
     if cause == "home":
         monkeypatch.setattr(Path, "home", lambda: Path("relative"))
     else:
         monkeypatch.setattr(os, "access", lambda *args, **kwargs: False)
-    handlers = list(logging.getLogger().handlers)
-    # Another log directory is set, and the process still stops.
-    settings = LoggingSettings(directory=str(directory))
-    with pytest.raises(Failure) as raised:
-        start_activity("worker", settings)
-    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
-    assert logging.getLogger().handlers == handlers
-    assert not directory.exists()
+    with pytest.raises(Failure):
+        current_locations()
+    start().record(ActivityLevel.INFO, "started", "")
+    assert [line["event"] for line in _lines(directory)] == ["started"]
 
 
 @pytest.mark.parametrize("default", [True, False])
@@ -409,3 +408,36 @@ def test_only_the_default_directory_also_checks_the_folder_above(
     else:
         assert capsys.readouterr().err == ""
         assert len(_lines(target / "logs")) == 1
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_closing_in_the_opposite_order_restores_the_root_level(
+    start: Start, order: tuple[int, int]
+) -> None:
+    activities = [
+        start(level=ActivityLevel.INFO),
+        start("server", level=ActivityLevel.DEBUG),
+    ]
+    root = logging.getLogger()
+    assert root.level == logging.DEBUG
+    activities[order[0]].close()
+    # Never above what the one still open needs.
+    still_open = [logging.INFO, logging.DEBUG][order[1]]
+    assert root.level == still_open
+    activities[order[1]].close()
+    assert root.level == logging.WARNING
+
+
+def test_a_level_set_by_someone_else_is_kept_when_another_activity_starts(
+    start: Start,
+) -> None:
+    first = start(level=ActivityLevel.DEBUG)
+    root = logging.getLogger()
+    root.setLevel(logging.ERROR)
+    second = start("server", level=ActivityLevel.INFO)
+    # Lowered again to what the first, still open, needs.
+    assert root.level == logging.DEBUG
+    second.close()
+    assert root.level == logging.DEBUG
+    first.close()
+    assert root.level == logging.ERROR

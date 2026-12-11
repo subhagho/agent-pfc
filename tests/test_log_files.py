@@ -117,9 +117,9 @@ def _old(days: int, number: str = "", process: str = "worker") -> str:
 
 
 def test_starting_removes_only_old_files_of_the_same_process(tmp_path: Path) -> None:
-    removed = [_old(8), _old(400, "-3")]
+    removed = [_old(7), _old(400, "-3")]
     kept = [
-        _old(7),
+        _old(6),
         _old(0),
         _old(30, process="server"),
         _old(30, process="worker-2"),
@@ -136,15 +136,15 @@ def test_starting_removes_only_old_files_of_the_same_process(tmp_path: Path) -> 
 
 
 def test_a_new_date_removes_files_that_have_become_old(tmp_path: Path) -> None:
-    (tmp_path / _old(7)).touch()
-    (tmp_path / _old(7, process="server")).touch()
+    (tmp_path / _old(6)).touch()
+    (tmp_path / _old(6, process="server")).touch()
     handler = _handler(tmp_path)
     _emit(handler, "one")
-    assert (tmp_path / _old(7)).exists()
+    assert (tmp_path / _old(6)).exists()
     tomorrow = TODAY + timedelta(days=1)
     _emit(handler, "two", tomorrow)
     assert sorted(_files(tmp_path)) == sorted(
-        [_old(7, process="server"), _name(), _name(tomorrow)]
+        [_old(6, process="server"), _name(), _name(tomorrow)]
     )
 
 
@@ -186,17 +186,24 @@ def test_a_directory_that_cannot_be_made_is_reported_once(
     assert _files(tmp_path) == {"file": "kept"}
 
 
+def _refuse_to_open(patch: pytest.MonkeyPatch) -> None:
+    def refuse(path: Path, *args: object) -> int:
+        raise PermissionError(errno.EACCES, "Permission denied", str(path))
+
+    patch.setattr(os, "open", refuse)
+
+
 def test_a_file_that_cannot_be_written_is_reported_once_and_retried(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # A directory where the file belongs cannot be opened for writing.
-    blocked = tmp_path / _name()
-    blocked.mkdir()
     handler = _handler(tmp_path, max_bytes=10**9)
-    _emit(handler, "one")
-    _emit(handler, "two")
+    with monkeypatch.context() as patch:
+        _refuse_to_open(patch)
+        _emit(handler, "one")
+        _emit(handler, "two")
     _assert_reported_once(capsys, tmp_path, _name())
-    blocked.rmdir()
     _emit(handler, "three")
     assert _files(tmp_path) == {_name(): "three\n"}
 
@@ -269,10 +276,10 @@ def test_a_removed_directory_is_made_again(tmp_path: Path) -> None:
 
 
 def test_while_files_cannot_be_written_warnings_and_errors_go_to_standard_error(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    blocked = tmp_path / _name()
-    blocked.mkdir()
     handler = _handler(tmp_path, max_bytes=10**9)
     handler.setFormatter(ActivityFormatter("worker"))
     levels = [
@@ -283,8 +290,10 @@ def test_while_files_cannot_be_written_warnings_and_errors_go_to_standard_error(
         logging.ERROR,
         logging.CRITICAL,
     ]
-    for level in levels:
-        _emit(handler, f"দুই\n\udcff {level}", level=level)
+    with monkeypatch.context() as patch:
+        _refuse_to_open(patch)
+        for level in levels:
+            _emit(handler, f"দুই\n\udcff {level}", level=level)
     output = capsys.readouterr()
     notice, *lines = output.err.split("\n")[:-1]
     assert output.out == ""
@@ -298,7 +307,6 @@ def test_while_files_cannot_be_written_warnings_and_errors_go_to_standard_error(
         "error",
     ]
     # The same record gives the same line in a file once there is one again.
-    blocked.rmdir()
     _emit(handler, f"দুই\n\udcff {logging.WARNING}", level=logging.WARNING)
     assert _files(tmp_path) == {_name(): f"{lines[0]}\n"}
     assert capsys.readouterr() == ("", "")
@@ -520,7 +528,7 @@ def test_another_existing_folder_keeps_its_permissions(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("kind", ["symbolic", "dangling", "hard"])
-def test_a_linked_file_is_reported_once_and_its_target_left_alone(
+def test_a_symlink_at_todays_file_name_moves_to_the_next_number(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], kind: str
 ) -> None:
     target = tmp_path / "target"
@@ -535,7 +543,8 @@ def test_a_linked_file_is_reported_once_and_its_target_left_alone(
     handler = _handler(directory)
     _emit(handler, "one")
     _emit(handler, "two")
-    _assert_reported_once(capsys, directory, "is a link")
+    assert capsys.readouterr() == ("", "")
+    assert (directory / _name(number="-1")).read_text() == "one\ntwo\n"
     if kind == "dangling":
         assert not target.exists()
     else:
@@ -548,13 +557,12 @@ def test_a_pipe_in_place_of_a_file_does_not_stall_the_process(
 ) -> None:
     os.mkfifo(tmp_path / _name())
     _emit(_handler(tmp_path), "one")
-    _assert_reported_once(capsys, tmp_path, _name())
+    assert capsys.readouterr() == ("", "")
+    assert (tmp_path / _name(number="-1")).read_text() == "one\n"
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes")
-def test_nothing_is_written_into_a_pipe_that_has_a_reader(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_nothing_is_written_into_a_pipe_that_has_a_reader(tmp_path: Path) -> None:
     os.mkfifo(tmp_path / _name())
     reader = os.open(tmp_path / _name(), os.O_RDONLY | os.O_NONBLOCK)
     try:
@@ -563,7 +571,7 @@ def test_nothing_is_written_into_a_pipe_that_has_a_reader(
         assert os.read(reader, 100) == b""
     finally:
         os.close(reader)
-    _assert_reported_once(capsys, tmp_path, "is not a regular file")
+    assert (tmp_path / _name(number="-1")).read_text() == "one\n"
 
 
 @posix_only
@@ -653,3 +661,18 @@ def test_a_junction_is_treated_as_a_link(
     _emit(_handler(tmp_path), "one")
     _assert_reported_once(capsys, tmp_path, "is a link")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_an_older_record_does_not_move_the_day_back(tmp_path: Path) -> None:
+    handler = _handler(tmp_path)
+    tomorrow = TODAY + timedelta(days=1)
+    _emit(handler, "one", tomorrow)
+    _emit(handler, "late", TODAY)
+    assert _files(tmp_path) == {_name(tomorrow): "one\nlate\n"}
+
+
+def test_keep_days_1_keeps_only_today(tmp_path: Path) -> None:
+    (tmp_path / _old(0)).touch()
+    (tmp_path / _old(1)).touch()
+    _handler(tmp_path, keep_days=1)
+    assert sorted(_files(tmp_path)) == [_old(0)]

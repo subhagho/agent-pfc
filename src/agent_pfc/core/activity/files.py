@@ -41,6 +41,10 @@ class DatedFileHandler(logging.Handler):
     logs is not written there again. The directory is checked, and made if
     missing, before every opening, and nothing is written through a link, into
     another user's folder or into anything but a file of this user with one name.
+    A file name taken by anything else is passed over for the next number.
+
+    The day never moves back: a record of an earlier day goes to the file of the
+    current one. Files are kept for `keep_days` days, today counted as the first.
 
     Files, and every folder made here, are private to their owner. With `above`,
     both folders are agent-pfc's own and are made private if they were not; any
@@ -89,7 +93,8 @@ class DatedFileHandler(logging.Handler):
             return
         try:
             self._prepare()
-            if day != self._day:
+            # Records of two threads may arrive out of order around midnight.
+            if day > self._day:
                 self._day = day
                 self._number = 0
                 self._delete_old_files()
@@ -115,11 +120,13 @@ class DatedFileHandler(logging.Handler):
             name = f"{self._process}-{self._day.isoformat()}-{os.getpid()}{number}"
             path = self._directory / f"{name}.jsonl"
             try:
-                used = path.lstat().st_size
+                found = path.lstat()
             except FileNotFoundError:
                 return path
             # A line larger than the limit is written whole, into an empty file.
-            if used == 0 or used + size <= self._max_bytes:
+            used = found.st_size
+            room = used == 0 or used + size <= self._max_bytes
+            if room and _file_fault(found) is None:
                 return path
             self._number += 1
 
@@ -152,7 +159,7 @@ class DatedFileHandler(logging.Handler):
                 continue
             # A file that cannot be deleted, or has no real date, is left.
             with suppress(OSError, ValueError):
-                if (self._day - date.fromisoformat(match[1])).days > self._keep_days:
+                if (self._day - date.fromisoformat(match[1])).days >= self._keep_days:
                     path.unlink()
 
     def _report(self, error: OSError) -> None:
@@ -208,11 +215,19 @@ def _make_private(folder: Path) -> None:
 def _require_own_file(descriptor: int, path: Path) -> int:
     """The size of the opened file, which must be this user's, under one name."""
     found = os.fstat(descriptor)
+    fault = _file_fault(found)
+    if fault:
+        raise PermissionError(f"{path} {fault}")
+    return found.st_size
+
+
+def _file_fault(found: os.stat_result) -> str | None:
+    """Why this is not a file of this user under one name, or None if it is."""
+    if stat.S_ISLNK(found.st_mode) or found.st_nlink > 1:
+        return "is a link"
     if not stat.S_ISREG(found.st_mode):
-        raise PermissionError(f"{path} is not a regular file")
-    if found.st_nlink > 1:
-        raise PermissionError(f"{path} is a link")
+        return "is not a regular file"
     user = getattr(os, "geteuid", None)
     if user is not None and found.st_uid != user():
-        raise PermissionError(f"{path} belongs to another user")
-    return found.st_size
+        return "belongs to another user"
+    return None
