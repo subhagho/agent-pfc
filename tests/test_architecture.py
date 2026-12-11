@@ -19,7 +19,7 @@ SOURCE = Path(__file__).parents[1] / "src" / ROOT
 # A module belongs to the longest key that prefixes its path.
 ALLOWED: dict[str, frozenset[str]] = {
     "core.common": frozenset({"core.utils"}),
-    "core.utils": frozenset({"core.common"}),
+    "core.utils": frozenset(),
     "core.locations": frozenset({"core.common", "core.utils"}),
     "core.identity": frozenset({"core.common", "core.utils"}),
     "core.cache.embedding": frozenset({"core.common", "core.utils"}),
@@ -195,6 +195,42 @@ def test_real_source_tree_follows_table_and_has_no_module_cycle() -> None:
     for module, (source, is_package) in modules.items():
         found += violations(module, source, is_package)
     assert found + cycles(modules) == []
+
+
+def _project_imports(package: str) -> dict[str, list[str]]:
+    """What each module of `package` imports from the project outside it."""
+    modules = _source_modules()
+    known = {name for name, (_, is_package) in modules.items() if is_package}
+    found = {
+        module: [
+            name
+            for name in _imported_names(module, is_package, source, known)
+            if not _within(name, package)
+        ]
+        for module, (source, is_package) in modules.items()
+        if _within(module, package)
+    }
+    assert found
+    return {module: names for module, names in found.items() if names}
+
+
+def test_utils_imports_nothing_of_the_project() -> None:
+    assert ALLOWED["core.utils"] == frozenset()
+    assert _project_imports(f"{ROOT}.core.utils") == {}
+    assert violations(
+        f"{ROOT}.core.utils.x", "from agent_pfc.core.common import failures"
+    ) != []
+
+
+def test_common_imports_only_utils() -> None:
+    assert ALLOWED["core.common"] == frozenset({"core.utils"})
+    utils = f"{ROOT}.core.utils"
+    outside = {
+        module: names
+        for module, names in _project_imports(f"{ROOT}.core.common").items()
+        if not all(_within(name, utils) for name in names)
+    }
+    assert outside == {}
 
 
 def _imports(source: str, name: str) -> bool:
@@ -433,7 +469,7 @@ def test_examples_reject_a_module_cycle_naming_the_modules(modules: Modules) -> 
         ("agent_pfc.core.common.entries", "from .failures import Failure"),
         ("agent_pfc.core.common.entries", "from ..utils import validation"),
         ("agent_pfc.core.common.entries", "from agent_pfc.core import utils"),
-        ("agent_pfc.core.utils.validation", "from agent_pfc.core.common import X"),
+        ("agent_pfc.core.utils.validation", "from agent_pfc.core.utils import X"),
         ("agent_pfc.core.cache.embedding.disk", "from agent_pfc.core.utils import X"),
         ("agent_pfc.core.client.http", "import agent_pfc.core.activity"),
         ("agent_pfc.core.common.entries", "import dataclasses\nfrom enum import Enum"),
@@ -475,7 +511,7 @@ def test_allowed_examples_include_namespaces_and_acyclic_modules() -> None:
 # The libraries that run a model or keep the store. Only their backends may import them.
 # This enforces the imports only. Names were searched by hand when the model and
 # storage interfaces were added (Story s5): a case-insensitive search of
-# core/common/{embedding,inference,extraction,storage}.py, core/utils/vectors.py and
+# core/common/{embedding,inference,extraction,storage,vector_checks}.py and
 # core/cache for llama, lancedb, ollama, openai, anthropic, huggingface, gemma, qwen,
 # gguf, sentence and transformers found nothing.
 BACKEND_LIBRARIES = ("llama_cpp", "lancedb")

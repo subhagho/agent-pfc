@@ -6,7 +6,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
-from agent_pfc.core.utils.vectors import require_texts
+from agent_pfc.core.common.vector_checks import require_texts
 
 
 def fake_fingerprint(dimension: int = 8) -> EncoderFingerprint:

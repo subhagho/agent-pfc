@@ -25,8 +25,8 @@ from agent_pfc.core.common.entries import (
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Eligibility, Project
+from agent_pfc.core.common.vector_checks import vector_fault
 from agent_pfc.core.utils.validation import require_position, require_text
-from agent_pfc.core.utils.vectors import vector_fault
 
 
 @dataclass(frozen=True, kw_only=True, eq=False)

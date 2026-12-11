@@ -7,7 +7,7 @@ naming the field. The message never repeats the value.
 from datetime import datetime
 from string import ascii_letters
 
-from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.utils.failures import Failure, FailureKind
 
 
 def require_text(field: str, value: object) -> str:

@@ -7,7 +7,7 @@ from fake_embedder import FakeEmbedder, fake_fingerprint
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.utils.vectors import require_texts, vector_fault
+from agent_pfc.core.common.vector_checks import require_texts, vector_fault
 
 SECRET = "s3cret-value"
 

@@ -16,9 +16,9 @@ import numpy as np
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.vector_checks import require_texts
 from agent_pfc.core.runtime.context import require_loadable_context
 from agent_pfc.core.runtime.errors import backend_failed as _failed
-from agent_pfc.core.utils.vectors import require_texts
 
 BACKEND_NAME = "llama.cpp"
 

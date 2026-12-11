@@ -13,7 +13,7 @@ import numpy as np
 
 from agent_pfc.core.common.embedding import Embedder, EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.utils.vectors import require_texts, vector_fault
+from agent_pfc.core.common.vector_checks import require_texts, vector_fault
 
 
 def cache_key(fingerprint: EncoderFingerprint, text: str, query: bool = False) -> str:
