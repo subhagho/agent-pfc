@@ -78,6 +78,13 @@
         "choice": "Use the 20 approved issue items (ac1-ac20, as mapped to tests in the LLD) as the planning criteria; no upstream change",
         "rationale": "User chose to use the issue items.",
         "resolvedAt": "2026-12-11T11:07:40.323Z"
+      },
+      "q04547325": {
+        "question": "The alternatives are scored against four constraints the author derived from the issue and the requirements, since the Story and Epic have none.",
+        "status": "resolved",
+        "choice": "Accept the four author-derived constraints as the scoring basis; a2 stands; no upstream change",
+        "rationale": "User accepted them.",
+        "resolvedAt": "2026-12-11T11:08:35.106Z"
       }
     }
   },

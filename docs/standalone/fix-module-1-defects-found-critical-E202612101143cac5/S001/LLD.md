@@ -755,6 +755,8 @@ Do everything in a2, and also replace require_text, require_texts, require_relat
   - **resolved**: Retain positional citations — User chose to keep positional cN plus focus title. _(2026-12-11T11:06:37.874Z)_
 - `qcf9feba6` — The Story has no acceptance criteria: ac1 to ac20 are the 20 items of the approved issue as numbered by the author, not ledger criteria.
   - **resolved**: Use the 20 approved issue items (ac1-ac20, as mapped to tests in the LLD) as the planning criteria; no upstream change — User chose to use the issue items. _(2026-12-11T11:07:40.323Z)_
+- `q04547325` — The alternatives are scored against four constraints the author derived from the issue and the requirements, since the Story and Epic have none.
+  - **resolved**: Accept the four author-derived constraints as the scoring basis; a2 stands; no upstream change — User accepted them. _(2026-12-11T11:08:35.106Z)_
 
 ## Citations
 
