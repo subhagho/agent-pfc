@@ -105,7 +105,8 @@ class NewAddition:
 class ScopedRetirement:
     """A retirement with the scope of the entry, so that it can be checked.
 
-    Only an entry of the project or a global entry can be retired this way.
+    An entry of any scope can be retired; UpdateRequest requires the scope to be
+    global or of its project.
     """
 
     retirement: Retirement
@@ -114,8 +115,6 @@ class ScopedRetirement:
     def __post_init__(self) -> None:
         require_instance("retirement", self.retirement, Retirement)
         require_instance("scope", self.scope, ScopeKey)
-        if self.scope.reach is Reach.MODULE or self.scope.user is not None:
-            raise _invalid("scope must be a project or global entry, not personal")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -141,22 +140,26 @@ class UpdateRequest:
                 self.to_checkpoint.session_id,
             ):
                 raise _invalid("from_checkpoint must be of the same session")
+            if not self.to_checkpoint.is_at_or_after(self.from_checkpoint):
+                raise _invalid("to_checkpoint must not be behind from_checkpoint")
         _require_tuple("additions", self.additions, NewAddition)
         _require_tuple("retirements", self.retirements, ScopedRetirement)
         ids = [addition.entry.id for addition in self.additions]
         if len(set(ids)) != len(ids):
             raise _invalid("additions must have distinct entry ids")
         for addition in self.additions:
-            key = addition.entry.scope.key
-            if key.reach is not Reach.GLOBAL and key.project != self.project:
+            if not self._reaches(addition.entry.scope.key):
                 raise _invalid("additions must be global or belong to the project")
         retired = [item.retirement.entry_id for item in self.retirements]
         if len(set(retired)) != len(retired):
             raise _invalid("retirements must name distinct entries")
         for item in self.retirements:
-            key = item.scope
-            if key.reach is Reach.PROJECT and key.project != self.project:
+            if not self._reaches(item.scope):
                 raise _invalid("retirements must be global or of the project")
+
+    def _reaches(self, key: ScopeKey) -> bool:
+        """Whether an update of this project may write at this scope."""
+        return key.reach is Reach.GLOBAL or key.project == self.project
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -38,7 +38,8 @@ class PhraseQueryRequest:
     """Asks for the entries that apply to some work, for each phrase.
 
     With no paths only global and project entries are asked for; each path adds
-    the modules that contain it. With no user no personal entries are asked for.
+    the modules that contain it, and the empty path, the project folder, adds
+    none. With no user no personal entries are asked for.
     """
 
     version: ContractVersion
@@ -55,7 +56,7 @@ class PhraseQueryRequest:
         if not isinstance(self.paths, tuple):
             raise _invalid("paths must be a tuple of paths")
         for path in self.paths:
-            require_relative_path("paths", path)
+            require_relative_path("paths", path, allow_project_root=True)
         if (
             not isinstance(self.phrases, tuple)
             or not self.phrases

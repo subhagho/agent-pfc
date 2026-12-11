@@ -335,6 +335,22 @@ def test_the_update_request_and_answer_round_trip() -> None:
     }
 
 
+@pytest.mark.parametrize("user", [None, "sam"])
+def test_an_update_with_a_module_retirement_round_trips(user: str | None) -> None:
+    scope = ScopeKey(
+        reach=Reach.MODULE, project=PROJECT, module_path="src", user=user
+    )
+    retirement = Retirement(entry_id="e-9", retired_at="2026-11-27T09:30:00Z")
+    request = UpdateRequest(
+        version=VERSION,
+        project=PROJECT,
+        from_checkpoint=None,
+        to_checkpoint=stored(),
+        retirements=(ScopedRetirement(retirement=retirement, scope=scope),),
+    )
+    assert decode_as_sent(request) == request
+
+
 def test_the_wire_fixtures_use_provider_model_and_a_bare_name_is_refused() -> None:
     request = good(update_messages()[1])
     addition = request["additions"][0]
@@ -353,17 +369,15 @@ def test_update_data_of_the_wrong_form_is_refused_as_invalid_input() -> None:
     assert "retirements" in refused(name, missing).message
     refused(name, request | {"from_checkpoint": "s-1"})
     refused(name, request | {"additions": {}})
-    # A retirement of a module entry, and of a personal one, is refused as built.
-    scope = request["retirements"][0]["scope"]
-    module = {
+    # A retirement of another project's entry is refused as built.
+    foreign = {
         "reach": "module",
-        "project": {"value": "p-1"},
+        "project": {"value": "p-2"},
         "module_path": "src",
         "user": None,
     }
-    for bad in (module, scope | {"user": "sam"}):
-        changed = [{**request["retirements"][0], "scope": bad}]
-        refused(name, request | {"retirements": changed})
+    changed = [{**request["retirements"][0], "scope": foreign}]
+    refused(name, request | {"retirements": changed})
     # A term that repeats, one that is not text, and a new entry with a bad field.
     entry = request["additions"][0]
     twice = [{"text": "a"}, {"text": "a"}]

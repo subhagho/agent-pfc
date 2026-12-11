@@ -367,3 +367,13 @@ def test_candidate_and_entry_refuse_the_same_bad_text_entities_and_sources(
             build(**changes)
         messages.append(caught.value.message)
     assert messages[0] == messages[1]
+
+
+def test_candidate_module_paths_still_refuse_the_project_folder() -> None:
+    assert_invalid(
+        "module_paths", lambda: ScopeContext(project=PROJECT, module_paths=("",))
+    )
+    assert_invalid(
+        "module_path",
+        lambda: ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path=""),
+    )

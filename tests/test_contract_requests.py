@@ -387,15 +387,6 @@ def test_an_update_request_refuses_what_the_contract_forbids() -> None:
     global_key = ScopeKey(reach=Reach.GLOBAL)
     update(retirements=(ScopedRetirement(retirement=retire, scope=global_key),))
 
-    # A module entry and a personal entry are not retired this way.
-    module = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src")
-    personal = ScopeKey(reach=Reach.PROJECT, project=PROJECT, user="sam")
-    for key in (module, personal):
-        refused(ScopedRetirement, retirement=retire, scope=key)
-    # A project entry of another project is not this project's to retire.
-    other = ScopeKey(reach=Reach.PROJECT, project=ProjectId("p-2"))
-    foreign = ScopedRetirement(retirement=retire, scope=other)
-    refused(update, retirements=(foreign,))
     # An addition belongs to the project or is global, and each id is used once.
     elsewhere = Scope(
         key=ScopeKey(reach=Reach.PROJECT, project=ProjectId("p-2")), reason="Said."
@@ -454,3 +445,53 @@ def test_new_entry_refuses_a_bare_extraction_model_and_builds_unindexed() -> Non
     entry = new_entry()
     assert entry.extraction_model == "local/gemma"
     assert_invalid("embedding_model", lambda: entry.to_entry("qwen"))
+
+
+RETIRE = Retirement(entry_id="e-9", retired_at="2026-11-27T09:30:00Z")
+
+
+def retiring(**key: Any) -> tuple[ScopedRetirement, ...]:
+    return (ScopedRetirement(retirement=RETIRE, scope=ScopeKey(**key)),)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        {"reach": Reach.MODULE, "project": PROJECT, "module_path": "src"},
+        {"reach": Reach.PROJECT, "project": PROJECT, "user": "sam"},
+        {"reach": Reach.MODULE, "project": PROJECT, "module_path": "a", "user": "sam"},
+        {"reach": Reach.GLOBAL, "user": "sam"},
+    ],
+)
+def test_a_module_and_a_personal_retirement_of_the_project_are_accepted(
+    key: dict[str, Any],
+) -> None:
+    assert update(retirements=retiring(**key)).retirements[0].scope == ScopeKey(**key)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        {"reach": Reach.PROJECT},
+        {"reach": Reach.MODULE, "module_path": "src"},
+        {"reach": Reach.PROJECT, "user": "sam"},
+    ],
+)
+def test_a_retirement_of_another_project_is_refused(key: dict[str, Any]) -> None:
+    foreign = retiring(project=ProjectId("p-2"), **key)
+    assert_invalid("retirements", lambda: update(retirements=foreign))
+
+
+def test_a_to_checkpoint_behind_from_checkpoint_is_refused() -> None:
+    later, earlier = stored_checkpoint(position=9), stored_checkpoint(position=8)
+    assert_invalid(
+        "to_checkpoint",
+        lambda: update(from_checkpoint=later, to_checkpoint=earlier),
+    )
+    # A replay with no new turns leaves off where it started.
+    update(from_checkpoint=later, to_checkpoint=later)
+
+
+@pytest.mark.parametrize("paths", [("",), ("", "src/a")])
+def test_phrase_query_paths_accept_the_project_folder(paths: tuple[str, ...]) -> None:
+    assert query(paths=paths).paths == paths

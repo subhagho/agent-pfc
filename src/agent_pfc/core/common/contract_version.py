@@ -16,8 +16,8 @@ class ContractVersion:
     """Which form of the contract a side speaks.
 
     The major number changes when a request or answer stops being understood by
-    the other side. The minor number changes when something is added that an
-    older side can ignore.
+    the other side. The minor number changes when something is added that only an
+    upgraded receiver understands, so receivers are upgraded before senders.
     """
 
     major: int

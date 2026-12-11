@@ -62,3 +62,16 @@ def test_a_version_number_is_bounded_so_a_hostile_one_cannot_break_a_message() -
                 ContractVersion(**{"major": 1, "minor": 0, field: number})
             assert raised.value.kind is FailureKind.INVALID_INPUT
             assert field in raised.value.message
+
+
+def test_only_a_newer_receiver_accepts_the_other_minor() -> None:
+    older = ContractVersion(major=1, minor=0)
+    newer = ContractVersion(major=1, minor=1)
+    assert not older.compatible_with(newer)
+    assert newer.compatible_with(older)
+
+
+def test_the_class_docstring_states_that_receivers_are_upgraded_first() -> None:
+    text = " ".join((ContractVersion.__doc__ or "").split())
+    assert "receivers are upgraded before senders" in text
+    assert "older side can ignore" not in text
