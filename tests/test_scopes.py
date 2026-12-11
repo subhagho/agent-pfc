@@ -71,7 +71,8 @@ def test_scope_with_a_blank_reason_is_rejected_naming_reason(reason: Any) -> Non
 
 
 def test_scope_without_a_key_is_rejected_naming_key() -> None:
-    assert_invalid("key", lambda: Scope(key=Reach.GLOBAL, reason="r"))  # type: ignore[arg-type]
+    reach: Any = Reach.GLOBAL
+    assert_invalid("key", lambda: Scope(key=reach, reason="r"))
 
 
 def test_keys_are_equal_exactly_when_every_part_is_equal() -> None:

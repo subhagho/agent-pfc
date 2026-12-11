@@ -75,7 +75,9 @@ class RetrievalSettings:
         _require_count("retrieval.candidates", self.candidates)
         _require_count("retrieval.max_results", self.max_results)
         if self.candidates < self.max_results:
-            raise _invalid("retrieval.candidates must not be below retrieval.max_results")
+            raise _invalid(
+                "retrieval.candidates must not be below retrieval.max_results"
+            )
         score: object = self.min_score
         if score is None:
             return

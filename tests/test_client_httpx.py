@@ -141,7 +141,26 @@ def test_a_call_to_a_port_nobody_listens_on_raises_server_unreachable() -> None:
     assert sleep.waits == [0.2, 0.4, 0.8, 1.6]
 
 
-def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None:
+@pytest.fixture
+def call_ended(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
+    """Set when the thread of a call has ended its work."""
+    ended = threading.Event()
+    run = threading.Thread.run
+
+    def tracked(thread: threading.Thread) -> None:
+        try:
+            run(thread)
+        finally:
+            if thread.name == WORKER_NAME:
+                ended.set()
+
+    monkeypatch.setattr(threading.Thread, "run", tracked)
+    return ended
+
+
+def test_an_answer_slower_than_the_request_limit_raises_request_failed(
+    call_ended: threading.Event,
+) -> None:
     request, response = pairs()["register"]
     release = threading.Event()
 
@@ -188,13 +207,14 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
         for behaviour in (slow, trickle, late_headers, stalled):
             with serving(behaviour) as settings:
                 transport = HttpxTransport(settings, SLOW_LIMITS)
+                call_ended.clear()
                 started = time.monotonic()
                 with pytest.raises(TimedOut):
                     transport.send("/v1/register", b"{}")
                 # Held to the limit of 1 s, not to the limit plus a wait of 0.6 s.
                 assert time.monotonic() - started < 1.4, behaviour
                 # The connection is closed, so the thread of the call ends at once.
-                assert _calls_end(), behaviour
+                assert call_ended.wait(2.0), behaviour
                 if behaviour is not slow:
                     continue
                 # Through the client, a time-out is request_failed and not retried.
@@ -205,16 +225,6 @@ def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None
                 assert sleep.waits == []
     finally:
         release.set()
-
-
-def _calls_end(within: float = 2.0) -> bool:
-    """Whether no thread of a call is left, waiting up to `within` seconds."""
-    deadline = time.monotonic() + within
-    while time.monotonic() < deadline:
-        if not any(t.name == WORKER_NAME for t in threading.enumerate()):
-            return True
-        time.sleep(0.02)
-    return False
 
 
 def test_a_too_long_answer_and_a_broken_connection_are_request_failed() -> None:

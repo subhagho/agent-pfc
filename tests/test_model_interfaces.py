@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
+from protocol_checks import assert_matches
 
 from agent_pfc.core.common.entries import (
     Entry,
@@ -114,6 +115,21 @@ def test_fakes_are_accepted_as_the_four_model_protocols_and_work() -> None:
         term_writer.related_terms(" ")
 
 
+@pytest.mark.parametrize(
+    ("fake", "protocol"),
+    [
+        (FakeInference, InferenceModel),
+        (FakeExtractor, Extractor),
+        (FakeComparer, Comparer),
+        (FakeTermWriter, TermWriter),
+    ],
+)
+def test_protocol_members_and_parameters_are_read_from_the_protocol(
+    fake: type, protocol: type
+) -> None:
+    assert_matches(fake, protocol)
+
+
 def test_the_fakes_import_only_the_core_and_the_standard_library() -> None:
     imported: set[str] = set()
     for node in ast.walk(ast.parse(Path(__file__).read_text())):
@@ -127,4 +143,5 @@ def test_the_fakes_import_only_the_core_and_the_standard_library() -> None:
             if name.startswith("agent_pfc"):
                 assert name.startswith("agent_pfc.core."), name
             imported.add(name.split(".")[0])
-    assert imported <= set(sys.stdlib_module_names) | {"agent_pfc", "pytest"}, imported
+    allowed = {"agent_pfc", "protocol_checks", "pytest"}
+    assert imported <= set(sys.stdlib_module_names) | allowed, imported

@@ -90,7 +90,9 @@ def _floating_dtype(name: object) -> np.dtype | None:
         dtype = np.dtype(name)  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return None
-    return dtype if isinstance(name, str) and dtype.kind == "f" and dtype.isnative else None
+    if not isinstance(name, str) or dtype.kind != "f" or not dtype.isnative:
+        return None
+    return dtype
 
 
 def _invalid(message: str) -> Failure:

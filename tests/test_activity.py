@@ -5,6 +5,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 from collections.abc import Callable, Iterator
 from dataclasses import fields
 from datetime import datetime, timedelta
@@ -124,7 +125,8 @@ def test_an_exception_adds_its_type_and_places_without_its_text(
     except ValueError:
         logging.getLogger("some.library").exception("again")
     logging.getLogger("some.library").error("unraised", exc_info=KeyError(secret))
-    logging.getLogger("some.library").error("none", exc_info=True)  # noqa: LOG014 - on purpose
+    # With no exception to add, on purpose.
+    logging.getLogger("some.library").error("none", exc_info=True)  # noqa: LOG014
     first, second, unraised, none = _lines(directory)
     assert list(first) == FIELDS
     place = f"{__file__}:"
@@ -255,39 +257,52 @@ def test_two_processes_write_the_same_shape_into_one_directory(
 ) -> None:
     # Each says it is ready and waits for the other, so that both write at once.
     program = """
-import logging, sys, time
-from pathlib import Path
+import logging, sys
 from agent_pfc.core.activity.recorder import start_activity
 from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.settings import LoggingSettings
 
-directory, process, other, ready = sys.argv[1:]
+directory, process = sys.argv[1:]
 activity = start_activity(process, LoggingSettings(directory=directory))
-Path(ready, process).touch()
-deadline = time.monotonic() + 30
-while not Path(ready, other).exists():
-    assert time.monotonic() < deadline, "the other process never started"
-    time.sleep(0.001)
+print("ready", flush=True)
+assert sys.stdin.readline() == "go\\n"
 for number in range(500):
     activity.record(ActivityLevel.INFO, "own", str(number))
     logging.getLogger("some.library").warning("%d", number)
 activity.close()
 """
     environment = {**os.environ, "PYTHONPATH": str(SOURCE)}
-    ready = directory.parent
     running = [
         subprocess.Popen(
-            [sys.executable, "-c", program, str(directory), process, other, str(ready)],
+            [sys.executable, "-c", program, str(directory), process],
             env=environment,
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
         )
-        for process, other in [("server", "worker"), ("worker", "server")]
+        for process in ["server", "worker"]
     ]
-    for each in running:
-        assert each.communicate(timeout=60) == ("", "")
-        assert each.returncode == 0
+    # A process that hangs is killed, which ends the reads below.
+    def stop() -> None:
+        for each in running:
+            each.kill()
+
+    limit = threading.Timer(60, stop)
+    limit.start()
+    try:
+        for each in running:
+            assert each.stdout is not None
+            assert each.stdout.readline() == "ready\n"
+        for each in running:
+            assert each.stdin is not None
+            each.stdin.write("go\n")
+            each.stdin.flush()
+        for each in running:
+            assert each.communicate(timeout=60) == ("", "")
+            assert each.returncode == 0
+    finally:
+        limit.cancel()
     lines = _lines(directory)
     assert all(list(line) == FIELDS for line in lines)
     assert [(line["process"], line["event"], line["message"]) for line in lines] == [

@@ -43,7 +43,9 @@ def vector(text: str = "a", fingerprint: Any = None) -> StoredVector:
     return StoredVector(fingerprint=fingerprint or embedder.fingerprint, values=values)
 
 
-def checkpoint(position: int = 1, session: str = "s-1", agent: str = "claude") -> Checkpoint:
+def checkpoint(
+    position: int = 1, session: str = "s-1", agent: str = "claude"
+) -> Checkpoint:
     return Checkpoint(
         agent=agent,
         session_id=session,
@@ -54,12 +56,15 @@ def checkpoint(position: int = 1, session: str = "s-1", agent: str = "claude") -
     )
 
 
-def addition(entry_id: str = "e-1", terms: int = 0, fingerprint: Any = None) -> Addition:
+def addition(
+    entry_id: str = "e-1", terms: int = 0, fingerprint: Any = None
+) -> Addition:
     return Addition(
         entry=make(id=entry_id),
         vector=vector(entry_id, fingerprint),
         terms=tuple(
-            Term(text=f"term {i}", vector=vector(f"t{i}", fingerprint)) for i in range(terms)
+            Term(text=f"term {i}", vector=vector(f"t{i}", fingerprint))
+            for i in range(terms)
         ),
     )
 
@@ -85,17 +90,18 @@ def test_a_stored_vector_accepts_a_vector_that_fits_its_identity() -> None:
     ids=["size", "type", "nan", "norm", "zero", "list"],
 )
 def test_a_stored_vector_refuses_values_that_do_not_fit(values: Any) -> None:
-    refused("values", lambda: StoredVector(fingerprint=fake_fingerprint(), values=values))
-    refused(
-        "fingerprint", lambda: StoredVector(fingerprint=SECRET, values=np.ones(8))  # type: ignore[arg-type]
-    )
+    fingerprint = fake_fingerprint()
+    refused("values", lambda: StoredVector(fingerprint=fingerprint, values=values))
+    wrong: Any = SECRET
+    refused("fingerprint", lambda: StoredVector(fingerprint=wrong, values=np.ones(8)))
 
 
 def test_a_term_needs_text_and_a_vector() -> None:
     assert Term(text="term", vector=vector()).text == "term"
     refused("text", lambda: Term(text=" ", vector=vector()))
     refused("text", lambda: Term(text=f"{SECRET}\0", vector=vector()))
-    refused("vector", lambda: Term(text="term", vector=SECRET))  # type: ignore[arg-type]
+    wrong: Any = SECRET
+    refused("vector", lambda: Term(text="term", vector=wrong))
 
 
 def test_an_addition_holds_an_active_entry_its_vector_and_any_number_of_terms() -> None:
@@ -108,7 +114,7 @@ def test_an_addition_holds_an_active_entry_its_vector_and_any_number_of_terms() 
     ("field", "changes"),
     [
         ("entry", {"entry": SECRET}),
-        ("entry", {"entry": make(status=EntryStatus.RETIRED, retired_at="2026-11-27T12:00:00Z")}),
+        ("entry", {"entry": make().with_retirement("2026-11-27T12:00:00Z")}),
         ("vector", {"vector": SECRET}),
         ("terms", {"terms": [SECRET]}),
         ("terms", {"terms": (SECRET,)}),
@@ -144,7 +150,10 @@ def test_a_change_holds_checkpoints_of_one_session_and_distinct_additions() -> N
         ("additions", {"additions": [addition()]}),
         ("additions", {"additions": (SECRET,)}),
         ("additions", {"additions": (addition("e-1"), addition("e-1"))}),
-        ("additions", {"additions": (addition("e-1"), addition("e-2", fingerprint=OTHER))}),
+        (
+            "additions",
+            {"additions": (addition("e-1"), addition("e-2", fingerprint=OTHER))},
+        ),
         ("retirements", {"retirements": (SECRET,)}),
         ("retirements", {"retirements": [SECRET]}),
     ],
@@ -152,7 +161,10 @@ def test_a_change_holds_checkpoints_of_one_session_and_distinct_additions() -> N
 def test_a_change_refuses_invalid_values_and_mixed_identities(
     field: str, changes: dict[str, Any]
 ) -> None:
-    values: dict[str, Any] = {"from_checkpoint": None, "to_checkpoint": checkpoint()} | changes
+    values: dict[str, Any] = {
+        "from_checkpoint": None,
+        "to_checkpoint": checkpoint(),
+    } | changes
     refused(field, lambda: Change(**values))
 
 
@@ -164,14 +176,14 @@ def test_results_accept_valid_values_and_refuse_invalid_ones() -> None:
     ]
     ChangeResult(status=ChangeStatus.APPLIED, checkpoint=checkpoint())
     ChangeResult(status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=None)
-    refused("status", lambda: ChangeResult(status=SECRET, checkpoint=checkpoint()))  # type: ignore[arg-type]
-    refused("checkpoint", lambda: ChangeResult(status=ChangeStatus.APPLIED, checkpoint=None))
-    refused("checkpoint", lambda: ChangeResult(status=ChangeStatus.UNCHANGED, checkpoint=None))
-    refused(
-        "checkpoint",
-        lambda: ChangeResult(status=ChangeStatus.APPLIED, checkpoint=SECRET),  # type: ignore[arg-type]
-    )
-    assert CompactionResult(moved_to_history=0, purged=2, versions_removed=1).purged == 2
+    wrong: Any = SECRET
+    applied, unchanged = ChangeStatus.APPLIED, ChangeStatus.UNCHANGED
+    refused("status", lambda: ChangeResult(status=wrong, checkpoint=checkpoint()))
+    refused("checkpoint", lambda: ChangeResult(status=applied, checkpoint=None))
+    refused("checkpoint", lambda: ChangeResult(status=unchanged, checkpoint=None))
+    refused("checkpoint", lambda: ChangeResult(status=applied, checkpoint=wrong))
+    counts = CompactionResult(moved_to_history=0, purged=2, versions_removed=1)
+    assert counts.purged == 2
 
 
 @pytest.mark.parametrize("field", ["moved_to_history", "purged", "versions_removed"])
@@ -194,7 +206,12 @@ def test_lookups_scored_entries_and_matches_accept_valid_values() -> None:
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("vector", SECRET), ("names", [SECRET]), ("names", (" ",)), ("names", (f"{SECRET}\0",))],
+    [
+        ("vector", SECRET),
+        ("names", [SECRET]),
+        ("names", (" ",)),
+        ("names", (f"{SECRET}\0",)),
+    ],
 )
 def test_a_lookup_refuses_invalid_fields_without_the_value(
     field: str, value: object
@@ -221,8 +238,11 @@ def test_a_scored_entry_refuses_invalid_fields_without_the_value(
 
 
 @pytest.mark.parametrize("field", ["by_text", "by_terms"])
-def test_matches_refuse_invalid_lists_and_an_entry_twice_in_one_list(field: str) -> None:
-    refused(field, lambda: Matches(**{field: (scored("e-1"), scored("e-2"), scored("e-1", 0.1))}))
+def test_matches_refuse_invalid_lists_and_an_entry_twice_in_one_list(
+    field: str,
+) -> None:
+    twice = (scored("e-1"), scored("e-2"), scored("e-1", 0.1))
+    refused(field, lambda: Matches(**{field: twice}))
     for bad in ([scored("e-1")], (SECRET,)):
         changes: dict[str, Any] = {field: bad}
         refused(field, lambda: Matches(**changes))

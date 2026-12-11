@@ -529,7 +529,12 @@ def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> Non
         if _within(module, core)
     }
     # The new interfaces are among what is checked.
-    for new in ("common.embedding", "common.inference", "common.extraction", "common.storage"):
+    for new in (
+        "common.embedding",
+        "common.inference",
+        "common.extraction",
+        "common.storage",
+    ):
         assert f"{core}.{new}" in modules, new
     importing = [
         f"{module} imports {library}"
@@ -635,7 +640,12 @@ def contract_violations(source: str) -> list[str]:
                 for a in node.names
                 if allowed is not None and a.name not in allowed
             ]
-        elif isinstance(node, ast.Name) and node.id in {"open", "__import__", "eval", "exec"}:
+        elif isinstance(node, ast.Name) and node.id in {
+            "open",
+            "__import__",
+            "eval",
+            "exec",
+        }:
             found.append(node.id)
     return found
 

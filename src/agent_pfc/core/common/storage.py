@@ -124,7 +124,9 @@ class Change:
                 self.to_checkpoint.agent,
                 self.to_checkpoint.session_id,
             ):
-                raise _invalid("from_checkpoint must be of the session of to_checkpoint")
+                raise _invalid(
+                    "from_checkpoint must be of the session of to_checkpoint"
+                )
             if not self.to_checkpoint.is_at_or_after(self.from_checkpoint):
                 raise _invalid("to_checkpoint must not be behind from_checkpoint")
         if not isinstance(self.additions, tuple) or not all(
@@ -168,7 +170,9 @@ class ChangeResult:
         if self.checkpoint is not None and not isinstance(self.checkpoint, Checkpoint):
             raise _invalid("checkpoint must be a Checkpoint")
         if self.checkpoint is None and self.status is not ChangeStatus.OUT_OF_SEQUENCE:
-            raise _invalid("checkpoint is required unless the change was out of sequence")
+            raise _invalid(
+                "checkpoint is required unless the change was out of sequence"
+            )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -315,7 +319,7 @@ class EntryStore(Protocol):
         ...
 
     def apply(self, change: Change) -> ChangeResult:
-        """Store the additions with their term vectors, retire, and step the checkpoint."""
+        """Store additions with their term vectors, retire, and step the checkpoint."""
         ...
 
     def names(self, project: ProjectId) -> tuple[str, ...]:
@@ -329,11 +333,11 @@ class EntryStore(Protocol):
         kind: EntryKind | None,
         fetch_limit: int,
     ) -> tuple[Matches, ...]:
-        """One Matches per lookup, in the order given; at most fetch_limit in each list."""
+        """One Matches per lookup, in order; at most fetch_limit in each list."""
         ...
 
     def similar(self, scope: ScopeKey, lookup: Lookup, fetch_limit: int) -> Matches:
-        """The entries of exactly this scope that are similar to a new entry's lookup."""
+        """The entries of exactly this scope similar to a new entry's lookup."""
         ...
 
     def compact(self, now: str, purge_after_days: int | None) -> CompactionResult: ...

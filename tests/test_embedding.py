@@ -114,7 +114,9 @@ def test_blank_texts_are_refused_naming_the_position_only(texts: list[str]) -> N
 
 
 @pytest.mark.parametrize("item", [None, 5, b"x"])
-def test_an_item_that_is_not_text_is_refused_naming_its_position_only(item: Any) -> None:
+def test_an_item_that_is_not_text_is_refused_naming_its_position_only(
+    item: Any,
+) -> None:
     with pytest.raises(Failure) as caught:
         require_texts(["ok", item])
     assert caught.value.kind is FailureKind.INVALID_INPUT

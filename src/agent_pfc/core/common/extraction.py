@@ -183,11 +183,9 @@ class Comparison:
         ):
             if any(entry_id not in entries for entry_id in ids):
                 raise _invalid(f"{field} must name only entries that were given")
+        duplicated = self.duplicate_of_earlier
         for field, positions in (
-            (
-                "duplicate_of_earlier",
-                [] if self.duplicate_of_earlier is None else [self.duplicate_of_earlier],
-            ),
+            ("duplicate_of_earlier", [] if duplicated is None else [duplicated]),
             ("replaces_earlier", list(self.replaces_earlier)),
         ):
             if any(position >= len(earlier) for position in positions):
@@ -200,10 +198,13 @@ class Comparison:
         ):
             raise _invalid("duplicate_of_earlier must be in the scope of the candidate")
         if any(entries[i].scope.key not in replaceable for i in self.replaces):
-            raise _invalid("replaces must be in the scope of the candidate or its moved_from")
+            raise _invalid(
+                "replaces must be in the scope of the candidate or its moved_from"
+            )
         if any(earlier[i].scope.key not in replaceable for i in self.replaces_earlier):
             raise _invalid(
-                "replaces_earlier must be in the scope of the candidate or its moved_from"
+                "replaces_earlier must be in the scope of the candidate "
+                "or its moved_from"
             )
 
 

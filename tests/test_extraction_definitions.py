@@ -1,5 +1,6 @@
 """Messages, scope context, candidates and comparisons."""
 
+import dataclasses
 from collections.abc import Callable
 from typing import Any
 
@@ -79,11 +80,32 @@ def test_valid_messages_contexts_candidates_and_comparisons_are_accepted() -> No
     assert candidate().moved_from is None
     assert candidate(moved_from=OTHER_KEY).moved_from == OTHER_KEY
     assert Comparison(outcome=Outcome.NEW).replaces == ()
-    assert Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-1")
-    assert Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0, replaces=("e-2",))
-    assert Comparison(outcome=Outcome.REPLACEMENT, replaces_earlier=(1,))
     assert [role.value for role in MessageRole] == ["user", "agent"]
     assert [outcome.value for outcome in Outcome] == ["new", "duplicate", "replacement"]
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"outcome": Outcome.DUPLICATE, "duplicate_of": "e-1"},
+        {
+            "outcome": Outcome.DUPLICATE,
+            "duplicate_of_earlier": 0,
+            "replaces": ("e-2",),
+        },
+        {"outcome": Outcome.REPLACEMENT, "replaces_earlier": (1,)},
+    ],
+)
+def test_the_constructed_comparisons_fields_are_asserted(
+    fields: dict[str, Any],
+) -> None:
+    nothing: dict[str, Any] = {
+        "duplicate_of": None,
+        "duplicate_of_earlier": None,
+        "replaces": (),
+        "replaces_earlier": (),
+    }
+    assert dataclasses.asdict(Comparison(**fields)) == nothing | fields
 
 
 @pytest.mark.parametrize(
@@ -164,10 +186,18 @@ def test_a_candidate_failure_never_repeats_the_text() -> None:
         {"outcome": Outcome.NEW, "replaces": ("e-1",)},
         {"outcome": Outcome.NEW, "replaces_earlier": (0,)},
         {"outcome": Outcome.DUPLICATE},
-        {"outcome": Outcome.DUPLICATE, "duplicate_of": "e-1", "duplicate_of_earlier": 0},
+        {
+            "outcome": Outcome.DUPLICATE,
+            "duplicate_of": "e-1",
+            "duplicate_of_earlier": 0,
+        },
         {"outcome": Outcome.REPLACEMENT},
         {"outcome": Outcome.REPLACEMENT, "replaces": ("e-1",), "duplicate_of": "e-2"},
-        {"outcome": Outcome.REPLACEMENT, "replaces_earlier": (0,), "duplicate_of_earlier": 1},
+        {
+            "outcome": Outcome.REPLACEMENT,
+            "replaces_earlier": (0,),
+            "duplicate_of_earlier": 1,
+        },
     ],
 )
 def test_a_comparison_names_only_what_its_outcome_allows(
@@ -211,7 +241,13 @@ def test_require_fits_accepts_what_was_given_in_the_candidates_scope() -> None:
     fits(Comparison(outcome=Outcome.NEW))
     fits(Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-1"))
     fits(Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0))
-    fits(Comparison(outcome=Outcome.REPLACEMENT, replaces=("e-1", "e-2"), replaces_earlier=(0,)))
+    fits(
+        Comparison(
+            outcome=Outcome.REPLACEMENT,
+            replaces=("e-1", "e-2"),
+            replaces_earlier=(0,),
+        )
+    )
 
 
 @pytest.mark.parametrize(
@@ -219,8 +255,14 @@ def test_require_fits_accepts_what_was_given_in_the_candidates_scope() -> None:
     [
         ("duplicate_of", {"outcome": Outcome.DUPLICATE, "duplicate_of": "e-9"}),
         ("replaces", {"outcome": Outcome.REPLACEMENT, "replaces": ("e-1", "e-9")}),
-        ("duplicate_of_earlier", {"outcome": Outcome.DUPLICATE, "duplicate_of_earlier": 1}),
-        ("replaces_earlier", {"outcome": Outcome.REPLACEMENT, "replaces_earlier": (5,)}),
+        (
+            "duplicate_of_earlier",
+            {"outcome": Outcome.DUPLICATE, "duplicate_of_earlier": 1},
+        ),
+        (
+            "replaces_earlier",
+            {"outcome": Outcome.REPLACEMENT, "replaces_earlier": (5,)},
+        ),
     ],
 )
 def test_require_fits_refuses_an_id_or_position_not_given(
@@ -234,7 +276,9 @@ def test_require_fits_refuses_a_duplicate_of_another_scope() -> None:
     stored = [entry("e-1", MODULE_KEY), other]
     assert_invalid(
         "duplicate_of",
-        lambda: fits(Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-3"), stored=stored),
+        lambda: fits(
+            Comparison(outcome=Outcome.DUPLICATE, duplicate_of="e-3"), stored=stored
+        ),
     )
     # Not even the moved_from scope may be duplicated.
     moved = candidate(scope=scope(MODULE_KEY), moved_from=OTHER_KEY)
@@ -250,13 +294,18 @@ def test_require_fits_refuses_a_duplicate_of_another_scope() -> None:
     assert_invalid(
         "duplicate_of_earlier",
         lambda: fits(
-            Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0), earlier=earlier
+            Comparison(outcome=Outcome.DUPLICATE, duplicate_of_earlier=0),
+            earlier=earlier,
         ),
     )
 
 
 def test_require_fits_refuses_a_replacement_outside_the_scope_and_moved_from() -> None:
-    stored = [entry("e-1", MODULE_KEY), entry("e-3", OTHER_KEY), entry("e-4", GLOBAL_KEY)]
+    stored = [
+        entry("e-1", MODULE_KEY),
+        entry("e-3", OTHER_KEY),
+        entry("e-4", GLOBAL_KEY),
+    ]
     replace_other = Comparison(outcome=Outcome.REPLACEMENT, replaces=("e-3",))
     assert_invalid("replaces", lambda: fits(replace_other, stored=stored))
     moved = candidate(scope=scope(MODULE_KEY), moved_from=OTHER_KEY)
@@ -279,7 +328,7 @@ def test_require_fits_refuses_a_replacement_outside_the_scope_and_moved_from() -
     )
 
 
-def test_require_fits_accepts_a_moved_rule_that_replaces_entries_of_moved_from() -> None:
+def test_require_fits_accepts_a_moved_rule_replacing_entries_of_moved_from() -> None:
     moved = candidate(scope=scope(MODULE_KEY), moved_from=OTHER_KEY)
     stored = [entry("e-1", MODULE_KEY), entry("e-3", OTHER_KEY)]
     earlier = [candidate(scope=scope(OTHER_KEY))]

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
+from protocol_checks import assert_matches
 
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.entries import EntryKind, ProjectId, ScopeKey
@@ -116,6 +117,34 @@ def test_fakes_are_accepted_as_the_two_storage_protocols_and_work() -> None:
     assert entry_store.compact("2026-11-27T12:00:00Z", None).purged == 0
 
 
+@pytest.mark.parametrize(
+    ("fake", "protocol"),
+    [
+        (FakeProjectStore, ProjectStore),
+        (FakeEntryStore, EntryStore),
+    ],
+)
+def test_protocol_members_and_parameters_are_read_from_the_protocol(
+    fake: type, protocol: type
+) -> None:
+    assert_matches(fake, protocol)
+
+
+def test_a_signature_that_differs_from_the_protocol_is_caught() -> None:
+    class Renamed(FakeProjectStore):
+        def projects(self) -> tuple[Project, ...]:
+            return ()
+
+        def save_project(self, other: Project) -> None:
+            pass
+
+        def delete_project(self, project: ProjectId) -> None:
+            pass
+
+    with pytest.raises(AssertionError, match="ProjectStore.save_project"):
+        assert_matches(Renamed, ProjectStore)
+
+
 def test_the_fakes_import_only_the_core_and_the_standard_library() -> None:
     imported: set[str] = set()
     for node in ast.walk(ast.parse(Path(__file__).read_text())):
@@ -129,4 +158,5 @@ def test_the_fakes_import_only_the_core_and_the_standard_library() -> None:
             if name.startswith("agent_pfc"):
                 assert name.startswith("agent_pfc.core."), name
             imported.add(name.split(".")[0])
-    assert imported <= set(sys.stdlib_module_names) | {"agent_pfc", "pytest"}, imported
+    allowed = {"agent_pfc", "protocol_checks", "pytest"}
+    assert imported <= set(sys.stdlib_module_names) | allowed, imported

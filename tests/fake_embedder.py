@@ -25,7 +25,9 @@ def fake_fingerprint(dimension: int = 8) -> EncoderFingerprint:
 class FakeEmbedder:
     """Query vectors differ from the vectors of the same text stored."""
 
-    def __init__(self, dimension: int = 8, aliases: dict[str, str] | None = None) -> None:
+    def __init__(
+        self, dimension: int = 8, aliases: dict[str, str] | None = None
+    ) -> None:
         self.fingerprint = fake_fingerprint(dimension)
         # Texts that must get the same vector as another text.
         self.aliases = aliases or {}
