@@ -509,11 +509,7 @@ def test_allowed_examples_include_namespaces_and_acyclic_modules() -> None:
 
 
 # The libraries that run a model or keep the store. Only their backends may import them.
-# This enforces the imports only. Names were searched by hand when the model and
-# storage interfaces were added (Story s5): a case-insensitive search of
-# core/common/{embedding,inference,extraction,storage,vector_checks}.py and
-# core/cache for llama, lancedb, ollama, openai, anthropic, huggingface, gemma, qwen,
-# gguf, sentence and transformers found nothing.
+# This enforces the imports only, not the names a module may mention.
 BACKEND_LIBRARIES = ("llama_cpp", "lancedb")
 # The modules that may import llama_cpp, as two modules may import httpx.
 LLAMA_EMBEDDER = f"{ROOT}.core.runtime.llama_embedder"
