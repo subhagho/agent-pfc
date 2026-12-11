@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1796968057649-u1ldb5",
+    "runId": "wf-1796972813926-a4ewp7",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-11T05:51:03.612Z",
+    "createdAt": "2026-12-11T07:10:54.788Z",
     "epicCreatedAt": "2026-12-10T12:41:46.581Z",
     "attribution": {
       "outputs": [
@@ -11,28 +11,28 @@
           "role": "(client)",
           "tier": "core",
           "runner": "cli-claude",
-          "model": "claude-sonnet-5-5"
+          "model": "unknown"
         }
       ]
     },
-    "elapsedMs": 205680,
+    "elapsedMs": 240541,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "1143cac561b79a4b",
     "epicSlug": "fix-module-1-defects-found-critical",
     "storyId": "s1",
-    "hldBaseRunId": "wf-1796968057649-u1ldb5",
-    "hldEffectiveHash": "35855a2b56f57ef2d2e9998ddcefc78e4e58395f63b3a4be9b541188a6339949",
+    "hldBaseRunId": "wf-1796972813926-a4ewp7",
+    "hldEffectiveHash": "59026ef356bbfe06607b43981346438692ffbc39888de9e98aff919f11bd2e9f",
     "hldAmendmentsApplied": [],
-    "storyTitle": "Redo the LLD for ISSUE-1143cac561b79a4b (the 20 module 1 defects, docs/standalone/fix-module-1-defects-found-critical-E202612101143cac5/ISSUE.md), keeping the approved design (alternative a2) and correcting three errors found by a dependents check: (1) backwardCompat must state that requiring provider/model in Provenance and NewEntry.extraction_model makes an update with a bare model name such as \"gemma\" invalid, although no sender exists yet; (2) test names must be the real files (test_embedding.py for require_texts and vector_fault, test_contract_requests.py for UpdateRequest and NewEntry, test_contract_wire.py for the codec, test_client_parts.py for RetryPolicy, test_entries.py, test_extraction_definitions.py, test_storage_definitions.py, test_storage_interfaces.py, test_validation.py, test_checkpoints.py, test_identity_paths.py, test_log_files.py, test_activity.py, test_client.py, test_client_httpx.py, test_architecture.py, test_contract_error.py, test_contract_version.py, test_embedding_cache.py); (3) the utils.vectors move changes five importers: cache.py, llama_embedder.py, storage.py, tests/test_embedding.py and tests/fake_embedder.py. Also: test_client_parts.py:35 pins RetryPolicy defaults (3, 0.2) and must change; fixtures with bare model names in test_entries.py, test_contract_wire.py and test_contract_requests.py must change; Entry.retire has seven test call sites and no src caller; 74 files import common.failures so the re-export shim is required.",
+    "storyTitle": "Fix the 20 module 1 defects of ISSUE-1143cac561b79a4b (third revision of the LLD)",
     "standalone": true,
     "authoredBy": "controller",
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 2,
-        "contentHash": "c99a551ddf6ca275bddd1a9e0581c4a410e9fd96fc52a81d804eee2c6e3c635a",
-        "at": "2026-12-11T05:51:03.694Z",
+        "number": 3,
+        "contentHash": "2541b3ddd8d58d988236ebb50c39e6e65095b335ed87099a19f86b9d6178e1e3",
+        "at": "2026-12-11T07:10:54.866Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -41,22 +41,22 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 2,
+        "revision": 3,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-11T06:06:52.545Z"
+        "at": "2026-12-11T07:14:02.527Z"
       }
     },
-    "revision": 2,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "4fc853adade85d32afef8fecdc933711906e1a0f"
+    "revision": 3,
+    "rangeBase": "71f4a9889241e2259eaa0b0171e249264eb03b65"
   },
   "body": {
     "summary": {
@@ -71,7 +71,7 @@
         "storyId": "s1",
         "owns": [],
         "depends": [],
-        "internal": "Redo the LLD for ISSUE-1143cac561b79a4b (the 20 module 1 defects, docs/standalone/fix-module-1-defects-found-critical-E202612101143cac5/ISSUE.md), keeping the approved design (alternative a2) and correcting three errors found by a dependents check: (1) backwardCompat must state that requiring provider/model in Provenance and NewEntry.extraction_model makes an update with a bare model name such as \"gemma\" invalid, although no sender exists yet; (2) test names must be the real files (test_embedding.py for require_texts and vector_fault, test_contract_requests.py for UpdateRequest and NewEntry, test_contract_wire.py for the codec, test_client_parts.py for RetryPolicy, test_entries.py, test_extraction_definitions.py, test_storage_definitions.py, test_storage_interfaces.py, test_validation.py, test_checkpoints.py, test_identity_paths.py, test_log_files.py, test_activity.py, test_client.py, test_client_httpx.py, test_architecture.py, test_contract_error.py, test_contract_version.py, test_embedding_cache.py); (3) the utils.vectors move changes five importers: cache.py, llama_embedder.py, storage.py, tests/test_embedding.py and tests/fake_embedder.py. Also: test_client_parts.py:35 pins RetryPolicy defaults (3, 0.2) and must change; fixtures with bare model names in test_entries.py, test_contract_wire.py and test_contract_requests.py must change; Entry.retire has seven test call sites and no src caller; 74 files import common.failures so the re-export shim is required."
+        "internal": "Fix the 20 module 1 defects of ISSUE-1143cac561b79a4b (third revision of the LLD)"
       },
       "adjacentBoundaries": [],
       "rolloutPhase": "standalone",
@@ -82,8 +82,39 @@
       "api": [
         {
           "name": "Comparison",
-          "signature": "Comparison(outcome: Outcome, duplicate_of: str | None, duplicate_of_earlier: int | None, replaces: tuple[str, ...], replaces_earlier: tuple[int, ...])",
-          "parameters": [],
+          "signature": "Comparison(*, outcome: Outcome, duplicate_of: str | None = None, duplicate_of_earlier: int | None = None, replaces: tuple[str, ...] = (), replaces_earlier: tuple[int, ...] = ())",
+          "parameters": [
+            {
+              "name": "outcome",
+              "type": "Outcome",
+              "purpose": "new, duplicate or replacement",
+              "optional": false
+            },
+            {
+              "name": "duplicate_of",
+              "type": "str | None",
+              "purpose": "the id of the stored entry that is duplicated",
+              "optional": true
+            },
+            {
+              "name": "duplicate_of_earlier",
+              "type": "int | None",
+              "purpose": "the position of the earlier candidate that is duplicated",
+              "optional": true
+            },
+            {
+              "name": "replaces",
+              "type": "tuple[str, ...]",
+              "purpose": "ids of the stored entries that are replaced",
+              "optional": true
+            },
+            {
+              "name": "replaces_earlier",
+              "type": "tuple[int, ...]",
+              "purpose": "positions of the earlier candidates that are replaced",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "Comparison",
             "meaning": "A comparison that names each thing at most once and never replaces what it duplicates."
@@ -132,13 +163,20 @@
           ],
           "postconditions": [
             "a failure to read or write the cache directory (any OSError) never fails the call and never discards computed vectors",
-            "a bad batch still leaves no entry"
+            "a bad batch still leaves no entry",
+            "encode_query(texts: Sequence[str]) -> np.ndarray follows the same rules"
           ]
         },
         {
           "name": "start_activity",
           "signature": "start_activity(process: str, settings: LoggingSettings) -> Activity",
           "parameters": [
+            {
+              "name": "process",
+              "type": "str",
+              "purpose": "the name of the process whose records are written",
+              "optional": false
+            },
             {
               "name": "settings",
               "type": "LoggingSettings",
@@ -163,11 +201,30 @@
         },
         {
           "name": "Activity",
-          "signature": "class Activity: record(level, event, message) -> None; close() -> None",
-          "parameters": [],
+          "signature": "class Activity: record(level: ActivityLevel, event: str, message: str) -> None; close() -> None",
+          "parameters": [
+            {
+              "name": "level",
+              "type": "ActivityLevel",
+              "purpose": "of record(): the level of the record",
+              "optional": false
+            },
+            {
+              "name": "event",
+              "type": "str",
+              "purpose": "of record(): the kind of event",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "purpose": "of record(): what happened",
+              "optional": false
+            }
+          ],
           "returns": {
-            "type": "Activity",
-            "meaning": "a handle"
+            "type": "None",
+            "meaning": "a handle whose methods return nothing"
           },
           "errors": [],
           "preconditions": [],
@@ -177,8 +234,15 @@
         },
         {
           "name": "DatedFileHandler",
-          "signature": "class DatedFileHandler(logging.Handler): emit(record) -> None",
-          "parameters": [],
+          "signature": "class DatedFileHandler(logging.Handler): emit(record: logging.LogRecord) -> None",
+          "parameters": [
+            {
+              "name": "record",
+              "type": "logging.LogRecord",
+              "purpose": "of emit(): the record to write",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "None",
             "meaning": "a record is written or reported"
@@ -194,7 +258,14 @@
         {
           "name": "require_texts",
           "signature": "require_texts(texts: Sequence[str]) -> None",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "texts",
+              "type": "Sequence[str]",
+              "purpose": "the texts to check",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "None",
             "meaning": "nothing"
@@ -213,7 +284,14 @@
         {
           "name": "ContractVersion.compatible_with",
           "signature": "compatible_with(sender: ContractVersion) -> bool",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "sender",
+              "type": "ContractVersion",
+              "purpose": "the version of the side that sends",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "bool",
             "meaning": "true when the majors are equal and the sender's minor is not above this side's"
@@ -226,8 +304,21 @@
         },
         {
           "name": "StoredVector",
-          "signature": "StoredVector(fingerprint: EncoderFingerprint, values: np.ndarray)",
-          "parameters": [],
+          "signature": "StoredVector(*, fingerprint: EncoderFingerprint, values: np.ndarray)",
+          "parameters": [
+            {
+              "name": "fingerprint",
+              "type": "EncoderFingerprint",
+              "purpose": "the identity of the embedder that produced the values",
+              "optional": false
+            },
+            {
+              "name": "values",
+              "type": "np.ndarray",
+              "purpose": "the vector, which must fit the fingerprint",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "StoredVector",
             "meaning": "a vector that stays valid"
@@ -245,7 +336,7 @@
         },
         {
           "name": "Entry.retire",
-          "signature": "retire(retired_at: str, replaced_by: str | None = None) -> None   becomes   retired(retired_at: str, replaced_by: str | None = None) -> Entry",
+          "signature": "retire(retired_at: str, replaced_by: str | None = None) -> None   becomes   with_retirement(retired_at: str, replaced_by: str | None = None) -> Entry",
           "parameters": [
             {
               "name": "retired_at",
@@ -279,8 +370,27 @@
         },
         {
           "name": "Addition",
-          "signature": "Addition(entry: Entry, vector: StoredVector, terms: tuple[Term, ...])",
-          "parameters": [],
+          "signature": "Addition(*, entry: Entry, vector: StoredVector, terms: tuple[Term, ...])",
+          "parameters": [
+            {
+              "name": "entry",
+              "type": "Entry",
+              "purpose": "the active entry to store",
+              "optional": false
+            },
+            {
+              "name": "vector",
+              "type": "StoredVector",
+              "purpose": "the entry's vector",
+              "optional": false
+            },
+            {
+              "name": "terms",
+              "type": "tuple[Term, ...]",
+              "purpose": "the related terms, each with its vector; possibly none",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "Addition",
             "meaning": "as now"
@@ -298,8 +408,33 @@
         },
         {
           "name": "Change",
-          "signature": "Change(from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: tuple[Addition, ...], retirements: tuple[Retirement, ...])",
-          "parameters": [],
+          "signature": "Change(*, from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: tuple[Addition, ...] = (), retirements: tuple[Retirement, ...] = ())",
+          "parameters": [
+            {
+              "name": "from_checkpoint",
+              "type": "Checkpoint | None",
+              "purpose": "what the store must hold for the session; absent for its first change",
+              "optional": false
+            },
+            {
+              "name": "to_checkpoint",
+              "type": "Checkpoint",
+              "purpose": "where the session leaves off",
+              "optional": false
+            },
+            {
+              "name": "additions",
+              "type": "tuple[Addition, ...]",
+              "purpose": "the entries to add",
+              "optional": true
+            },
+            {
+              "name": "retirements",
+              "type": "tuple[Retirement, ...]",
+              "purpose": "the entries to retire",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "Change",
             "meaning": "as now"
@@ -317,8 +452,45 @@
         },
         {
           "name": "Checkpoint",
-          "signature": "Checkpoint(agent, session_id, file, position, last_message_id, last_message_at)",
-          "parameters": [],
+          "signature": "Checkpoint(*, agent: str, session_id: str, file: str, position: int, last_message_id: str, last_message_at: str)",
+          "parameters": [
+            {
+              "name": "agent",
+              "type": "str",
+              "purpose": "the coding agent whose history it is",
+              "optional": false
+            },
+            {
+              "name": "session_id",
+              "type": "str",
+              "purpose": "the session within that agent",
+              "optional": false
+            },
+            {
+              "name": "file",
+              "type": "str",
+              "purpose": "the history file of the session",
+              "optional": false
+            },
+            {
+              "name": "position",
+              "type": "int",
+              "purpose": "the offset in file where the next read starts",
+              "optional": false
+            },
+            {
+              "name": "last_message_id",
+              "type": "str",
+              "purpose": "the last message that was read",
+              "optional": false
+            },
+            {
+              "name": "last_message_at",
+              "type": "str",
+              "purpose": "the time of that message, ISO 8601 with offset",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "Checkpoint",
             "meaning": "a checkpoint"
@@ -326,19 +498,32 @@
           "errors": [
             {
               "type": "Failure(INVALID_INPUT)",
-              "condition": "as now, with agent and session_id also opaque ids"
+              "condition": "as now, with agent and session_id also identifiers"
             }
           ],
           "preconditions": [],
           "postconditions": [
             "position is documented as the offset in file where the next read of the session starts, in the unit of that agent's history reader, which alone compares it",
-            "a new method is_not_before(earlier) is true when the files differ or this position is not below the earlier one"
+            "a new method is_at_or_after(earlier: Checkpoint) -> bool is true when the files differ or this position is not below the earlier one"
           ]
         },
         {
           "name": "ScopedRetirement",
-          "signature": "ScopedRetirement(retirement: Retirement, scope: ScopeKey)",
-          "parameters": [],
+          "signature": "ScopedRetirement(*, retirement: Retirement, scope: ScopeKey)",
+          "parameters": [
+            {
+              "name": "retirement",
+              "type": "Retirement",
+              "purpose": "which entry to retire",
+              "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "ScopeKey",
+              "purpose": "the scope of that entry, so that it can be checked",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "ScopedRetirement",
             "meaning": "a retirement with its scope"
@@ -351,8 +536,45 @@
         },
         {
           "name": "UpdateRequest",
-          "signature": "UpdateRequest(version, project, from_checkpoint, to_checkpoint, additions, retirements)",
-          "parameters": [],
+          "signature": "UpdateRequest(*, version: ContractVersion, project: ProjectId, from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: tuple[NewAddition, ...] = (), retirements: tuple[ScopedRetirement, ...] = ())",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "the contract version of the sender",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "the project the update is for",
+              "optional": false
+            },
+            {
+              "name": "from_checkpoint",
+              "type": "Checkpoint | None",
+              "purpose": "where the session was before; absent for a session not processed before",
+              "optional": false
+            },
+            {
+              "name": "to_checkpoint",
+              "type": "Checkpoint",
+              "purpose": "where the session now leaves off",
+              "optional": false
+            },
+            {
+              "name": "additions",
+              "type": "tuple[NewAddition, ...]",
+              "purpose": "the entries found",
+              "optional": true
+            },
+            {
+              "name": "retirements",
+              "type": "tuple[ScopedRetirement, ...]",
+              "purpose": "the entries to retire, each with its scope",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "UpdateRequest",
             "meaning": "a checked request"
@@ -371,12 +593,30 @@
         {
           "name": "require_text",
           "signature": "require_text(field: str, value: object) -> str",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "field",
+              "type": "str",
+              "purpose": "the name to give in a failure",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "object",
+              "purpose": "the value to check",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "str",
             "meaning": "the value"
           },
-          "errors": [],
+          "errors": [
+            {
+              "type": "Failure(INVALID_INPUT)",
+              "condition": "not text, blank, holding NUL, or not UTF-8"
+            }
+          ],
           "preconditions": [],
           "postconditions": [
             "its docstring no longer claims the text is safe in a path"
@@ -384,10 +624,22 @@
         },
         {
           "name": "require_relative_path",
-          "signature": "require_relative_path(field: str, value: object, *, allow_root: bool = False) -> str",
+          "signature": "require_relative_path(field: str, value: object, *, allow_project_root: bool = False) -> str",
           "parameters": [
             {
-              "name": "allow_root",
+              "name": "field",
+              "type": "str",
+              "purpose": "the name to give in a failure",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "object",
+              "purpose": "the path to check",
+              "optional": false
+            },
+            {
+              "name": "allow_project_root",
               "type": "bool",
               "purpose": "accept the empty text, the project folder itself",
               "optional": true
@@ -405,13 +657,26 @@
           ],
           "preconditions": [],
           "postconditions": [
-            "PhraseQueryRequest.paths passes allow_root=True; Candidate.module_paths does not"
+            "PhraseQueryRequest.paths passes allow_project_root=True; Candidate.module_paths does not"
           ]
         },
         {
-          "name": "require_opaque_id",
-          "signature": "require_opaque_id(field: str, value: object) -> str",
-          "parameters": [],
+          "name": "require_identifier",
+          "signature": "require_identifier(field: str, value: object) -> str",
+          "parameters": [
+            {
+              "name": "field",
+              "type": "str",
+              "purpose": "the name to give in a failure",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "object",
+              "purpose": "the identifier to check",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "str",
             "meaning": "the value"
@@ -429,8 +694,45 @@
         },
         {
           "name": "PhraseQueryRequest",
-          "signature": "PhraseQueryRequest(...)",
-          "parameters": [],
+          "signature": "PhraseQueryRequest(*, version: ContractVersion, project: ProjectId, paths: tuple[str, ...], phrases: tuple[QueryPhrase, ...], user: str | None = None, kind: EntryKind | None = None)",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "the contract version of the sender",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "the project asked about",
+              "optional": false
+            },
+            {
+              "name": "paths",
+              "type": "tuple[str, ...]",
+              "purpose": "paths relative to the project root; each adds the modules that contain it",
+              "optional": false
+            },
+            {
+              "name": "phrases",
+              "type": "tuple[QueryPhrase, ...]",
+              "purpose": "the phrases to look up",
+              "optional": false
+            },
+            {
+              "name": "user",
+              "type": "str | None",
+              "purpose": "whose personal entries to include",
+              "optional": true
+            },
+            {
+              "name": "kind",
+              "type": "EntryKind | None",
+              "purpose": "restricts the answer to one kind of entry",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "PhraseQueryRequest",
             "meaning": "as now"
@@ -444,7 +746,14 @@
         {
           "name": "canonical_path",
           "signature": "canonical_path(path: str) -> str",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "path",
+              "type": "str",
+              "purpose": "an absolute path",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "str",
             "meaning": "as now"
@@ -457,8 +766,21 @@
         },
         {
           "name": "Provenance",
-          "signature": "Provenance(extraction_model: str, embedding_model: str)",
-          "parameters": [],
+          "signature": "Provenance(*, extraction_model: str, embedding_model: str)",
+          "parameters": [
+            {
+              "name": "extraction_model",
+              "type": "str",
+              "purpose": "the model that wrote the entry, as provider/model",
+              "optional": false
+            },
+            {
+              "name": "embedding_model",
+              "type": "str",
+              "purpose": "the model that indexes the entry, as provider/model",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "Provenance",
             "meaning": "as now"
@@ -477,8 +799,45 @@
         },
         {
           "name": "Candidate",
-          "signature": "Candidate(kind, text, entities, sources, scope, moved_from)",
-          "parameters": [],
+          "signature": "Candidate(*, kind: EntryKind, text: str, entities: tuple[NamedEntity, ...], sources: tuple[Source, ...], scope: Scope, moved_from: ScopeKey | None = None)",
+          "parameters": [
+            {
+              "name": "kind",
+              "type": "EntryKind",
+              "purpose": "instruction or data point",
+              "optional": false
+            },
+            {
+              "name": "text",
+              "type": "str",
+              "purpose": "the normalized text of the rule or fact",
+              "optional": false
+            },
+            {
+              "name": "entities",
+              "type": "tuple[NamedEntity, ...]",
+              "purpose": "the official names in the text",
+              "optional": false
+            },
+            {
+              "name": "sources",
+              "type": "tuple[Source, ...]",
+              "purpose": "where in the conversation it was found",
+              "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "Scope",
+              "purpose": "the scope it applies to",
+              "optional": false
+            },
+            {
+              "name": "moved_from",
+              "type": "ScopeKey | None",
+              "purpose": "the scope a moved rule moves from",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "Candidate",
             "meaning": "as now"
@@ -492,7 +851,14 @@
         {
           "name": "encode_value",
           "signature": "encode_value(value: object) -> object",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "value",
+              "type": "object",
+              "purpose": "the value to turn into plain JSON data",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "object",
             "meaning": "plain JSON data"
@@ -505,22 +871,55 @@
         },
         {
           "name": "failure_for_status",
-          "signature": "failure_for_status(status: int, message: str) -> Failure",
-          "parameters": [],
+          "signature": "failure_for_status(status: object, kind_name: object, message: object) -> Failure",
+          "parameters": [
+            {
+              "name": "status",
+              "type": "object",
+              "purpose": "the HTTP status of the failed answer",
+              "optional": false
+            },
+            {
+              "name": "kind_name",
+              "type": "object",
+              "purpose": "the kind of failure the server named",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "object",
+              "purpose": "the message the server gave",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "Failure",
-            "meaning": "a failure for an HTTP status"
+            "meaning": "a failure for a failed answer; it never raises"
           },
           "errors": [],
           "preconditions": [],
           "postconditions": [
-            "the message is cut to the same length as an ErrorAnswer message"
+            "the message is cut to the same length as an ErrorAnswer message",
+            "the arguments are untrusted and keep being treated as such"
           ]
         },
         {
           "name": "RetryPolicy",
-          "signature": "RetryPolicy(attempts: int = 5, wait_seconds: float = 0.2)",
-          "parameters": [],
+          "signature": "RetryPolicy(*, attempts: int = 5, wait_seconds: float = 0.2)",
+          "parameters": [
+            {
+              "name": "attempts",
+              "type": "int",
+              "purpose": "how many tries a call gets in all",
+              "optional": true
+            },
+            {
+              "name": "wait_seconds",
+              "type": "float",
+              "purpose": "the first pause between tries; later pauses double up to the existing longest wait",
+              "optional": true
+            }
+          ],
           "returns": {
             "type": "RetryPolicy",
             "meaning": "the policy"
@@ -536,7 +935,20 @@
         {
           "name": "vector_fault",
           "signature": "vector_fault(row: np.ndarray, fingerprint: EncoderFingerprint) -> str | None",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "row",
+              "type": "np.ndarray",
+              "purpose": "the vector to check",
+              "optional": false
+            },
+            {
+              "name": "fingerprint",
+              "type": "EncoderFingerprint",
+              "purpose": "the identity the vector must fit",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "str | None",
             "meaning": "as now"
@@ -544,13 +956,26 @@
           "errors": [],
           "preconditions": [],
           "postconditions": [
-            "it, UNIT_NORM_TOLERANCE and require_texts live in agent_pfc.core.common.vectors, not utils; their five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py) change their import"
+            "it, UNIT_NORM_TOLERANCE and require_texts live in agent_pfc.core.common.vector_checks, not utils; their five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py) change their import"
           ]
         },
         {
           "name": "Failure",
           "signature": "Failure(kind: FailureKind, message: str)",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "kind",
+              "type": "FailureKind",
+              "purpose": "the shared kind of failure",
+              "optional": false
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "purpose": "what went wrong, never the refused value",
+              "optional": false
+            }
+          ],
           "returns": {
             "type": "Failure",
             "meaning": "as now"
@@ -567,7 +992,7 @@
       {
         "entity": "Entry",
         "change": "invariant-change",
-        "details": "Immutable after construction: retired() returns a new Entry, there is no in-place change, and the hash is the dataclass hash. Current behaviour kept: a retired entry is never reactivated (E8).",
+        "details": "Immutable after construction: with_retirement() returns a new Entry, there is no in-place change, and the hash is the dataclass hash. Current behaviour kept: a retired entry is never reactivated (E8).",
         "callSites": [
           "src/agent_pfc/core/common/entries.py:156-216",
           "tests/test_entries.py:167-242"
@@ -678,14 +1103,14 @@
         },
         {
           "scenario": "to_checkpoint is behind from_checkpoint in one file",
-          "detection": "Checkpoint.is_not_before is false for the pair, in UpdateRequest and in Change",
+          "detection": "Checkpoint.is_at_or_after is false for the pair, in UpdateRequest and in Change",
           "response": "invalid_input Failure",
           "userImpact": "A replayed or reordered update is refused instead of moving the session backwards",
           "recoverable": true
         },
         {
           "scenario": "An id holds a separator or a dot segment",
-          "detection": "require_opaque_id sees a control character, '/', a backslash, '.' or '..'",
+          "detection": "require_identifier sees a control character, '/', a backslash, '.' or '..'",
           "response": "invalid_input Failure naming the field",
           "userImpact": "No id can later become a path outside its folder",
           "recoverable": true
@@ -768,35 +1193,39 @@
         {
           "input": "A model name of the form local/gemma-4-e2b with more than one slash-separated part",
           "expected": "Accepted if it is provider/model by the rule EncoderFingerprint already applies"
+        },
+        {
+          "input": "A failed answer whose message is 5000 characters",
+          "expected": "failure_for_status returns a Failure whose message is cut to the length of an ErrorAnswer message"
         }
       ],
       "invariantsToPreserve": [
         {
-          "text": "A retired entry is never reactivated, and retirement records the time (E8).",
+          "text": "A retired entry is never reactivated, and retirement records the time (E8). Cited from the bundle 'Requirements the design must keep'.",
           "source": "c10"
         },
         {
-          "text": "An update submitted again without new turns changes nothing (C10), so an equal checkpoint stays valid.",
+          "text": "An update submitted again without new turns changes nothing (C10), so an equal checkpoint stays valid. Cited from the bundle 'Requirements the design must keep'.",
           "source": "c10"
         },
         {
-          "text": "Messages and failures never repeat the value that was refused.",
+          "text": "Messages and failures never repeat the value that was refused. Cited from the bundle 'StoredVector, vector checks and every importer of utils.vectors'.",
           "source": "c5"
         },
         {
-          "text": "Only a connection that could not be made is retried by the client; a time-out or an answer never is.",
+          "text": "Only a connection that could not be made is retried by the client; a time-out or an answer never is. Cited from the bundle 'Client retry, checkpoints and identity paths'.",
           "source": "c9"
         },
         {
-          "text": "Logging never stops the process and never writes through a link, into another user's folder or into anything but this user's file.",
+          "text": "Logging never stops the process and never writes through a link, into another user's folder or into anything but this user's file. Cited from the bundle 'Logging: handler, activity and settings'.",
           "source": "c8"
         },
         {
-          "text": "The codec refuses unknown and missing fields and builds every value through its own definition.",
+          "text": "The codec refuses unknown and missing fields and builds every value through its own definition. Cited from the bundle 'Contract version and codec'.",
           "source": "c7"
         },
         {
-          "text": "A request that was valid before the change, does not retire an entry of another project and names its models as provider/model is still valid after it.",
+          "text": "A request that was valid before the change, does not retire an entry of another project and names its models as provider/model is still valid after it. Cited from the bundle 'Update contract and store-side definitions'.",
           "source": "c3"
         }
       ]
@@ -812,7 +1241,7 @@
             "CachedEmbedder",
             "start_activity and Activity",
             "DatedFileHandler",
-            "require_texts, require_text, require_relative_path, require_opaque_id",
+            "require_texts, require_text, require_relative_path, require_identifier",
             "ContractVersion",
             "StoredVector, Entry, Addition, Change, Checkpoint",
             "ScopedRetirement and UpdateRequest",
@@ -890,10 +1319,10 @@
         {
           "criterionId": "ac7",
           "provingTests": [
-            "tests/test_entries.py: retired returns a new Entry and leaves the receiver active",
+            "tests/test_entries.py: with_retirement returns a new Entry and leaves the receiver active",
             "tests/test_entries.py: an Entry can be hashed and put in a set",
             "tests/test_entries.py: a retired entry cannot be retired again",
-            "tests/test_contract_wire.py and tests/test_contract_requests.py: the callers of retire use retired"
+            "tests/test_contract_wire.py and tests/test_contract_requests.py: the callers of retire use with_retirement"
           ]
         },
         {
@@ -901,7 +1330,7 @@
           "provingTests": [
             "tests/test_storage_definitions.py: Addition refuses repeated term texts",
             "tests/test_storage_definitions.py: Change refuses repeated retirements and a to_checkpoint behind",
-            "tests/test_checkpoints.py: is_not_before in one file and across files"
+            "tests/test_checkpoints.py: is_at_or_after in one file and across files"
           ]
         },
         {
@@ -915,7 +1344,7 @@
         {
           "criterionId": "ac10",
           "provingTests": [
-            "tests/test_validation.py: require_opaque_id refuses separators, dot segments and control characters",
+            "tests/test_validation.py: require_identifier refuses separators, dot segments and control characters",
             "tests/test_validation.py: the require_text docstring does not claim path safety"
           ]
         },
@@ -982,7 +1411,7 @@
             "tests/test_architecture.py: utils imports nothing of the project",
             "tests/test_architecture.py: common imports only utils",
             "tests/test_architecture.py: httpx is imported only by the transport and the fetcher",
-            "uv run --offline mypy . finds no unresolved import after vectors.py and failures.py move and their five importers change"
+            "uv run --offline mypy . finds no unresolved import after vector_checks.py and failures.py move and their five importers change"
           ]
         },
         {
@@ -996,8 +1425,8 @@
       ]
     },
     "migration": {
-      "stateBefore": "Module 1 has the 20 defects of the approved issue (bundles c1 to c10 of the context): a Comparison that accepts a duplicate that replaces itself, an Entry that mutates, an update contract that cannot retire module or personal entries, model names checked only as text, failures defined in common while utils imports them, a log writer that a planted link can stop, and a client that gives up after about 0.4 seconds. Nothing is stored yet: no store exists, so no data was written under these rules, and no sender of an update exists yet.",
-      "stateAfter": "The same package with each defect fixed in its own module, Failure defined in agent_pfc.core.utils.failures and re-exported by agent_pfc.core.common.failures, vectors.py in common, utils depending on nothing in the project, retired() in place of retire(), model names held to provider/model, and an architecture test that enforces the layering and the httpx confinement.",
+      "stateBefore": "Module 1 has the 20 defects of the approved issue (bundles c1 to c11 of the context): a Comparison that accepts a duplicate that replaces itself, an Entry that mutates, an update contract that cannot retire module or personal entries, model names checked only as text, failures defined in common while utils imports them, a log writer that a planted link can stop, and a client that gives up after about 0.4 seconds. Nothing is stored yet: no store exists, so no data was written under these rules, and no sender of an update exists yet.",
+      "stateAfter": "The same package with each defect fixed in its own module, Failure defined in agent_pfc.core.utils.failures and re-exported by agent_pfc.core.common.failures, the vector checks in agent_pfc.core.common.vector_checks, utils depending on nothing in the project, with_retirement() in place of retire(), model names held to provider/model, and an architecture test that enforces the layering and the httpx confinement.",
       "migrationSteps": [
         {
           "order": 1,
@@ -1006,17 +1435,17 @@
         },
         {
           "order": 2,
-          "action": "Move Failure and FailureKind to utils.failures, leave common.failures as a re-export for its 74 importers, move vectors.py from utils to common and change its five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py), then update the architecture test's allowed layers so that utils imports nothing",
+          "action": "Move Failure and FailureKind to utils.failures, leave common.failures as a re-export for its 74 importers, move the vector checks from utils.vectors to common.vector_checks and change its five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py), then update the architecture test's allowed layers so that utils imports nothing",
           "rollbackable": true
         },
         {
           "order": 3,
-          "action": "Fix the checks inside common: Comparison, StoredVector, Addition, Change, Checkpoint.is_not_before, Provenance and NewEntry model names, Candidate and Entry sharing one content check, the codec's enum branch, failure_for_status, require_texts, require_text, require_relative_path, require_opaque_id and the ids that use it",
+          "action": "Fix the checks inside common: Comparison, StoredVector, Addition, Change, Checkpoint.is_at_or_after, Provenance and NewEntry model names, Candidate and Entry sharing one content check, the codec's enum branch, failure_for_status, require_texts, require_text, require_relative_path, require_identifier and the ids that use it",
           "rollbackable": true
         },
         {
           "order": 4,
-          "action": "Change the update contract: ScopedRetirement accepts any scope, UpdateRequest holds retirements to the rule for additions and to_checkpoint to the not-before rule, PhraseQueryRequest.paths accepts the project folder; replace Entry.retire by Entry.retired with the seven test calls that used it; change the test fixtures that use the bare model names gemma and qwen to provider/model",
+          "action": "Change the update contract: ScopedRetirement accepts any scope, UpdateRequest holds retirements to the rule for additions and to_checkpoint to the at-or-after rule, PhraseQueryRequest.paths accepts the project folder; replace Entry.retire by Entry.with_retirement with the seven test calls that used it; change the test fixtures that use the bare model names gemma and qwen to provider/model",
           "rollbackable": true
         },
         {
@@ -1030,7 +1459,7 @@
           "rollbackable": true
         }
       ],
-      "backwardCompat": "An update request that was valid becomes invalid in two ways: a retirement is no longer refused for a module or personal scope of the request's project (more is accepted), and a to_checkpoint behind its from_checkpoint in one file, and an extraction_model or embedding_model that is a bare name such as gemma or qwen instead of provider/model, are now refused (less is accepted). No sender of an update exists yet, since the parser is module 9, so nothing in use breaks, but the tests that built entries with bare names (tests/test_entries.py, tests/test_contract_wire.py, tests/test_contract_requests.py) change to provider/model. Entry.retire is removed with no caller in src; its seven test calls change. Importers of agent_pfc.core.utils.vectors change to agent_pfc.core.common.vectors; Failure and FailureKind keep their import path from common.failures. keep_days keeps one day fewer than before, and the client retries 5 times instead of 3, which tests/test_client_parts.py pinned; both are documented. No stored data, version or configuration file changes, and the contract version stays at 1.0 because no receiver is in use: a sender of 1.0 that names a model as provider/model, as the contract now requires, is accepted by the new receiver.",
+      "backwardCompat": "An update request that was valid becomes invalid in two ways: a retirement is no longer refused for a module or personal scope of the request's project (more is accepted), and a to_checkpoint behind its from_checkpoint in one file, and an extraction_model or embedding_model that is a bare name such as gemma or qwen instead of provider/model, are now refused (less is accepted). No sender of an update exists yet, since the parser is module 9, so nothing in use breaks, but the tests that built entries with bare names (tests/test_entries.py, tests/test_contract_wire.py, tests/test_contract_requests.py) change to provider/model. Entry.retire is removed with no caller in src; its seven test calls change to with_retirement. Importers of agent_pfc.core.utils.vectors change to agent_pfc.core.common.vector_checks; Failure and FailureKind keep their import path from common.failures. keep_days keeps one day fewer than before, and the client retries 5 times instead of 3, which tests/test_client_parts.py pinned; both are documented. No stored data, version or configuration file changes, and the contract version stays at 1.0 because no receiver is in use: a sender of 1.0 that names a model as provider/model, as the contract now requires, is accepted by the new receiver.",
       "zeroDowntime": true,
       "dataRewriteRequired": false
     },
@@ -1049,13 +1478,13 @@
           "Contradicts the approved fix intent of the issue"
         ],
         "costEstimate": "S",
-        "reasonRejected": "Smallest, but violates E8/C18 and the dependency direction and leaves several listed items open."
+        "reasonRejected": "Cheapest, but leaves the requirement conflicts (E8, C18) and the layering unfixed."
       },
       {
         "id": "a2",
         "name": "Fix in place and align the contract with the requirements",
         "oneLineSummary": "Fix each defect in its own module and change a contract rule only where code and requirement disagree.",
-        "approach": "Fix each of the 20 items in the module where it lives. Change a contract rule only where the code contradicts a requirement or its own documentation: an update may retire module and personal entries (E8, C18); Entry.retired returns a new entry; Provenance and NewEntry.extraction_model require provider/model; Failure moves to utils with a re-export in common.failures and vectors.py moves to common so that utils depends on nothing in the project; the architecture test enforces that direction and the httpx confinement.",
+        "approach": "Fix each of the 20 items in the module where it lives. Change a contract rule only where the code contradicts a requirement or its own documentation: an update may retire module and personal entries (E8, C18); Entry.with_retirement returns a new entry; Provenance and NewEntry.extraction_model require provider/model; Failure moves to utils with a re-export in common.failures and the vector checks move to common.vector_checks so that utils depends on nothing in the project; the architecture test enforces that direction and the httpx confinement.",
         "pros": [
           "Closes every item of the issue and matches E8, C10 and C18",
           "The re-export keeps the 74 importers of common.failures unchanged",
@@ -1063,7 +1492,7 @@
         ],
         "cons": [
           "Several behaviours change for callers: bare model names are refused, keep_days keeps one day fewer, the client retries five times",
-          "Five importers of vectors.py, seven test calls of retire and several test fixtures change"
+          "Five importers of the vector checks, seven test calls of retire and several test fixtures change"
         ],
         "costEstimate": "M"
       },
@@ -1071,7 +1500,7 @@
         "id": "a3",
         "name": "Fix and also rebuild the validation layer",
         "oneLineSummary": "As a2, and replace the scattered require_* helpers with one declarative validation layer.",
-        "approach": "Do everything in a2, and also replace require_text, require_texts, require_relative_path, require_opaque_id and the per-class checks in Entry, Candidate and the contract with one schema-driven validation module that every definition declares its fields to.",
+        "approach": "Do everything in a2, and also replace require_text, require_texts, require_relative_path, require_identifier and the per-class checks in Entry, Candidate and the contract with one schema-driven validation module that every definition declares its fields to.",
         "pros": [
           "One place for every rule",
           "Removes the duplication between Entry, Candidate, NewAddition and Addition for good"
@@ -1081,69 +1510,83 @@
           "Large risk to the wire codec, which builds values through each definition's own checks"
         ],
         "costEstimate": "L",
-        "reasonRejected": "Adds an abstraction the issue does not ask for and violates size-and-risk by touching every definition and the wire codec."
+        "reasonRejected": "Meets the issue but adds a validation layer nobody asked for, at a large risk to the codec."
       }
     ],
     "chosenAlternative": "a2",
     "openQuestions": [
-      "cd1 (partial): the names Entry.retired, require_opaque_id, Checkpoint.is_not_before, the allow_root parameter, agent_pfc.core.common.vectors and agent_pfc.core.utils.failures are new by design.",
-      "cd2 (partial): several api entries give no parameter list because their fields do not change; the build reads the exact fields from the code.",
-      "ep3 (partial): invariants cite a context bundle by its position, because bundles carry no ids.",
-      "ts1 (partial): the Story has no acceptance criteria; ac1 to ac20 are the 20 items of the approved issue and were defined in the design.",
-      "alt2 (partial): alternatives are scored against four derived constraints, since the Story and the Epic have none.",
-      "sbdry2 (partial): the six migration steps read like a build order; the plan stage decomposes them into tasks."
+      "The new names (Entry.with_retirement, require_identifier, Checkpoint.is_at_or_after, allow_project_root, agent_pfc.core.common.vector_checks, agent_pfc.core.utils.failures) were chosen by the author, not given by the user: confirm them or name others.",
+      "Bundles carry no ids of their own, so invariants cite the position cN and name the bundle by its focus title; a reorder of the bundles would need those citations rechecked.",
+      "The Story has no acceptance criteria: ac1 to ac20 are the 20 items of the approved issue as numbered by the author, not ledger criteria.",
+      "The alternatives are scored against four constraints the author derived from the issue and the requirements, since the Story and Epic have none.",
+      "The six migration steps read like a build order; the plan stage decomposes them into tasks with tests."
     ]
   },
   "citations": [
     {
       "id": "c1",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/extraction.py:111-209"
+      "kind": "analyze-bundle",
+      "ref": "Comparison and Candidate: how a duplicate and a replacement name entries",
+      "quotedText": "src/agent_pfc/core/common/extraction.py:111-209"
     },
     {
       "id": "c2",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/entries.py:156-216"
+      "kind": "analyze-bundle",
+      "ref": "Entry.retire and what depends on it",
+      "quotedText": "src/agent_pfc/core/common/entries.py:156-216"
     },
     {
       "id": "c3",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/contract_update.py:70-160"
+      "kind": "analyze-bundle",
+      "ref": "Update contract and store-side definitions",
+      "quotedText": "src/agent_pfc/core/common/contract_update.py:70-160"
     },
     {
       "id": "c4",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/entries.py:128-137"
+      "kind": "analyze-bundle",
+      "ref": "Provenance and NewEntry model names, and the tests that use bare names",
+      "quotedText": "src/agent_pfc/core/common/entries.py:128-137"
     },
     {
       "id": "c5",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/utils/validation.py:13-60"
+      "kind": "analyze-bundle",
+      "ref": "StoredVector, vector checks and every importer of utils.vectors",
+      "quotedText": "src/agent_pfc/core/utils/vectors.py:1-35"
     },
     {
       "id": "c6",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/failures.py:6-34"
+      "kind": "analyze-bundle",
+      "ref": "Importers of common.failures",
+      "quotedText": "src/agent_pfc/core/common/failures.py:6-34"
     },
     {
       "id": "c7",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/contract_codec.py:19-32"
+      "kind": "analyze-bundle",
+      "ref": "Contract version and codec",
+      "quotedText": "src/agent_pfc/core/common/contract_version.py:14-57"
     },
     {
       "id": "c8",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/activity/files.py:112-156"
+      "kind": "analyze-bundle",
+      "ref": "Logging: handler, activity and settings",
+      "quotedText": "src/agent_pfc/core/activity/files.py:112-156"
     },
     {
       "id": "c9",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/client/retry.py:12-43"
+      "kind": "analyze-bundle",
+      "ref": "Client retry, checkpoints and identity paths",
+      "quotedText": "src/agent_pfc/core/client/retry.py:12-43"
     },
     {
       "id": "c10",
       "kind": "doc",
       "ref": "docs/REQUIREMENTS.md#3-memory-entries"
+    },
+    {
+      "id": "c11",
+      "kind": "analyze-bundle",
+      "ref": "Declared fields of the dataclasses the LLD names, read from the code",
+      "quotedText": "src/agent_pfc/core/common/checkpoints.py:12-29"
     }
   ]
 }

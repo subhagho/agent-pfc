@@ -1,12 +1,12 @@
 <!-- insrc:artifact LLD-1143cac561b79a4b-s1 -->
 
-# LLD: STORY-1143cac561b79a4b-s1 — Redo the LLD for ISSUE-1143cac561b79a4b (the 20 module 1 defects, docs/standalone/fix-module-1-defects-found-critical-E202612101143cac5/ISSUE.md), keeping the approved design (alternative a2) and correcting three errors found by a dependents check: (1) backwardCompat must state that requiring provider/model in Provenance and NewEntry.extraction_model makes an update with a bare model name such as "gemma" invalid, although no sender exists yet; (2) test names must be the real files (test_embedding.py for require_texts and vector_fault, test_contract_requests.py for UpdateRequest and NewEntry, test_contract_wire.py for the codec, test_client_parts.py for RetryPolicy, test_entries.py, test_extraction_definitions.py, test_storage_definitions.py, test_storage_interfaces.py, test_validation.py, test_checkpoints.py, test_identity_paths.py, test_log_files.py, test_activity.py, test_client.py, test_client_httpx.py, test_architecture.py, test_contract_error.py, test_contract_version.py, test_embedding_cache.py); (3) the utils.vectors move changes five importers: cache.py, llama_embedder.py, storage.py, tests/test_embedding.py and tests/fake_embedder.py. Also: test_client_parts.py:35 pins RetryPolicy defaults (3, 0.2) and must change; fixtures with bare model names in test_entries.py, test_contract_wire.py and test_contract_requests.py must change; Entry.retire has seven test call sites and no src caller; 74 files import common.failures so the re-export shim is required.
+# LLD: STORY-1143cac561b79a4b-s1 — Fix the 20 module 1 defects of ISSUE-1143cac561b79a4b (third revision of the LLD)
 
 ## Summary
 
 **Epic:** `fix-module-1-defects-found-critical`
-**HLD base run:** `wf-1796968057649-u1ldb5`
-**HLD effective hash:** `35855a2b56f5...`
+**HLD base run:** `wf-1796972813926-a4ewp7`
+**HLD effective hash:** `59026ef356bb...`
 
 This fixes the 20 defects the critical review found in module 1, in the modules where each lives, and changes a contract rule only where code and requirement disagree. An update may now retire module and personal entries as well as project and global ones, as E8 and C18 say; Entry stops mutating after it is built; model names must be provider/model, so an update that names a model with a bare name such as gemma is no longer valid; the shared failure type moves to utils so that utils depends on nothing in the project and the architecture test can enforce one direction.
 
@@ -34,8 +34,15 @@ This fixes the 20 defects the critical review found in module 1, in the modules 
 ### 2.1 `Comparison`
 
 ```typescript
-Comparison(outcome: Outcome, duplicate_of: str | None, duplicate_of_earlier: int | None, replaces: tuple[str, ...], replaces_earlier: tuple[int, ...])
+Comparison(*, outcome: Outcome, duplicate_of: str | None = None, duplicate_of_earlier: int | None = None, replaces: tuple[str, ...] = (), replaces_earlier: tuple[int, ...] = ())
 ```
+
+**Parameters:**
+- `outcome: Outcome` — new, duplicate or replacement
+- `duplicate_of: str | None` _(optional)_ — the id of the stored entry that is duplicated
+- `duplicate_of_earlier: int | None` _(optional)_ — the position of the earlier candidate that is duplicated
+- `replaces: tuple[str, ...]` _(optional)_ — ids of the stored entries that are replaced
+- `replaces_earlier: tuple[int, ...]` _(optional)_ — positions of the earlier candidates that are replaced
 
 **Returns:** `Comparison` — A comparison that names each thing at most once and never replaces what it duplicates.
 
@@ -70,6 +77,7 @@ encode(texts: Sequence[str]) -> np.ndarray
 **Postconditions:**
 - a failure to read or write the cache directory (any OSError) never fails the call and never discards computed vectors
 - a bad batch still leaves no entry
+- encode_query(texts: Sequence[str]) -> np.ndarray follows the same rules
 
 ### 2.3 `start_activity`
 
@@ -78,6 +86,7 @@ start_activity(process: str, settings: LoggingSettings) -> Activity
 ```
 
 **Parameters:**
+- `process: str` — the name of the process whose records are written
 - `settings: LoggingSettings` — where and how to log
 
 **Returns:** `Activity` — the open activity
@@ -91,10 +100,15 @@ start_activity(process: str, settings: LoggingSettings) -> Activity
 ### 2.4 `Activity`
 
 ```typescript
-class Activity: record(level, event, message) -> None; close() -> None
+class Activity: record(level: ActivityLevel, event: str, message: str) -> None; close() -> None
 ```
 
-**Returns:** `Activity` — a handle
+**Parameters:**
+- `level: ActivityLevel` — of record(): the level of the record
+- `event: str` — of record(): the kind of event
+- `message: str` — of record(): what happened
+
+**Returns:** `None` — a handle whose methods return nothing
 
 **Postconditions:**
 - activities may open and close in any order: once the last closes the root logger has the level it had before the first opened, and while any is open it is never above the lowest level an open one needs
@@ -102,8 +116,11 @@ class Activity: record(level, event, message) -> None; close() -> None
 ### 2.5 `DatedFileHandler`
 
 ```typescript
-class DatedFileHandler(logging.Handler): emit(record) -> None
+class DatedFileHandler(logging.Handler): emit(record: logging.LogRecord) -> None
 ```
+
+**Parameters:**
+- `record: logging.LogRecord` — of emit(): the record to write
 
 **Returns:** `None` — a record is written or reported
 
@@ -117,6 +134,9 @@ class DatedFileHandler(logging.Handler): emit(record) -> None
 ```typescript
 require_texts(texts: Sequence[str]) -> None
 ```
+
+**Parameters:**
+- `texts: Sequence[str]` — the texts to check
 
 **Returns:** `None` — nothing
 
@@ -132,6 +152,9 @@ require_texts(texts: Sequence[str]) -> None
 compatible_with(sender: ContractVersion) -> bool
 ```
 
+**Parameters:**
+- `sender: ContractVersion` — the version of the side that sends
+
 **Returns:** `bool` — true when the majors are equal and the sender's minor is not above this side's
 
 **Postconditions:**
@@ -140,8 +163,12 @@ compatible_with(sender: ContractVersion) -> bool
 ### 2.8 `StoredVector`
 
 ```typescript
-StoredVector(fingerprint: EncoderFingerprint, values: np.ndarray)
+StoredVector(*, fingerprint: EncoderFingerprint, values: np.ndarray)
 ```
+
+**Parameters:**
+- `fingerprint: EncoderFingerprint` — the identity of the embedder that produced the values
+- `values: np.ndarray` — the vector, which must fit the fingerprint
 
 **Returns:** `StoredVector` — a vector that stays valid
 
@@ -154,7 +181,7 @@ StoredVector(fingerprint: EncoderFingerprint, values: np.ndarray)
 ### 2.9 `Entry.retire`
 
 ```typescript
-retire(retired_at: str, replaced_by: str | None = None) -> None   becomes   retired(retired_at: str, replaced_by: str | None = None) -> Entry
+retire(retired_at: str, replaced_by: str | None = None) -> None   becomes   with_retirement(retired_at: str, replaced_by: str | None = None) -> Entry
 ```
 
 **Parameters:**
@@ -174,8 +201,13 @@ retire(retired_at: str, replaced_by: str | None = None) -> None   becomes   reti
 ### 2.10 `Addition`
 
 ```typescript
-Addition(entry: Entry, vector: StoredVector, terms: tuple[Term, ...])
+Addition(*, entry: Entry, vector: StoredVector, terms: tuple[Term, ...])
 ```
+
+**Parameters:**
+- `entry: Entry` — the active entry to store
+- `vector: StoredVector` — the entry's vector
+- `terms: tuple[Term, ...]` _(optional)_ — the related terms, each with its vector; possibly none
 
 **Returns:** `Addition` — as now
 
@@ -188,8 +220,14 @@ Addition(entry: Entry, vector: StoredVector, terms: tuple[Term, ...])
 ### 2.11 `Change`
 
 ```typescript
-Change(from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: tuple[Addition, ...], retirements: tuple[Retirement, ...])
+Change(*, from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: tuple[Addition, ...] = (), retirements: tuple[Retirement, ...] = ())
 ```
+
+**Parameters:**
+- `from_checkpoint: Checkpoint | None` — what the store must hold for the session; absent for its first change
+- `to_checkpoint: Checkpoint` — where the session leaves off
+- `additions: tuple[Addition, ...]` _(optional)_ — the entries to add
+- `retirements: tuple[Retirement, ...]` _(optional)_ — the entries to retire
 
 **Returns:** `Change` — as now
 
@@ -202,23 +240,35 @@ Change(from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions:
 ### 2.12 `Checkpoint`
 
 ```typescript
-Checkpoint(agent, session_id, file, position, last_message_id, last_message_at)
+Checkpoint(*, agent: str, session_id: str, file: str, position: int, last_message_id: str, last_message_at: str)
 ```
+
+**Parameters:**
+- `agent: str` — the coding agent whose history it is
+- `session_id: str` — the session within that agent
+- `file: str` — the history file of the session
+- `position: int` — the offset in file where the next read starts
+- `last_message_id: str` — the last message that was read
+- `last_message_at: str` — the time of that message, ISO 8601 with offset
 
 **Returns:** `Checkpoint` — a checkpoint
 
 **Errors:**
-- `Failure(INVALID_INPUT)` when as now, with agent and session_id also opaque ids
+- `Failure(INVALID_INPUT)` when as now, with agent and session_id also identifiers
 
 **Postconditions:**
 - position is documented as the offset in file where the next read of the session starts, in the unit of that agent's history reader, which alone compares it
-- a new method is_not_before(earlier) is true when the files differ or this position is not below the earlier one
+- a new method is_at_or_after(earlier: Checkpoint) -> bool is true when the files differ or this position is not below the earlier one
 
 ### 2.13 `ScopedRetirement`
 
 ```typescript
-ScopedRetirement(retirement: Retirement, scope: ScopeKey)
+ScopedRetirement(*, retirement: Retirement, scope: ScopeKey)
 ```
+
+**Parameters:**
+- `retirement: Retirement` — which entry to retire
+- `scope: ScopeKey` — the scope of that entry, so that it can be checked
 
 **Returns:** `ScopedRetirement` — a retirement with its scope
 
@@ -228,8 +278,16 @@ ScopedRetirement(retirement: Retirement, scope: ScopeKey)
 ### 2.14 `UpdateRequest`
 
 ```typescript
-UpdateRequest(version, project, from_checkpoint, to_checkpoint, additions, retirements)
+UpdateRequest(*, version: ContractVersion, project: ProjectId, from_checkpoint: Checkpoint | None, to_checkpoint: Checkpoint, additions: tuple[NewAddition, ...] = (), retirements: tuple[ScopedRetirement, ...] = ())
 ```
+
+**Parameters:**
+- `version: ContractVersion` — the contract version of the sender
+- `project: ProjectId` — the project the update is for
+- `from_checkpoint: Checkpoint | None` — where the session was before; absent for a session not processed before
+- `to_checkpoint: Checkpoint` — where the session now leaves off
+- `additions: tuple[NewAddition, ...]` _(optional)_ — the entries found
+- `retirements: tuple[ScopedRetirement, ...]` _(optional)_ — the entries to retire, each with its scope
 
 **Returns:** `UpdateRequest` — a checked request
 
@@ -245,7 +303,14 @@ UpdateRequest(version, project, from_checkpoint, to_checkpoint, additions, retir
 require_text(field: str, value: object) -> str
 ```
 
+**Parameters:**
+- `field: str` — the name to give in a failure
+- `value: object` — the value to check
+
 **Returns:** `str` — the value
+
+**Errors:**
+- `Failure(INVALID_INPUT)` when not text, blank, holding NUL, or not UTF-8
 
 **Postconditions:**
 - its docstring no longer claims the text is safe in a path
@@ -253,11 +318,13 @@ require_text(field: str, value: object) -> str
 ### 2.16 `require_relative_path`
 
 ```typescript
-require_relative_path(field: str, value: object, *, allow_root: bool = False) -> str
+require_relative_path(field: str, value: object, *, allow_project_root: bool = False) -> str
 ```
 
 **Parameters:**
-- `allow_root: bool` _(optional)_ — accept the empty text, the project folder itself
+- `field: str` — the name to give in a failure
+- `value: object` — the path to check
+- `allow_project_root: bool` _(optional)_ — accept the empty text, the project folder itself
 
 **Returns:** `str` — the value
 
@@ -265,13 +332,17 @@ require_relative_path(field: str, value: object, *, allow_root: bool = False) ->
 - `Failure(INVALID_INPUT)` when a part that is blank, ends in a dot or a space, or is a Windows reserved device name with or without an extension (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9); as now otherwise
 
 **Postconditions:**
-- PhraseQueryRequest.paths passes allow_root=True; Candidate.module_paths does not
+- PhraseQueryRequest.paths passes allow_project_root=True; Candidate.module_paths does not
 
-### 2.17 `require_opaque_id`
+### 2.17 `require_identifier`
 
 ```typescript
-require_opaque_id(field: str, value: object) -> str
+require_identifier(field: str, value: object) -> str
 ```
+
+**Parameters:**
+- `field: str` — the name to give in a failure
+- `value: object` — the identifier to check
 
 **Returns:** `str` — the value
 
@@ -284,8 +355,16 @@ require_opaque_id(field: str, value: object) -> str
 ### 2.18 `PhraseQueryRequest`
 
 ```typescript
-PhraseQueryRequest(...)
+PhraseQueryRequest(*, version: ContractVersion, project: ProjectId, paths: tuple[str, ...], phrases: tuple[QueryPhrase, ...], user: str | None = None, kind: EntryKind | None = None)
 ```
+
+**Parameters:**
+- `version: ContractVersion` — the contract version of the sender
+- `project: ProjectId` — the project asked about
+- `paths: tuple[str, ...]` — paths relative to the project root; each adds the modules that contain it
+- `phrases: tuple[QueryPhrase, ...]` — the phrases to look up
+- `user: str | None` _(optional)_ — whose personal entries to include
+- `kind: EntryKind | None` _(optional)_ — restricts the answer to one kind of entry
 
 **Returns:** `PhraseQueryRequest` — as now
 
@@ -298,6 +377,9 @@ PhraseQueryRequest(...)
 canonical_path(path: str) -> str
 ```
 
+**Parameters:**
+- `path: str` — an absolute path
+
 **Returns:** `str` — as now
 
 **Postconditions:**
@@ -306,8 +388,12 @@ canonical_path(path: str) -> str
 ### 2.20 `Provenance`
 
 ```typescript
-Provenance(extraction_model: str, embedding_model: str)
+Provenance(*, extraction_model: str, embedding_model: str)
 ```
+
+**Parameters:**
+- `extraction_model: str` — the model that wrote the entry, as provider/model
+- `embedding_model: str` — the model that indexes the entry, as provider/model
 
 **Returns:** `Provenance` — as now
 
@@ -321,8 +407,16 @@ Provenance(extraction_model: str, embedding_model: str)
 ### 2.21 `Candidate`
 
 ```typescript
-Candidate(kind, text, entities, sources, scope, moved_from)
+Candidate(*, kind: EntryKind, text: str, entities: tuple[NamedEntity, ...], sources: tuple[Source, ...], scope: Scope, moved_from: ScopeKey | None = None)
 ```
+
+**Parameters:**
+- `kind: EntryKind` — instruction or data point
+- `text: str` — the normalized text of the rule or fact
+- `entities: tuple[NamedEntity, ...]` — the official names in the text
+- `sources: tuple[Source, ...]` — where in the conversation it was found
+- `scope: Scope` — the scope it applies to
+- `moved_from: ScopeKey | None` _(optional)_ — the scope a moved rule moves from
 
 **Returns:** `Candidate` — as now
 
@@ -335,6 +429,9 @@ Candidate(kind, text, entities, sources, scope, moved_from)
 encode_value(value: object) -> object
 ```
 
+**Parameters:**
+- `value: object` — the value to turn into plain JSON data
+
 **Returns:** `object` — plain JSON data
 
 **Postconditions:**
@@ -343,19 +440,29 @@ encode_value(value: object) -> object
 ### 2.23 `failure_for_status`
 
 ```typescript
-failure_for_status(status: int, message: str) -> Failure
+failure_for_status(status: object, kind_name: object, message: object) -> Failure
 ```
 
-**Returns:** `Failure` — a failure for an HTTP status
+**Parameters:**
+- `status: object` — the HTTP status of the failed answer
+- `kind_name: object` — the kind of failure the server named
+- `message: object` — the message the server gave
+
+**Returns:** `Failure` — a failure for a failed answer; it never raises
 
 **Postconditions:**
 - the message is cut to the same length as an ErrorAnswer message
+- the arguments are untrusted and keep being treated as such
 
 ### 2.24 `RetryPolicy`
 
 ```typescript
-RetryPolicy(attempts: int = 5, wait_seconds: float = 0.2)
+RetryPolicy(*, attempts: int = 5, wait_seconds: float = 0.2)
 ```
+
+**Parameters:**
+- `attempts: int` _(optional)_ — how many tries a call gets in all
+- `wait_seconds: float` _(optional)_ — the first pause between tries; later pauses double up to the existing longest wait
 
 **Returns:** `RetryPolicy` — the policy
 
@@ -370,16 +477,24 @@ RetryPolicy(attempts: int = 5, wait_seconds: float = 0.2)
 vector_fault(row: np.ndarray, fingerprint: EncoderFingerprint) -> str | None
 ```
 
+**Parameters:**
+- `row: np.ndarray` — the vector to check
+- `fingerprint: EncoderFingerprint` — the identity the vector must fit
+
 **Returns:** `str | None` — as now
 
 **Postconditions:**
-- it, UNIT_NORM_TOLERANCE and require_texts live in agent_pfc.core.common.vectors, not utils; their five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py) change their import
+- it, UNIT_NORM_TOLERANCE and require_texts live in agent_pfc.core.common.vector_checks, not utils; their five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py) change their import
 
 ### 2.26 `Failure`
 
 ```typescript
 Failure(kind: FailureKind, message: str)
 ```
+
+**Parameters:**
+- `kind: FailureKind` — the shared kind of failure
+- `message: str` — what went wrong, never the refused value
 
 **Returns:** `Failure` — as now
 
@@ -390,7 +505,7 @@ Failure(kind: FailureKind, message: str)
 
 ### 3.1 `Entry` — invariant-change
 
-Immutable after construction: retired() returns a new Entry, there is no in-place change, and the hash is the dataclass hash. Current behaviour kept: a retired entry is never reactivated (E8).
+Immutable after construction: with_retirement() returns a new Entry, there is no in-place change, and the hash is the dataclass hash. Current behaviour kept: a retired entry is never reactivated (E8).
 
 **Call sites:**
 - `src/agent_pfc/core/common/entries.py:156-216`
@@ -478,11 +593,11 @@ Documented unit and a not-before comparison; no new field. Current behaviour kep
   - Response: invalid_input Failure naming retirements
   - User impact: The server refuses a request that reaches into another project
 - **to_checkpoint is behind from_checkpoint in one file** (recoverable)
-  - Detection: Checkpoint.is_not_before is false for the pair, in UpdateRequest and in Change
+  - Detection: Checkpoint.is_at_or_after is false for the pair, in UpdateRequest and in Change
   - Response: invalid_input Failure
   - User impact: A replayed or reordered update is refused instead of moving the session backwards
 - **An id holds a separator or a dot segment** (recoverable)
-  - Detection: require_opaque_id sees a control character, '/', a backslash, '.' or '..'
+  - Detection: require_identifier sees a control character, '/', a backslash, '.' or '..'
   - Response: invalid_input Failure naming the field
   - User impact: No id can later become a path outside its folder
 - **A Windows reserved name or a trailing dot or space appears in a relative path** (recoverable)
@@ -516,16 +631,17 @@ Documented unit and a not-before comparison; no new field. Current behaviour kep
 | An Entry that is retired twice | invalid_input on the second call, from the retired entry |
 | A RetryPolicy with wait_seconds 0 | No waiting, as before |
 | A model name of the form local/gemma-4-e2b with more than one slash-separated part | Accepted if it is provider/model by the rule EncoderFingerprint already applies |
+| A failed answer whose message is 5000 characters | failure_for_status returns a Failure whose message is cut to the length of an ErrorAnswer message |
 
 **Invariants to preserve**
 
-- A retired entry is never reactivated, and retirement records the time (E8). [[c10]]
-- An update submitted again without new turns changes nothing (C10), so an equal checkpoint stays valid. [[c10]]
-- Messages and failures never repeat the value that was refused. [[c5]]
-- Only a connection that could not be made is retried by the client; a time-out or an answer never is. [[c9]]
-- Logging never stops the process and never writes through a link, into another user's folder or into anything but this user's file. [[c8]]
-- The codec refuses unknown and missing fields and builds every value through its own definition. [[c7]]
-- A request that was valid before the change, does not retire an entry of another project and names its models as provider/model is still valid after it. [[c3]]
+- A retired entry is never reactivated, and retirement records the time (E8). Cited from the bundle 'Requirements the design must keep'. [[c10]]
+- An update submitted again without new turns changes nothing (C10), so an equal checkpoint stays valid. Cited from the bundle 'Requirements the design must keep'. [[c10]]
+- Messages and failures never repeat the value that was refused. Cited from the bundle 'StoredVector, vector checks and every importer of utils.vectors'. [[c5]]
+- Only a connection that could not be made is retried by the client; a time-out or an answer never is. Cited from the bundle 'Client retry, checkpoints and identity paths'. [[c9]]
+- Logging never stops the process and never writes through a link, into another user's folder or into anything but this user's file. Cited from the bundle 'Logging: handler, activity and settings'. [[c8]]
+- The codec refuses unknown and missing fields and builds every value through its own definition. Cited from the bundle 'Contract version and codec'. [[c7]]
+- A request that was valid before the change, does not retire an entry of another project and names its models as provider/model is still valid after it. Cited from the bundle 'Update contract and store-side definitions'. [[c3]]
 
 ## 5. Test strategy
 
@@ -534,7 +650,7 @@ Documented unit and a not-before comparison; no new field. Current behaviour kep
 **Test levels**
 
 - **unit** — Each fix has a test that fails on the old code and passes on the new, shown by reverting the fix
-  - Subjects: `Comparison and Candidate`, `CachedEmbedder`, `start_activity and Activity`, `DatedFileHandler`, `require_texts, require_text, require_relative_path, require_opaque_id`, `ContractVersion`, `StoredVector, Entry, Addition, Change, Checkpoint`, `ScopedRetirement and UpdateRequest`, `PhraseQueryRequest`, `canonical_path`, `Provenance and NewEntry`, `encode_value and failure_for_status`, `RetryPolicy and Client._send`
+  - Subjects: `Comparison and Candidate`, `CachedEmbedder`, `start_activity and Activity`, `DatedFileHandler`, `require_texts, require_text, require_relative_path, require_identifier`, `ContractVersion`, `StoredVector, Entry, Addition, Change, Checkpoint`, `ScopedRetirement and UpdateRequest`, `PhraseQueryRequest`, `canonical_path`, `Provenance and NewEntry`, `encode_value and failure_for_status`, `RetryPolicy and Client._send`
   - Fixtures: `tmp_path with a read-only cache folder`, `monkeypatched temp-folder lookup`, `a symlink planted at today's log file name`, `a recording sleep for the client retry`, `provider/model names in place of gemma and qwen in tests/test_entries.py, tests/test_contract_wire.py and tests/test_contract_requests.py`
 - **contract** — The wire form of the update contract still round-trips, and a request that was valid, stays within its project and names its models as provider/model is still valid
   - Subjects: `the codec round trips of UpdateRequest with module and personal retirements in tests/test_contract_wire.py`, `the existing contract tests in tests/test_contract_requests.py`
@@ -551,10 +667,10 @@ Documented unit and a not-before comparison; no new field. Current behaviour kep
 | `ac4` | `tests/test_embedding.py: require_texts refuses a bare str and bytes`, `tests/test_embedding_cache.py: encode of a bare str is refused` |
 | `ac5` | `tests/test_contract_version.py: an older receiver refuses a newer minor and a newer receiver accepts an older one`, `tests/test_contract_version.py: the class docstring states that receivers are upgraded first` |
 | `ac6` | `tests/test_storage_definitions.py: writing to the source array leaves a StoredVector unchanged and read-only` |
-| `ac7` | `tests/test_entries.py: retired returns a new Entry and leaves the receiver active`, `tests/test_entries.py: an Entry can be hashed and put in a set`, `tests/test_entries.py: a retired entry cannot be retired again`, `tests/test_contract_wire.py and tests/test_contract_requests.py: the callers of retire use retired` |
-| `ac8` | `tests/test_storage_definitions.py: Addition refuses repeated term texts`, `tests/test_storage_definitions.py: Change refuses repeated retirements and a to_checkpoint behind`, `tests/test_checkpoints.py: is_not_before in one file and across files` |
+| `ac7` | `tests/test_entries.py: with_retirement returns a new Entry and leaves the receiver active`, `tests/test_entries.py: an Entry can be hashed and put in a set`, `tests/test_entries.py: a retired entry cannot be retired again`, `tests/test_contract_wire.py and tests/test_contract_requests.py: the callers of retire use with_retirement` |
+| `ac8` | `tests/test_storage_definitions.py: Addition refuses repeated term texts`, `tests/test_storage_definitions.py: Change refuses repeated retirements and a to_checkpoint behind`, `tests/test_checkpoints.py: is_at_or_after in one file and across files` |
 | `ac9` | `tests/test_contract_requests.py: a module and a personal retirement of the project are accepted`, `tests/test_contract_requests.py: a retirement of another project is refused`, `tests/test_contract_wire.py: an update with a module retirement round-trips` |
-| `ac10` | `tests/test_validation.py: require_opaque_id refuses separators, dot segments and control characters`, `tests/test_validation.py: the require_text docstring does not claim path safety` |
+| `ac10` | `tests/test_validation.py: require_identifier refuses separators, dot segments and control characters`, `tests/test_validation.py: the require_text docstring does not claim path safety` |
 | `ac11` | `tests/test_contract_requests.py: PhraseQueryRequest.paths accepts the project folder`, `tests/test_extraction_definitions.py: Candidate.module_paths still refuses it` |
 | `ac12` | `tests/test_identity_paths.py: the parent listing is read once while the parent is unchanged and again after a rename` |
 | `ac13` | `tests/test_entries.py: Provenance refuses a bare model name and accepts provider/model`, `tests/test_contract_requests.py: NewEntry refuses a bare extraction_model and builds with the placeholder embedding model`, `tests/test_contract_wire.py: the wire fixtures use provider/model and a bare name is refused` |
@@ -563,27 +679,27 @@ Documented unit and a not-before comparison; no new field. Current behaviour kep
 | `ac16` | `tests/test_client.py: waits double up to the cap and the call fails after the last attempt`, `tests/test_client_parts.py: the defaults (5 attempts) and their bounds` |
 | `ac17` | `tests/test_checkpoints.py: the docstring states the unit of position (read by the test)` |
 | `ac18` | `tests/test_validation.py: CON, aux.txt, a trailing dot, a trailing space and a blank part are refused in a relative path` |
-| `ac19` | `tests/test_architecture.py: utils imports nothing of the project`, `tests/test_architecture.py: common imports only utils`, `tests/test_architecture.py: httpx is imported only by the transport and the fetcher`, `uv run --offline mypy . finds no unresolved import after vectors.py and failures.py move and their five importers change` |
+| `ac19` | `tests/test_architecture.py: utils imports nothing of the project`, `tests/test_architecture.py: common imports only utils`, `tests/test_architecture.py: httpx is imported only by the transport and the fetcher`, `uv run --offline mypy . finds no unresolved import after vector_checks.py and failures.py move and their five importers change` |
 | `ac20` | `tests/test_extraction_definitions.py: the asserts on a constructed Comparison at lines 82 and 83 are replaced by assertions on its fields`, `tests/test_storage_interfaces.py and tests/test_model_interfaces.py: protocol members and their parameters are read from the protocol, so a changed signature fails`, `tests/test_client_httpx.py: the wait for calls to end uses an event with a time-out` |
 
 ## 6. Migration
 
-**State before:** Module 1 has the 20 defects of the approved issue (bundles c1 to c10 of the context): a Comparison that accepts a duplicate that replaces itself, an Entry that mutates, an update contract that cannot retire module or personal entries, model names checked only as text, failures defined in common while utils imports them, a log writer that a planted link can stop, and a client that gives up after about 0.4 seconds. Nothing is stored yet: no store exists, so no data was written under these rules, and no sender of an update exists yet.
+**State before:** Module 1 has the 20 defects of the approved issue (bundles c1 to c11 of the context): a Comparison that accepts a duplicate that replaces itself, an Entry that mutates, an update contract that cannot retire module or personal entries, model names checked only as text, failures defined in common while utils imports them, a log writer that a planted link can stop, and a client that gives up after about 0.4 seconds. Nothing is stored yet: no store exists, so no data was written under these rules, and no sender of an update exists yet.
 
-**State after:** The same package with each defect fixed in its own module, Failure defined in agent_pfc.core.utils.failures and re-exported by agent_pfc.core.common.failures, vectors.py in common, utils depending on nothing in the project, retired() in place of retire(), model names held to provider/model, and an architecture test that enforces the layering and the httpx confinement.
+**State after:** The same package with each defect fixed in its own module, Failure defined in agent_pfc.core.utils.failures and re-exported by agent_pfc.core.common.failures, the vector checks in agent_pfc.core.common.vector_checks, utils depending on nothing in the project, with_retirement() in place of retire(), model names held to provider/model, and an architecture test that enforces the layering and the httpx confinement.
 
 **Zero downtime:** yes — **Data rewrite:** no
 
 **Steps**
 
 1. Write a failing test for each of the 20 items on the current code, in the real test files named in the test strategy, and keep the suite otherwise green — ↩ rollbackable
-2. Move Failure and FailureKind to utils.failures, leave common.failures as a re-export for its 74 importers, move vectors.py from utils to common and change its five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py), then update the architecture test's allowed layers so that utils imports nothing — ↩ rollbackable
-3. Fix the checks inside common: Comparison, StoredVector, Addition, Change, Checkpoint.is_not_before, Provenance and NewEntry model names, Candidate and Entry sharing one content check, the codec's enum branch, failure_for_status, require_texts, require_text, require_relative_path, require_opaque_id and the ids that use it — ↩ rollbackable
-4. Change the update contract: ScopedRetirement accepts any scope, UpdateRequest holds retirements to the rule for additions and to_checkpoint to the not-before rule, PhraseQueryRequest.paths accepts the project folder; replace Entry.retire by Entry.retired with the seven test calls that used it; change the test fixtures that use the bare model names gemma and qwen to provider/model — ↩ rollbackable
+2. Move Failure and FailureKind to utils.failures, leave common.failures as a re-export for its 74 importers, move the vector checks from utils.vectors to common.vector_checks and change its five importers (cache.py, llama_embedder.py, storage.py, tests/test_embedding.py, tests/fake_embedder.py), then update the architecture test's allowed layers so that utils imports nothing — ↩ rollbackable
+3. Fix the checks inside common: Comparison, StoredVector, Addition, Change, Checkpoint.is_at_or_after, Provenance and NewEntry model names, Candidate and Entry sharing one content check, the codec's enum branch, failure_for_status, require_texts, require_text, require_relative_path, require_identifier and the ids that use it — ↩ rollbackable
+4. Change the update contract: ScopedRetirement accepts any scope, UpdateRequest holds retirements to the rule for additions and to_checkpoint to the at-or-after rule, PhraseQueryRequest.paths accepts the project folder; replace Entry.retire by Entry.with_retirement with the seven test calls that used it; change the test fixtures that use the bare model names gemma and qwen to provider/model — ↩ rollbackable
 5. Fix the behaviour outside common: the cache write and read, start_activity, the log handler and Activity nesting, keep_days and its documentation, the client retry with its default of 5 attempts and the test that pinned 3, canonical_path's listing — ↩ rollbackable
 6. Replace the tests that assert nothing, make the interface tests read the protocols, replace the busy wait, and run the whole suite, mypy and the line-length check — ↩ rollbackable
 
-**Backward compat:** An update request that was valid becomes invalid in two ways: a retirement is no longer refused for a module or personal scope of the request's project (more is accepted), and a to_checkpoint behind its from_checkpoint in one file, and an extraction_model or embedding_model that is a bare name such as gemma or qwen instead of provider/model, are now refused (less is accepted). No sender of an update exists yet, since the parser is module 9, so nothing in use breaks, but the tests that built entries with bare names (tests/test_entries.py, tests/test_contract_wire.py, tests/test_contract_requests.py) change to provider/model. Entry.retire is removed with no caller in src; its seven test calls change. Importers of agent_pfc.core.utils.vectors change to agent_pfc.core.common.vectors; Failure and FailureKind keep their import path from common.failures. keep_days keeps one day fewer than before, and the client retries 5 times instead of 3, which tests/test_client_parts.py pinned; both are documented. No stored data, version or configuration file changes, and the contract version stays at 1.0 because no receiver is in use: a sender of 1.0 that names a model as provider/model, as the contract now requires, is accepted by the new receiver.
+**Backward compat:** An update request that was valid becomes invalid in two ways: a retirement is no longer refused for a module or personal scope of the request's project (more is accepted), and a to_checkpoint behind its from_checkpoint in one file, and an extraction_model or embedding_model that is a bare name such as gemma or qwen instead of provider/model, are now refused (less is accepted). No sender of an update exists yet, since the parser is module 9, so nothing in use breaks, but the tests that built entries with bare names (tests/test_entries.py, tests/test_contract_wire.py, tests/test_contract_requests.py) change to provider/model. Entry.retire is removed with no caller in src; its seven test calls change to with_retirement. Importers of agent_pfc.core.utils.vectors change to agent_pfc.core.common.vector_checks; Failure and FailureKind keep their import path from common.failures. keep_days keeps one day fewer than before, and the client retries 5 times instead of 3, which tests/test_client_parts.py pinned; both are documented. No stored data, version or configuration file changes, and the contract version stays at 1.0 because no receiver is in use: a sender of 1.0 that names a model as provider/model, as the contract now requires, is accepted by the new receiver.
 
 ## 7. Alternatives considered
 
@@ -593,40 +709,40 @@ Fix each defect in its own module and leave every contract rule as it is.
 
 Correct the checks and behaviours inside the existing modules. Keep ScopedRetirement refusing module and personal scopes, keep Provenance as text, keep Entry.retire and the package layering. Items that need a rule change are recorded as open instead of changed.
 
-**Rejected because:** Smallest, but violates E8/C18 and the dependency direction and leaves several listed items open.
+**Rejected because:** Cheapest, but leaves the requirement conflicts (E8, C18) and the layering unfixed.
 
 ### 7.2 a2: Fix in place and align the contract with the requirements — **CHOSEN**
 
 Fix each defect in its own module and change a contract rule only where code and requirement disagree.
 
-Fix each of the 20 items in the module where it lives. Change a contract rule only where the code contradicts a requirement or its own documentation: an update may retire module and personal entries (E8, C18); Entry.retired returns a new entry; Provenance and NewEntry.extraction_model require provider/model; Failure moves to utils with a re-export in common.failures and vectors.py moves to common so that utils depends on nothing in the project; the architecture test enforces that direction and the httpx confinement.
+Fix each of the 20 items in the module where it lives. Change a contract rule only where the code contradicts a requirement or its own documentation: an update may retire module and personal entries (E8, C18); Entry.with_retirement returns a new entry; Provenance and NewEntry.extraction_model require provider/model; Failure moves to utils with a re-export in common.failures and the vector checks move to common.vector_checks so that utils depends on nothing in the project; the architecture test enforces that direction and the httpx confinement.
 
 ### 7.3 a3: Fix and also rebuild the validation layer
 
 As a2, and replace the scattered require_* helpers with one declarative validation layer.
 
-Do everything in a2, and also replace require_text, require_texts, require_relative_path, require_opaque_id and the per-class checks in Entry, Candidate and the contract with one schema-driven validation module that every definition declares its fields to.
+Do everything in a2, and also replace require_text, require_texts, require_relative_path, require_identifier and the per-class checks in Entry, Candidate and the contract with one schema-driven validation module that every definition declares its fields to.
 
-**Rejected because:** Adds an abstraction the issue does not ask for and violates size-and-risk by touching every definition and the wire codec.
+**Rejected because:** Meets the issue but adds a validation layer nobody asked for, at a large risk to the codec.
 
 ## 8. References
 
-- **[[c1]]** `code` `src/agent_pfc/core/common/extraction.py:111-209`
-- **[[c2]]** `code` `src/agent_pfc/core/common/entries.py:156-216`
-- **[[c3]]** `code` `src/agent_pfc/core/common/contract_update.py:70-160`
-- **[[c4]]** `code` `src/agent_pfc/core/common/entries.py:128-137`
-- **[[c5]]** `code` `src/agent_pfc/core/utils/validation.py:13-60`
-- **[[c6]]** `code` `src/agent_pfc/core/common/failures.py:6-34`
-- **[[c7]]** `code` `src/agent_pfc/core/common/contract_codec.py:19-32`
-- **[[c8]]** `code` `src/agent_pfc/core/activity/files.py:112-156`
-- **[[c9]]** `code` `src/agent_pfc/core/client/retry.py:12-43`
+- **[[c1]]** `analyze-bundle` `Comparison and Candidate: how a duplicate and a replacement name entries` — "src/agent_pfc/core/common/extraction.py:111-209"
+- **[[c2]]** `analyze-bundle` `Entry.retire and what depends on it` — "src/agent_pfc/core/common/entries.py:156-216"
+- **[[c3]]** `analyze-bundle` `Update contract and store-side definitions` — "src/agent_pfc/core/common/contract_update.py:70-160"
+- **[[c4]]** `analyze-bundle` `Provenance and NewEntry model names, and the tests that use bare names` — "src/agent_pfc/core/common/entries.py:128-137"
+- **[[c5]]** `analyze-bundle` `StoredVector, vector checks and every importer of utils.vectors` — "src/agent_pfc/core/utils/vectors.py:1-35"
+- **[[c6]]** `analyze-bundle` `Importers of common.failures` — "src/agent_pfc/core/common/failures.py:6-34"
+- **[[c7]]** `analyze-bundle` `Contract version and codec` — "src/agent_pfc/core/common/contract_version.py:14-57"
+- **[[c8]]** `analyze-bundle` `Logging: handler, activity and settings` — "src/agent_pfc/core/activity/files.py:112-156"
+- **[[c9]]** `analyze-bundle` `Client retry, checkpoints and identity paths` — "src/agent_pfc/core/client/retry.py:12-43"
 - **[[c10]]** `doc` `docs/REQUIREMENTS.md#3-memory-entries`
+- **[[c11]]** `analyze-bundle` `Declared fields of the dataclasses the LLD names, read from the code` — "src/agent_pfc/core/common/checkpoints.py:12-29"
 
 ## 9. Open questions
 
-- cd1 (partial): the names Entry.retired, require_opaque_id, Checkpoint.is_not_before, the allow_root parameter, agent_pfc.core.common.vectors and agent_pfc.core.utils.failures are new by design.
-- cd2 (partial): several api entries give no parameter list because their fields do not change; the build reads the exact fields from the code.
-- ep3 (partial): invariants cite a context bundle by its position, because bundles carry no ids.
-- ts1 (partial): the Story has no acceptance criteria; ac1 to ac20 are the 20 items of the approved issue and were defined in the design.
-- alt2 (partial): alternatives are scored against four derived constraints, since the Story and the Epic have none.
-- sbdry2 (partial): the six migration steps read like a build order; the plan stage decomposes them into tasks.
+- The new names (Entry.with_retirement, require_identifier, Checkpoint.is_at_or_after, allow_project_root, agent_pfc.core.common.vector_checks, agent_pfc.core.utils.failures) were chosen by the author, not given by the user: confirm them or name others.
+- Bundles carry no ids of their own, so invariants cite the position cN and name the bundle by its focus title; a reorder of the bundles would need those citations rechecked.
+- The Story has no acceptance criteria: ac1 to ac20 are the 20 items of the approved issue as numbered by the author, not ledger criteria.
+- The alternatives are scored against four constraints the author derived from the issue and the requirements, since the Story and Epic have none.
+- The six migration steps read like a build order; the plan stage decomposes them into tasks with tests.
