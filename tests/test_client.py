@@ -154,13 +154,7 @@ def test_a_refused_connection_is_tried_again_and_then_raises_server_unreachable(
     sleep = FakeSleep()
     transport = FakeTransport(Unreachable(), Unreachable(), ok(response))
     assert client(transport, sleep=sleep).register(request) == response
-    assert (len(transport.sent), sleep.waits) == (3, [0.2, 0.2])
-
-    sleep = FakeSleep()
-    transport = FakeTransport(Unreachable(), Unreachable(), Unreachable())
-    failure = raised(lambda: client(transport, sleep=sleep).register(request))
-    assert failure.kind is FailureKind.SERVER_UNREACHABLE
-    assert (len(transport.sent), sleep.waits) == (3, [0.2, 0.2])
+    assert (len(transport.sent), sleep.waits) == (3, [0.2, 0.4])
 
     once = FakeTransport(Unreachable())
     sleep = FakeSleep()
@@ -168,6 +162,27 @@ def test_a_refused_connection_is_tried_again_and_then_raises_server_unreachable(
     refused = raised(lambda: client(once, sleep=sleep, retry=policy).register(request))
     assert refused.kind is FailureKind.SERVER_UNREACHABLE
     assert (len(once.sent), sleep.waits) == (1, [])
+
+
+@pytest.mark.parametrize(
+    ("policy", "waits"),
+    [
+        (None, [0.2, 0.4, 0.8, 1.6]),
+        (RetryPolicy(attempts=5, wait_seconds=3), [3, 6, 10, 10]),
+        (RetryPolicy(attempts=3, wait_seconds=0), [0, 0]),
+    ],
+)
+def test_waits_double_up_to_the_cap_and_the_call_fails_after_the_last_attempt(
+    policy: RetryPolicy | None, waits: list[float]
+) -> None:
+    request, _ = pairs()["register"]
+    sleep = FakeSleep()
+    transport = FakeTransport(*[Unreachable() for _ in range(len(waits) + 1)])
+    failure = raised(
+        lambda: client(transport, sleep=sleep, retry=policy).register(request)
+    )
+    assert failure.kind is FailureKind.SERVER_UNREACHABLE
+    assert (len(transport.sent), sleep.waits) == (len(waits) + 1, waits)
 
 
 def test_a_time_out_is_not_retried_and_raises_request_failed() -> None:
@@ -273,10 +288,10 @@ def test_every_call_writes_one_activity_record_and_never_the_request_text() -> N
     unreachable = FakeRecorder()
     raised(
         lambda: client(
-            FakeTransport(*[Unreachable()] * 3), unreachable
+            FakeTransport(*[Unreachable()] * 5), unreachable
         ).query_phrases(query)
     )
-    assert unreachable.records[0][2].endswith("after 3 tries")
+    assert unreachable.records[0][2].endswith("after 5 tries")
     assert len(unreachable.records) == 1
 
 
@@ -303,9 +318,7 @@ def test_a_recorder_that_raises_does_not_change_the_result_of_the_call(
 def test_a_call_after_a_failed_call_works() -> None:
     request, response = pairs()["register"]
     transport = FakeTransport(
-        Unreachable(),
-        Unreachable(),
-        Unreachable(),
+        *[Unreachable()] * 5,
         TimedOut(),
         TransportAnswer(status=500, body=b""),
         ok(response),

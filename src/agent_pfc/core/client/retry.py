@@ -15,9 +15,13 @@ class RetryPolicy:
 
     Only a connection that could not be made is tried again, by the client: a
     time-out or an answer is never retried, as the server may have acted on it.
+
+    The pause is `wait_seconds` after the first try and doubles after each one,
+    up to 10 seconds. A call that never connects takes at most `attempts` times
+    the connect time-out plus the pauses, which come to 3 seconds by default.
     """
 
-    attempts: int = 3
+    attempts: int = 5
     wait_seconds: float = 0.2
 
     def __post_init__(self) -> None:
@@ -41,6 +45,10 @@ class RetryPolicy:
             raise _invalid(
                 f"wait_seconds must be a number from 0 to {_LONGEST_WAIT_SECONDS}"
             )
+
+    def wait_after(self, tries: int) -> float:
+        """The pause that follows the failed try numbered `tries`, from one."""
+        return min(self.wait_seconds * 2 ** (tries - 1), _LONGEST_WAIT_SECONDS)
 
 
 def _invalid(message: str) -> Failure:

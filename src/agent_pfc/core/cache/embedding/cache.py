@@ -6,6 +6,7 @@ import os
 import tempfile
 import zipfile
 from collections.abc import Sequence
+from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
 
@@ -24,7 +25,11 @@ def cache_key(fingerprint: EncoderFingerprint, text: str, query: bool = False) -
 
 
 class CachedEmbedder:
-    """Serves stored vectors and asks the inner embedder only for the rest."""
+    """Serves stored vectors and asks the inner embedder only for the rest.
+
+    The cache only saves work: a directory that cannot be read or written never
+    fails a call.
+    """
 
     def __init__(self, inner: Embedder, directory: Path) -> None:
         self._inner = inner
@@ -94,6 +99,11 @@ class CachedEmbedder:
         return row
 
     def _write(self, key: str, row: np.ndarray) -> None:
+        """Keeps the vector if the directory allows it."""
+        with suppress(OSError):
+            self._store(key, row)
+
+    def _store(self, key: str, row: np.ndarray) -> None:
         self._directory.mkdir(parents=True, exist_ok=True)
         handle, name = tempfile.mkstemp(dir=self._directory, suffix=".tmp")
         temporary = Path(name)

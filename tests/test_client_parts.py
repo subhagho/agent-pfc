@@ -31,8 +31,8 @@ def test_transport_answer_accepts_the_bounds_and_an_empty_body() -> None:
         assert TransportAnswer(status=status, body=b"").status == status
 
 
-def test_retry_policy_has_the_defaults_and_accepts_the_bounds() -> None:
-    assert (RetryPolicy().attempts, RetryPolicy().wait_seconds) == (3, 0.2)
+def test_the_retry_defaults_are_5_attempts_with_their_bounds() -> None:
+    assert (RetryPolicy().attempts, RetryPolicy().wait_seconds) == (5, 0.2)
     for attempts, wait in ((1, 0), (10, 10), (2, 0.0), (5, 10.0)):
         policy = RetryPolicy(attempts=attempts, wait_seconds=wait)
         assert (policy.attempts, policy.wait_seconds) == (attempts, wait)

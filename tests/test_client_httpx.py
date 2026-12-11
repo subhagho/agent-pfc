@@ -138,7 +138,7 @@ def test_a_call_to_a_port_nobody_listens_on_raises_server_unreachable() -> None:
     with pytest.raises(Failure) as caught:
         client.register(request)
     assert caught.value.kind is FailureKind.SERVER_UNREACHABLE
-    assert sleep.waits == [0.2, 0.2]
+    assert sleep.waits == [0.2, 0.4, 0.8, 1.6]
 
 
 def test_an_answer_slower_than_the_request_limit_raises_request_failed() -> None:
@@ -343,7 +343,7 @@ def test_a_connect_that_times_out_is_unreachable_and_tried_again() -> None:
     assert isinstance(_translated(httpx.ConnectTimeout("slow")), Unreachable)
     assert isinstance(_translated(httpx.ReadTimeout("slow")), TimedOut)
     request, _ = pairs()["register"]
-    steps = [Unreachable("slow connect"), Unreachable("slow connect"), Unreachable("x")]
+    steps = [Unreachable("slow connect") for _ in range(5)]
     sleep = FakeSleep()
     from test_client import FakeTransport
 
@@ -351,7 +351,7 @@ def test_a_connect_that_times_out_is_unreachable_and_tried_again() -> None:
     with pytest.raises(Failure) as caught:
         client.register(request)
     assert caught.value.kind is FailureKind.SERVER_UNREACHABLE
-    assert len(sleep.waits) == 2
+    assert len(sleep.waits) == 4
 
 
 def test_the_transport_asks_for_an_answer_that_is_not_compressed() -> None:

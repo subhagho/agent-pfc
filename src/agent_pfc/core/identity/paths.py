@@ -5,6 +5,7 @@ compare paths as text, so a caller makes each path canonical before using them.
 """
 
 import os
+from functools import lru_cache
 from pathlib import PurePath
 
 from agent_pfc.core.common.failures import Failure, FailureKind
@@ -66,7 +67,8 @@ def _as_stored(path: PurePath) -> str:
 def _stored_name(parent: str, part: str, wanted: os.stat_result) -> str:
     """The name in `parent` of the file `wanted`, which was found as `part`."""
     try:
-        names = os.listdir(parent)
+        folder = os.stat(parent)
+        names = _names(parent, folder.st_dev, folder.st_ino, folder.st_mtime_ns)
     except OSError:
         return part
     if part in names:
@@ -82,3 +84,10 @@ def _stored_name(parent: str, part: str, wanted: os.stat_result) -> str:
         if os.path.samestat(found, wanted):
             return name
     return part
+
+
+# Paths share their parents, and listing a large folder once for each is slow.
+@lru_cache(maxsize=128)
+def _names(parent: str, device: int, inode: int, modified: int) -> tuple[str, ...]:
+    """The names in `parent`, listed again only once the folder has changed."""
+    return tuple(os.listdir(parent))

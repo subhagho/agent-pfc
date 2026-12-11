@@ -109,8 +109,7 @@ def test_entry_is_renamed_into_place(tmp_path: Path, monkeypatch) -> None:
         raise OSError("disk full")
 
     monkeypatch.setattr(os, "replace", fail)
-    with pytest.raises(OSError, match="disk full"):
-        CachedEmbedder(FakeEmbedder(), tmp_path).encode(["a"])
+    CachedEmbedder(FakeEmbedder(), tmp_path).encode(["a"])
 
     ((source, target),) = renames
     assert source.suffix == ".tmp" and target.suffix == ".npy"
@@ -184,3 +183,31 @@ def test_encode_of_a_bare_str_is_refused(tmp_path: Path, method: str) -> None:
     assert raised.value.kind is FailureKind.INVALID_INPUT
     assert not list(tmp_path.rglob("*.npy"))
 
+
+@pytest.mark.parametrize("method", ["encode", "encode_query"])
+def test_a_write_that_fails_still_returns_the_computed_vectors(
+    tmp_path: Path, method: str
+) -> None:
+    # A file where the folder belongs: nothing can be written under it.
+    blocked = tmp_path / "cache"
+    blocked.write_text("kept")
+    inner = FakeEmbedder()
+    cached = CachedEmbedder(inner, blocked)
+    expected = getattr(FakeEmbedder(), method)(["a", "b"])
+    np.testing.assert_array_equal(getattr(cached, method)(["a", "b"]), expected)
+    assert blocked.read_text() == "kept"
+
+
+def test_a_read_that_fails_still_computes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    CachedEmbedder(FakeEmbedder(), tmp_path).encode(["a"])
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise PermissionError("no reading")
+
+    monkeypatch.setattr(np, "load", refuse)
+    inner = FakeEmbedder()
+    rows = CachedEmbedder(inner, tmp_path).encode(["a"])
+    np.testing.assert_array_equal(rows, FakeEmbedder().encode(["a"]))
+    assert inner.calls == [["a"]]

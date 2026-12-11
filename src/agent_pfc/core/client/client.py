@@ -148,7 +148,7 @@ class MemoryClient:
                         FailureKind.SERVER_UNREACHABLE,
                         f"the memory server could not be reached for {operation}",
                     ) from None
-                self._sleep(self._retry.wait_seconds)
+                self._sleep(self._retry.wait_after(tries[0]))
             except TimedOut:
                 raise Failure(
                     FailureKind.REQUEST_FAILED,

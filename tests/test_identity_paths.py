@@ -260,3 +260,29 @@ def test_a_session_path_and_a_query_path_locate_the_same_project(
     for spelled in spellings:
         found = locate(known, canonical_path(spelled))
         assert (found.project, found.relative_path) == (ProjectId("one"), "Src")
+
+
+def test_the_parent_listing_is_read_once_while_unchanged_and_again_after_a_rename(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = root / "Repo" / "Src"
+    (folder / "Other.py").write_text("")
+    listdir = os.listdir
+    listed: list[str] = []
+
+    def counted(path: str) -> list[str]:
+        listed.append(path)
+        return listdir(path)
+
+    monkeypatch.setattr(os, "listdir", counted)
+    for name in ("Main.py", "Other.py", "Main.py"):
+        assert canonical_path(str(folder / name)) == str(folder / name)
+    assert listed.count(str(folder)) == 1
+
+    (folder / "Other.py").rename(folder / "Renamed.py")
+    # A coarse clock could give the folder the time it had.
+    changed = os.stat(folder).st_mtime_ns + 1_000_000_000
+    os.utime(folder, ns=(changed, changed))
+    renamed = str(folder / "Renamed.py")
+    assert canonical_path(renamed) == renamed
+    assert listed.count(str(folder)) == 2
