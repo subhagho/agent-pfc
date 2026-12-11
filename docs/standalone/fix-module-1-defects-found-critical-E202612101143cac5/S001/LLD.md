@@ -757,6 +757,8 @@ Do everything in a2, and also replace require_text, require_texts, require_relat
   - **resolved**: Use the 20 approved issue items (ac1-ac20, as mapped to tests in the LLD) as the planning criteria; no upstream change — User chose to use the issue items. _(2026-12-11T11:07:40.323Z)_
 - `q04547325` — The alternatives are scored against four constraints the author derived from the issue and the requirements, since the Story and Epic have none.
   - **resolved**: Accept the four author-derived constraints as the scoring basis; a2 stands; no upstream change — User accepted them. _(2026-12-11T11:08:35.106Z)_
+- `q1eef30f8` — The six migration steps read like a build order; the plan stage decomposes them into tasks with tests.
+  - **resolved**: Preserve the six steps as ordered milestones, each split into independently verifiable tasks with tests; each fix lands with its own test — User chose this. _(2026-12-11T11:09:00.310Z)_
 
 ## Citations
 

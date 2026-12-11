@@ -85,6 +85,13 @@
         "choice": "Accept the four author-derived constraints as the scoring basis; a2 stands; no upstream change",
         "rationale": "User accepted them.",
         "resolvedAt": "2026-12-11T11:08:35.106Z"
+      },
+      "q1eef30f8": {
+        "question": "The six migration steps read like a build order; the plan stage decomposes them into tasks with tests.",
+        "status": "resolved",
+        "choice": "Preserve the six steps as ordered milestones, each split into independently verifiable tasks with tests; each fix lands with its own test",
+        "rationale": "User chose this.",
+        "resolvedAt": "2026-12-11T11:09:00.310Z"
       }
     }
   },
