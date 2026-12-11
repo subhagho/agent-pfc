@@ -56,7 +56,16 @@
       "attachments": []
     },
     "revision": 3,
-    "rangeBase": "71f4a9889241e2259eaa0b0171e249264eb03b65"
+    "rangeBase": "71f4a9889241e2259eaa0b0171e249264eb03b65",
+    "questionResolutions": {
+      "qbcb2c3c7": {
+        "question": "The new names (Entry.with_retirement, require_identifier, Checkpoint.is_at_or_after, allow_project_root, agent_pfc.core.common.vector_checks, agent_pfc.core.utils.failures) were chosen by the author, not given by the user: confirm them or name others.",
+        "status": "resolved",
+        "choice": "Confirm all proposed names",
+        "rationale": "User confirmed the six names.",
+        "resolvedAt": "2026-12-11T07:21:27.780Z"
+      }
+    }
   },
   "body": {
     "summary": {

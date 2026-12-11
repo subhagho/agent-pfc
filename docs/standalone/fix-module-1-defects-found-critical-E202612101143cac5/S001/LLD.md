@@ -746,3 +746,22 @@ Do everything in a2, and also replace require_text, require_texts, require_relat
 - The Story has no acceptance criteria: ac1 to ac20 are the 20 items of the approved issue as numbered by the author, not ledger criteria.
 - The alternatives are scored against four constraints the author derived from the issue and the requirements, since the Story and Epic have none.
 - The six migration steps read like a build order; the plan stage decomposes them into tasks with tests.
+
+## Resolved questions
+
+- `qbcb2c3c7` — The new names (Entry.with_retirement, require_identifier, Checkpoint.is_at_or_after, allow_project_root, agent_pfc.core.common.vector_checks, agent_pfc.core.utils.failures) were chosen by the author, not given by the user: confirm them or name others.
+  - **resolved**: Confirm all proposed names — User confirmed the six names. _(2026-12-11T07:21:27.780Z)_
+
+## Citations
+
+- **[[c1]]** `analyze-bundle` `Comparison and Candidate: how a duplicate and a replacement name entries` — "src/agent_pfc/core/common/extraction.py:111-209"
+- **[[c2]]** `analyze-bundle` `Entry.retire and what depends on it` — "src/agent_pfc/core/common/entries.py:156-216"
+- **[[c3]]** `analyze-bundle` `Update contract and store-side definitions` — "src/agent_pfc/core/common/contract_update.py:70-160"
+- **[[c4]]** `analyze-bundle` `Provenance and NewEntry model names, and the tests that use bare names` — "src/agent_pfc/core/common/entries.py:128-137"
+- **[[c5]]** `analyze-bundle` `StoredVector, vector checks and every importer of utils.vectors` — "src/agent_pfc/core/utils/vectors.py:1-35"
+- **[[c6]]** `analyze-bundle` `Importers of common.failures` — "src/agent_pfc/core/common/failures.py:6-34"
+- **[[c7]]** `analyze-bundle` `Contract version and codec` — "src/agent_pfc/core/common/contract_version.py:14-57"
+- **[[c8]]** `analyze-bundle` `Logging: handler, activity and settings` — "src/agent_pfc/core/activity/files.py:112-156"
+- **[[c9]]** `analyze-bundle` `Client retry, checkpoints and identity paths` — "src/agent_pfc/core/client/retry.py:12-43"
+- **[[c10]]** `doc` `docs/REQUIREMENTS.md#3-memory-entries`
+- **[[c11]]** `analyze-bundle` `Declared fields of the dataclasses the LLD names, read from the code` — "src/agent_pfc/core/common/checkpoints.py:12-29"
