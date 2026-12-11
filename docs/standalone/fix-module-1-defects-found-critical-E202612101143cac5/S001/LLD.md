@@ -753,6 +753,8 @@ Do everything in a2, and also replace require_text, require_texts, require_relat
   - **resolved**: Confirm all proposed names — User confirmed the six names. _(2026-12-11T07:21:27.780Z)_
 - `q40c9052a` — Bundles carry no ids of their own, so invariants cite the position cN and name the bundle by its focus title; a reorder of the bundles would need those citations rechecked.
   - **resolved**: Retain positional citations — User chose to keep positional cN plus focus title. _(2026-12-11T11:06:37.874Z)_
+- `qcf9feba6` — The Story has no acceptance criteria: ac1 to ac20 are the 20 items of the approved issue as numbered by the author, not ledger criteria.
+  - **resolved**: Use the 20 approved issue items (ac1-ac20, as mapped to tests in the LLD) as the planning criteria; no upstream change — User chose to use the issue items. _(2026-12-11T11:07:40.323Z)_
 
 ## Citations
 

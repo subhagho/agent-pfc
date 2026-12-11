@@ -71,6 +71,13 @@
         "choice": "Retain positional citations",
         "rationale": "User chose to keep positional cN plus focus title.",
         "resolvedAt": "2026-12-11T11:06:37.874Z"
+      },
+      "qcf9feba6": {
+        "question": "The Story has no acceptance criteria: ac1 to ac20 are the 20 items of the approved issue as numbered by the author, not ledger criteria.",
+        "status": "resolved",
+        "choice": "Use the 20 approved issue items (ac1-ac20, as mapped to tests in the LLD) as the planning criteria; no upstream change",
+        "rationale": "User chose to use the issue items.",
+        "resolvedAt": "2026-12-11T11:07:40.323Z"
       }
     }
   },
