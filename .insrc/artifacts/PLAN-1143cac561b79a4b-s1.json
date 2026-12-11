@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1796987344310-fq23db",
+    "runId": "wf-1796999803770-900brw",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-11T11:11:13.899Z",
+    "createdAt": "2026-12-11T14:38:44.498Z",
     "epicCreatedAt": "2026-12-10T12:41:46.581Z",
     "standalone": true,
     "attribution": {
@@ -12,11 +12,11 @@
           "role": "(client)",
           "tier": "core",
           "runner": "cli-claude",
-          "model": "unknown"
+          "model": "claude-sonnet-5-5"
         }
       ]
     },
-    "elapsedMs": 129233,
+    "elapsedMs": 120483,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "1143cac561b79a4b",
@@ -28,9 +28,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "3d04210292b42c8e3a181cc60fc103171cb241ff1a58add0349a8e338eb0204a",
-        "at": "2026-12-11T11:11:14.001Z",
+        "number": 2,
+        "contentHash": "b9cb795787ebac689804dd2c4524767004619c370c693e4e811045a515249eac",
+        "at": "2026-12-11T14:38:44.567Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -39,26 +39,26 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-11T11:13:39.428Z"
+        "at": "2026-12-11T14:59:07.494Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "5450900e9ee97d84ce931ff8119f47e3cfa5b067"
+    "revision": 2,
+    "rangeBase": "058eacb39860ef5b01c75dffe04a0c51dab41884"
   },
   "body": {
     "summary": {
-      "prose": "Building this fixes the 20 module 1 defects in nine tasks: first the two module moves and the layering rule, then the checks in common, the update contract, the behaviour in logging, caching, the client and path listing, and last the weak tests. Each fix lands with its own test that fails on the old code, so the suite stays green after every task.",
+      "prose": "Building this fixes the 20 module 1 defects in nine tasks: first the two module moves and the layering rule, then the checks in common, the update contract, the behaviour in logging, caching, the client and path listing, and last the weak tests and two leftover comments. t1 to t8 are as in the earlier plan; t9 gains the two comment fixes the issue asks for and a named whole-suite test.",
       "audience": "technical"
     },
     "tasks": [
@@ -400,8 +400,8 @@
       },
       {
         "id": "t9",
-        "title": "Replace the tests that assert nothing",
-        "summary": "Assert the fields of the constructed Comparison, read protocol members and parameters from the protocols, and replace the busy wait with an event and a time-out (ac20); finish with the whole suite, mypy and the line-length check.",
+        "title": "Replace the tests that assert nothing and drop the leftover comments",
+        "summary": "Assert the fields of the constructed Comparison, read protocol members and parameters from the protocols, and replace the busy wait with an event and a time-out (ac20); remove the process history from the contract_update comments (ac14) and the hand-checked name-search comment from tests/test_architecture.py (ac19), both comment-only; finish with the whole suite, mypy and the line-length check.",
         "size": "S",
         "order": 9,
         "dependsOn": [
@@ -412,6 +412,8 @@
         "acceptanceChecks": [
           "a changed protocol signature fails a test",
           "no busy wait remains",
+          "contract_update comments name no Story, plan or decision date",
+          "tests/test_architecture.py claims no name search done by hand",
           "whole suite and mypy pass and no line is over 88 characters"
         ],
         "derivedFrom": [
@@ -433,6 +435,10 @@
           {
             "level": "unit",
             "name": "tests/test_client_httpx.py: the wait for calls to end uses an event with a time-out"
+          },
+          {
+            "level": "integration",
+            "name": "tests/: the whole test suite passes"
           }
         ]
       }
@@ -538,33 +544,40 @@
           "t1"
         ]
       }
-    ]
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "Standalone Story with no other built Story in its Epic.",
+      "storiesCovered": [],
+      "findings": "none",
+      "sources": []
+    }
   },
   "citations": [
     {
       "id": "c1",
-      "kind": "analyze-bundle",
-      "ref": "Module moves and their importers"
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migrationSteps 2: Failure to utils, vector checks to common, architecture test layering"
     },
     {
       "id": "c2",
-      "kind": "analyze-bundle",
-      "ref": "Definitions in common"
+      "kind": "prior-artifact",
+      "ref": "LLD s1 contractDetails and migrationSteps 3: the checks inside common"
     },
     {
       "id": "c3",
-      "kind": "analyze-bundle",
-      "ref": "Update and query contract"
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migrationSteps 4: the update and query contracts"
     },
     {
       "id": "c4",
-      "kind": "analyze-bundle",
-      "ref": "Behaviour outside common"
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migrationSteps 5: cache, logging, client retry and path listing"
     },
     {
       "id": "c5",
-      "kind": "analyze-bundle",
-      "ref": "Weak tests and the build gate"
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migrationSteps 6 and testStrategy ac20: tests that assert nothing, protocol checks, busy wait, whole suite"
     }
   ]
 }
