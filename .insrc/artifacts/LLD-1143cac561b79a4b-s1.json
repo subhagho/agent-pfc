@@ -64,6 +64,13 @@
         "choice": "Confirm all proposed names",
         "rationale": "User confirmed the six names.",
         "resolvedAt": "2026-12-11T07:21:27.780Z"
+      },
+      "q40c9052a": {
+        "question": "Bundles carry no ids of their own, so invariants cite the position cN and name the bundle by its focus title; a reorder of the bundles would need those citations rechecked.",
+        "status": "resolved",
+        "choice": "Retain positional citations",
+        "rationale": "User chose to keep positional cN plus focus title.",
+        "resolvedAt": "2026-12-11T11:06:37.874Z"
       }
     }
   },

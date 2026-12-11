@@ -751,6 +751,8 @@ Do everything in a2, and also replace require_text, require_texts, require_relat
 
 - `qbcb2c3c7` — The new names (Entry.with_retirement, require_identifier, Checkpoint.is_at_or_after, allow_project_root, agent_pfc.core.common.vector_checks, agent_pfc.core.utils.failures) were chosen by the author, not given by the user: confirm them or name others.
   - **resolved**: Confirm all proposed names — User confirmed the six names. _(2026-12-11T07:21:27.780Z)_
+- `q40c9052a` — Bundles carry no ids of their own, so invariants cite the position cN and name the bundle by its focus title; a reorder of the bundles would need those citations rechecked.
+  - **resolved**: Retain positional citations — User chose to keep positional cN plus focus title. _(2026-12-11T11:06:37.874Z)_
 
 ## Citations
 
