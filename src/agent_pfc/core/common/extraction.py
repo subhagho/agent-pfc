@@ -11,7 +11,6 @@ from enum import StrEnum
 from typing import Protocol
 
 from agent_pfc.core.common.entries import (
-    MAX_TEXT_LENGTH,
     Entry,
     EntryKind,
     NamedEntity,
@@ -19,6 +18,7 @@ from agent_pfc.core.common.entries import (
     Scope,
     ScopeKey,
     Source,
+    require_content,
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
@@ -89,22 +89,7 @@ class Candidate:
             raise _invalid("kind must be an EntryKind")
         if not isinstance(self.scope, Scope):
             raise _invalid("scope must be a Scope")
-        require_text("text", self.text)
-        if len(self.text) > MAX_TEXT_LENGTH:
-            raise _invalid(f"text must be at most {MAX_TEXT_LENGTH} characters")
-        if not isinstance(self.entities, tuple) or not all(
-            isinstance(entity, NamedEntity) for entity in self.entities
-        ):
-            raise _invalid("entities must be a tuple of NamedEntity")
-        for entity in self.entities:
-            if self.text[entity.start : entity.end] != entity.text:
-                raise _invalid("entities must each match the text at their positions")
-        if (
-            not isinstance(self.sources, tuple)
-            or not self.sources
-            or not all(isinstance(source, Source) for source in self.sources)
-        ):
-            raise _invalid("sources must be a non-empty tuple of Source")
+        require_content(self.text, self.entities, self.sources)
         if self.moved_from is not None and not isinstance(self.moved_from, ScopeKey):
             raise _invalid("moved_from must be a ScopeKey")
 
@@ -123,6 +108,7 @@ class Comparison:
     stored entry or an earlier candidate, and may replace entries of the scope
     it moved from. A replacement names at least one thing it replaces and no
     duplicate. Entries are named by id and earlier candidates by position.
+    Nothing is named twice, and nothing is both duplicated and replaced.
     """
 
     outcome: Outcome
@@ -146,7 +132,18 @@ class Comparison:
             raise _invalid("replaces_earlier must be a tuple of positions")
         for position in self.replaces_earlier:
             require_position("replaces_earlier", position)
+        self._check_names()
         self._check_outcome()
+
+    def _check_names(self) -> None:
+        for field, replaced, duplicate in (
+            ("replaces", self.replaces, self.duplicate_of),
+            ("replaces_earlier", self.replaces_earlier, self.duplicate_of_earlier),
+        ):
+            if len(set(replaced)) != len(replaced):
+                raise _invalid(f"{field} must not repeat")
+            if duplicate in replaced:
+                raise _invalid(f"{field} must not name what is duplicated")
 
     def _check_outcome(self) -> None:
         duplicates = [

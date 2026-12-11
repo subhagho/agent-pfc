@@ -185,16 +185,7 @@ class Entry:
         if not isinstance(self.scope, Scope):
             raise _invalid("scope must be a Scope")
         require_identifier("id", self.id)
-        require_text("text", self.text)
-        if len(self.text) > MAX_TEXT_LENGTH:
-            raise _invalid(f"text must be at most {MAX_TEXT_LENGTH} characters")
-        self._check_entities()
-        if not isinstance(self.sources, tuple) or not all(
-            isinstance(source, Source) for source in self.sources
-        ):
-            raise _invalid("sources must be a tuple of Source")
-        if not self.sources:
-            raise _invalid("sources must not be empty")
+        require_content(self.text, self.entities, self.sources)
         if not isinstance(self.provenance, Provenance):
             raise _invalid("provenance must be a Provenance")
         if not isinstance(self.status, EntryStatus):
@@ -216,14 +207,28 @@ class Entry:
         object.__setattr__(self, "retired_at", retired_at)
         object.__setattr__(self, "replaced_by", replaced_by)
 
-    def _check_entities(self) -> None:
-        if not isinstance(self.entities, tuple) or not all(
-            isinstance(entity, NamedEntity) for entity in self.entities
-        ):
-            raise _invalid("entities must be a tuple of NamedEntity")
-        for entity in self.entities:
-            if self.text[entity.start : entity.end] != entity.text:
-                raise _invalid("entities must each match the text at their positions")
+
+def require_content(text: object, entities: object, sources: object) -> None:
+    """What a candidate and an entry hold in common: the text, names and sources.
+
+    One check for both, so that a candidate that is accepted can be stored.
+    """
+    checked = require_text("text", text)
+    if len(checked) > MAX_TEXT_LENGTH:
+        raise _invalid(f"text must be at most {MAX_TEXT_LENGTH} characters")
+    if not isinstance(entities, tuple) or not all(
+        isinstance(entity, NamedEntity) for entity in entities
+    ):
+        raise _invalid("entities must be a tuple of NamedEntity")
+    for entity in entities:
+        if checked[entity.start : entity.end] != entity.text:
+            raise _invalid("entities must each match the text at their positions")
+    if not isinstance(sources, tuple) or not all(
+        isinstance(source, Source) for source in sources
+    ):
+        raise _invalid("sources must be a tuple of Source")
+    if not sources:
+        raise _invalid("sources must not be empty")
 
 
 def _check_retirement(entry_id: str, retired_at: object, replaced_by: object) -> None:

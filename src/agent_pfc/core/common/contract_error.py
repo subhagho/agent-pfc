@@ -9,14 +9,14 @@ from json import loads
 
 from agent_pfc.core.common.contract_checks import require_instance, require_version
 from agent_pfc.core.common.contract_codec import decode_value
-from agent_pfc.core.common.contract_failures import failure_for_status
+from agent_pfc.core.common.contract_failures import (
+    MAX_MESSAGE_CHARS,
+    cut_message,
+    failure_for_status,
+)
 from agent_pfc.core.common.contract_version import CONTRACT_VERSION, ContractVersion
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import require_text
-
-# A message of a failed answer comes from another process: it is cut to this.
-MAX_MESSAGE_CHARS = 1000
-
 
 @dataclass(frozen=True, kw_only=True)
 class ErrorAnswer:
@@ -63,7 +63,7 @@ def _failure(status: object, body: object) -> Failure:
         except Failure:
             return failure_for_status(status, None, None)
         # Not through failure_for_status, which trims: the message is the server's.
-        return Failure(answer.kind, _cut(answer.message))
+        return Failure(answer.kind, cut_message(answer.message))
     return failure_for_status(status, None, None)
 
 
@@ -75,9 +75,3 @@ def _parse(body: object) -> object:
     except (ValueError, RecursionError):
         # Not JSON, or nested so deeply that it cannot be read: not an answer.
         return None
-
-
-def _cut(message: str) -> str:
-    if len(message) <= MAX_MESSAGE_CHARS:
-        return message
-    return message[:MAX_MESSAGE_CHARS] + "..."

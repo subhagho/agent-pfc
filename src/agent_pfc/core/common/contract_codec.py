@@ -18,10 +18,11 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 
 def encode_value(value: object) -> object:
     """The JSON-compatible form of a definition or of one of its parts."""
-    if value is None or isinstance(value, bool | int | float | str):
-        return value
+    # Before the scalars: a member of a StrEnum or IntEnum is one of those too.
     if isinstance(value, Enum):
         return value.value
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
     if isinstance(value, tuple):
         return [encode_value(item) for item in value]
     if dataclasses.is_dataclass(value) and not isinstance(value, type):

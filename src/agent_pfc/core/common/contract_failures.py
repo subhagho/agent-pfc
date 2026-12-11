@@ -2,6 +2,9 @@
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 
+# A message of a failed answer comes from another process: it is cut to this.
+MAX_MESSAGE_CHARS = 1000
+
 _FALLBACK = "the server failed the request"
 
 
@@ -19,14 +22,22 @@ def failure_for_status(status: object, kind_name: object, message: object) -> Fa
         return Failure(FailureKind.REQUEST_FAILED, _FALLBACK)
 
 
+def cut_message(message: str) -> str:
+    """The message, or its first MAX_MESSAGE_CHARS followed by '...'."""
+    if len(message) <= MAX_MESSAGE_CHARS:
+        return message
+    return message[:MAX_MESSAGE_CHARS] + "..."
+
+
 def _failure(status: object, kind_name: object, message: object) -> Failure:
     text = message.strip() if isinstance(message, str) else ""
     if isinstance(kind_name, str) and kind_name in list(FailureKind):
         named = FailureKind(kind_name)
-        return Failure(named, text or f"the server answered {named.value}")
+        return Failure(named, cut_message(text or f"the server answered {named.value}"))
     shown = f"status {status}" if _is_http_status(status) else "an unknown status"
     detail = f": {text}" if text else ""
-    return Failure(FailureKind.REQUEST_FAILED, f"{_FALLBACK} with {shown}{detail}")
+    said = cut_message(f"{_FALLBACK} with {shown}{detail}")
+    return Failure(FailureKind.REQUEST_FAILED, said)
 
 
 def _is_http_status(status: object) -> bool:

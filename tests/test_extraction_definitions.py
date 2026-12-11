@@ -306,3 +306,64 @@ def test_require_fits_changes_nothing() -> None:
     fits(comparison, stored=stored, earlier=earlier, candidate=wanted)
     assert (comparison, stored, earlier, wanted) == before
     assert stored[0].status is EntryStatus.ACTIVE
+
+
+@pytest.mark.parametrize(
+    ("field", "changes"),
+    [
+        (
+            "replaces",
+            {
+                "outcome": Outcome.DUPLICATE,
+                "duplicate_of": "e-1",
+                "replaces": ("e-2", "e-1"),
+            },
+        ),
+        (
+            "replaces_earlier",
+            {
+                "outcome": Outcome.DUPLICATE,
+                "duplicate_of_earlier": 0,
+                "replaces_earlier": (0,),
+            },
+        ),
+    ],
+)
+def test_a_duplicate_that_replaces_what_it_duplicates_is_refused(
+    field: str, changes: dict[str, Any]
+) -> None:
+    assert_invalid(field, lambda: Comparison(**changes))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("replaces", ("e-1", "e-2", "e-1")), ("replaces_earlier", (1, 1))],
+)
+def test_a_repeated_id_or_position_in_replaces_is_refused(
+    field: str, value: object
+) -> None:
+    changes: dict[str, Any] = {"outcome": Outcome.REPLACEMENT, field: value}
+    assert_invalid(field, lambda: Comparison(**changes))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"text": " "},
+        {"text": "x" * 501},
+        {"entities": [SQLITE]},
+        {"entities": (NamedEntity(text="MySQL", start=11, end=16),)},
+        {"sources": ()},
+        {"sources": [Source(**SOURCE)]},
+        {"sources": ("elsewhere",)},
+    ],
+)
+def test_candidate_and_entry_refuse_the_same_bad_text_entities_and_sources(
+    changes: dict[str, Any],
+) -> None:
+    messages = []
+    for build in (candidate, make):
+        with pytest.raises(Failure) as caught:
+            build(**changes)
+        messages.append(caught.value.message)
+    assert messages[0] == messages[1]

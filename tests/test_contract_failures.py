@@ -2,7 +2,10 @@
 
 import pytest
 
-from agent_pfc.core.common.contract_failures import failure_for_status
+from agent_pfc.core.common.contract_failures import (
+    MAX_MESSAGE_CHARS,
+    failure_for_status,
+)
 from agent_pfc.core.common.failures import FailureKind
 
 
@@ -59,3 +62,12 @@ def test_failure_for_status_survives_values_whose_methods_raise() -> None:
         failure = failure_for_status(500, kind_name, message)
         assert isinstance(failure.kind, FailureKind)
         assert failure.message.strip()
+
+
+@pytest.mark.parametrize("kind_name", ["unknown_project", None])
+def test_failure_for_status_cuts_a_long_message(kind_name: object) -> None:
+    long = failure_for_status(500, kind_name, "x" * 5000)
+    assert len(long.message) == MAX_MESSAGE_CHARS + 3
+    assert long.message.endswith("x...")
+    short = failure_for_status(500, "unknown_project", "x" * MAX_MESSAGE_CHARS)
+    assert short.message == "x" * MAX_MESSAGE_CHARS

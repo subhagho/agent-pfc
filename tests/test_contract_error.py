@@ -101,3 +101,9 @@ def test_failure_from_error_body_never_raises_and_never_repeats_an_invalid_body(
     failed = failure_from_error_body(status, body)
     assert isinstance(failed, Failure)
     assert "secret-text" not in failed.message
+
+
+def test_encode_value_gives_a_plain_str_for_an_enumeration() -> None:
+    encoded = encode_value(FailureKind.UNKNOWN_PROJECT)
+    assert type(encoded) is str
+    assert encoded == "unknown_project"
