@@ -176,7 +176,7 @@ def new_entry(entry_id: str = "e-1") -> NewEntry:
         text="Do not use SQLite for orders.",
         entities=(NamedEntity(text="SQLite", start=11, end=17),),
         sources=(Source(**SOURCE),),
-        extraction_model="gemma",
+        extraction_model="local/gemma",
     )
 
 
@@ -323,7 +323,7 @@ def test_the_update_request_and_answer_round_trip() -> None:
     ]
     # A new entry carries the model that wrote it and no embedding model.
     entry = additions[0]["entry"]  # type: ignore[index]
-    assert entry["extraction_model"] == "gemma"
+    assert entry["extraction_model"] == "local/gemma"
     assert "provenance" not in entry
     assert "embedding_model" not in entry
     # An answer that applied carries its ids; one out of sequence may have no
@@ -333,6 +333,16 @@ def test_the_update_request_and_answer_round_trip() -> None:
         "status": "out_of_sequence",
         "checkpoint": None,
     }
+
+
+def test_the_wire_fixtures_use_provider_model_and_a_bare_name_is_refused() -> None:
+    request = good(update_messages()[1])
+    addition = request["additions"][0]
+    inner = addition["entry"]
+    assert inner["extraction_model"] == "local/gemma"
+    bare = addition | {"entry": inner | {"extraction_model": "gemma"}}
+    failed = refused("update.request", request | {"additions": [bare]})
+    assert "extraction_model must be provider/model" in failed.message
 
 
 def test_update_data_of_the_wrong_form_is_refused_as_invalid_input() -> None:

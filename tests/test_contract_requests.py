@@ -4,6 +4,7 @@ import dataclasses
 from typing import Any
 
 import pytest
+from failure_checks import assert_invalid
 from test_entries import PROJECT, SCOPE, SOURCE, make
 
 from agent_pfc.core.common.checkpoints import Checkpoint
@@ -327,7 +328,7 @@ def new_entry(entry_id: str = "e-1", **changes: Any) -> NewEntry:
         "text": "Do not use SQLite for orders.",
         "entities": (NamedEntity(text="SQLite", start=11, end=17),),
         "sources": (Source(**SOURCE),),
-        "extraction_model": "gemma",
+        "extraction_model": "local/gemma",
     }
     return NewEntry(**(values | changes))
 
@@ -418,12 +419,12 @@ def test_an_update_request_refuses_what_the_contract_forbids() -> None:
 
 def test_a_new_entry_carries_the_extraction_model_and_an_addition_its_terms() -> None:
     entry = new_entry()
-    assert entry.extraction_model == "gemma"
+    assert entry.extraction_model == "local/gemma"
     assert not hasattr(entry, "provenance")
     # The server indexes it and sets the embedding model.
-    built = entry.to_entry("qwen")
-    assert built.provenance.embedding_model == "qwen"
-    assert built.provenance.extraction_model == "gemma"
+    built = entry.to_entry("local/qwen")
+    assert built.provenance.embedding_model == "local/qwen"
+    assert built.provenance.extraction_model == "local/gemma"
     assert built.status is EntryStatus.ACTIVE
     refused(new_entry, text="")
     refused(new_entry, extraction_model=" ")
@@ -445,3 +446,11 @@ def test_a_new_entry_carries_the_extraction_model_and_an_addition_its_terms() ->
     twice = (RelatedTerm(text="a"), RelatedTerm(text="a"))
     refused(NewAddition, entry=entry, terms=twice)
     refused(NewAddition, entry="e-1")
+
+
+def test_new_entry_refuses_a_bare_extraction_model_and_builds_unindexed() -> None:
+    assert_invalid("extraction_model", lambda: new_entry(extraction_model="gemma"))
+    # It is checked while the embedding model is still the placeholder.
+    entry = new_entry()
+    assert entry.extraction_model == "local/gemma"
+    assert_invalid("embedding_model", lambda: entry.to_entry("qwen"))

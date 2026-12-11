@@ -28,7 +28,7 @@ from agent_pfc.core.utils.validation import require_text
 
 # Stands in for the embedding model while an entry is only checked: the server
 # alone knows which model indexes it, and replaces this when it builds the entry.
-_NOT_YET_INDEXED = "not indexed yet"
+_NOT_YET_INDEXED = "server/not-indexed-yet"
 
 
 @dataclass(frozen=True, kw_only=True)

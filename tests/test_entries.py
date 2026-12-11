@@ -30,7 +30,10 @@ SOURCE: dict[str, Any] = {
     "position": 3,
     "spoken_at": "2026-11-26T09:30:00Z",
 }
-PROVENANCE: dict[str, Any] = {"extraction_model": "gemma", "embedding_model": "qwen"}
+PROVENANCE: dict[str, Any] = {
+    "extraction_model": "local/gemma",
+    "embedding_model": "local/qwen",
+}
 PROJECT = ProjectId("p-1")
 SCOPE = Scope(
     key=ScopeKey(reach=Reach.PROJECT, project=PROJECT),
@@ -287,6 +290,16 @@ def test_invalid_source_values_are_rejected_naming_the_field(
 @pytest.mark.parametrize("field", ["extraction_model", "embedding_model"])
 def test_invalid_provenance_values_are_rejected_naming_the_field(field: str) -> None:
     assert_invalid(field, lambda: Provenance(**(PROVENANCE | {field: ""})))
+
+
+@pytest.mark.parametrize("field", ["extraction_model", "embedding_model"])
+@pytest.mark.parametrize("name", ["gemma", "/gemma", "local/", "local/ ", " /gemma"])
+def test_provenance_refuses_a_bare_model_name_and_accepts_provider_model(
+    field: str, name: str
+) -> None:
+    assert_invalid(field, lambda: Provenance(**(PROVENANCE | {field: name})))
+    full = "huggingface/Qwen/Qwen3-Embedding-0.6B-GGUF"
+    assert getattr(Provenance(**(PROVENANCE | {field: full})), field) == full
 
 
 @pytest.mark.parametrize(

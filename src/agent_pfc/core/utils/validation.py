@@ -73,6 +73,14 @@ def require_identifier(field: str, value: object) -> str:
     return text
 
 
+def require_model_name(field: str, value: object) -> str:
+    """A model's name as provider/model, neither side blank."""
+    provider, _, model = require_text(field, value).partition("/")
+    if not provider.strip() or not model.strip():
+        raise _invalid(f"{field} must be provider/model")
+    return str(value)
+
+
 def require_relative_path(
     field: str, value: object, *, allow_project_root: bool = False
 ) -> str:

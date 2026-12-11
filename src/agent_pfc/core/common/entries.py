@@ -10,6 +10,7 @@ from enum import StrEnum
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
     require_identifier,
+    require_model_name,
     require_offset_time,
     require_position,
     require_relative_path,
@@ -128,14 +129,14 @@ class Source:
 
 @dataclass(frozen=True, kw_only=True)
 class Provenance:
-    """The models that produced an entry."""
+    """The models that produced an entry, each as provider/model."""
 
     extraction_model: str
     embedding_model: str
 
     def __post_init__(self) -> None:
-        require_text("extraction_model", self.extraction_model)
-        require_text("embedding_model", self.embedding_model)
+        require_model_name("extraction_model", self.extraction_model)
+        require_model_name("embedding_model", self.embedding_model)
 
 
 @dataclass(frozen=True, kw_only=True)

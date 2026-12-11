@@ -7,7 +7,7 @@ from typing import Protocol
 import numpy as np
 
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.utils.validation import require_text
+from agent_pfc.core.utils.validation import require_model_name, require_text
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,14 +30,12 @@ class EncoderFingerprint:
     quantization: str | None = None
 
     def __post_init__(self) -> None:
-        for field in ("model_name", "backend_name", "backend_version", "text_convention"):
+        require_model_name("model_name", self.model_name)
+        for field in ("backend_name", "backend_version", "text_convention"):
             require_text(field, getattr(self, field))
         for field in ("model_digest", "quantization"):
             if getattr(self, field) is not None:
                 require_text(field, getattr(self, field))
-        provider, _, model = self.model_name.partition("/")
-        if not provider.strip() or not model.strip():
-            raise _invalid("model_name must be provider/model")
         if (
             not isinstance(self.dimension, int)
             or isinstance(self.dimension, bool)
