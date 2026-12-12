@@ -6,6 +6,7 @@ such as the text it wants before a query, is kept here.
 """
 
 import json
+import os
 import threading
 from collections.abc import Mapping, Sequence
 from typing import Protocol, cast
@@ -15,7 +16,9 @@ import numpy as np
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import VerifiedModel
+from agent_pfc.core.common.settings import ComputeSettings
 from agent_pfc.core.common.vector_checks import require_texts
+from agent_pfc.core.runtime.compute import llama_options
 from agent_pfc.core.runtime.context import require_loadable_context
 from agent_pfc.core.runtime.errors import backend_failed as _failed
 from agent_pfc.core.runtime.loading import accepting
@@ -71,7 +74,11 @@ class LlamaEmbedder:
 
     @classmethod
     def load(
-        cls, model_name: str, file: VerifiedModel, context_tokens: int
+        cls,
+        model_name: str,
+        file: VerifiedModel,
+        context_tokens: int,
+        compute: ComputeSettings,
     ) -> "LlamaEmbedder":
         """Load the checked `file` for embedding.
 
@@ -100,6 +107,7 @@ class LlamaEmbedder:
                 n_batch=context_tokens,
                 n_ubatch=context_tokens,
                 verbose=False,
+                **llama_options(compute, os.cpu_count()),
             )
         except (ValueError, RuntimeError, OSError) as error:
             raise _failed(model_name, "could not be loaded", error) from None

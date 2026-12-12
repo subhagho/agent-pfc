@@ -1,5 +1,6 @@
 """LlamaEmbedder against a fake model: no llama.cpp and no model file."""
 
+import os
 import sys
 import threading
 import time
@@ -10,16 +11,17 @@ from typing import Any
 
 import numpy as np
 import pytest
+from verified_files import verified
 
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.settings import ComputeSettings
 from agent_pfc.core.runtime.llama_embedder import (
     QUERY_PREFIXES,
     LlamaEmbedder,
     query_convention,
 )
 from agent_pfc.core.utils.files import file_identity
-from verified_files import verified
 
 NAME = "huggingface/owner/embed"
 SECRET = "private-text"
@@ -208,8 +210,8 @@ def test_the_profile_table_gives_qwen3_its_prefix_and_an_unlisted_model_none(
     _install_fake_llama(monkeypatch, size=DIMENSION)
     file = tmp_path / "model.gguf"
     file.write_bytes(b"model bytes")
-    listed = LlamaEmbedder.load(qwen, verified(file), 2048)
-    unlisted = LlamaEmbedder.load(NAME, verified(file), 2048)
+    listed = LlamaEmbedder.load(qwen, verified(file), 2048, ComputeSettings())
+    unlisted = LlamaEmbedder.load(NAME, verified(file), 2048, ComputeSettings())
     assert "Instruct: Given a short description" in listed.fingerprint.text_convention
     assert unlisted.fingerprint.text_convention == "raw"
     assert listed.fingerprint != unlisted.fingerprint
@@ -267,9 +269,11 @@ def test_load_gives_a_fingerprint_of_the_file_and_loads_it_for_embedding(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     loads = _install_fake_llama(monkeypatch, size=DIMENSION)
+    monkeypatch.setattr(os, "cpu_count", lambda: 12)
     file = tmp_path / "model.gguf"
     file.write_bytes(b"model bytes")
-    embedder = LlamaEmbedder.load(NAME, verified(file, "ab" * 32), 1024)
+    checked = verified(file, "ab" * 32)
+    embedder = LlamaEmbedder.load(NAME, checked, 1024, ComputeSettings())
     fingerprint = embedder.fingerprint
     assert fingerprint.model_name == NAME
     assert fingerprint.backend_name == "llama.cpp"
@@ -285,6 +289,9 @@ def test_load_gives_a_fingerprint_of_the_file_and_loads_it_for_embedding(
             "n_batch": 1024,
             "n_ubatch": 1024,
             "verbose": False,
+            "n_threads": 6,
+            "n_threads_batch": 6,
+            "n_gpu_layers": -1,
         }
     ]
     assert embedder.encode(["text"]).shape == (1, DIMENSION)
@@ -299,7 +306,7 @@ def test_load_turns_no_embedding_size_into_backend_failed(
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder.load(NAME, verified(file), 1024)
+        LlamaEmbedder.load(NAME, verified(file), 1024, ComputeSettings())
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert NAME in raised.value.message
     assert str(tmp_path) not in raised.value.message
@@ -322,7 +329,7 @@ def test_a_file_changed_during_the_load_is_refused(
     closed: list[str] = []
     _install_fake_llama(monkeypatch, during_load=lambda: change(file), closed=closed)
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder.load(NAME, checked, 1024)
+        LlamaEmbedder.load(NAME, checked, 1024, ComputeSettings())
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert raised.value.message == f"{NAME} has a file that changed while it was loaded"
     assert raised.value.__cause__ is None
@@ -336,7 +343,7 @@ def test_an_accepted_model_is_not_closed(
     _install_fake_llama(monkeypatch, closed=closed)
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
-    LlamaEmbedder.load(NAME, verified(file), 1024)
+    LlamaEmbedder.load(NAME, verified(file), 1024, ComputeSettings())
     assert "model" not in closed
 
 
@@ -355,7 +362,7 @@ def test_the_digest_is_the_stores_and_the_file_is_not_read(
     with monkeypatch.context() as patched:
         patched.setattr("builtins.open", refused)
         patched.setattr(Path, "open", refused)
-        embedder = LlamaEmbedder.load(NAME, checked, 1024)
+        embedder = LlamaEmbedder.load(NAME, checked, 1024, ComputeSettings())
     assert embedder.fingerprint.model_digest == "cd" * 32
     assert file_identity(file) == checked.identity
 
@@ -368,7 +375,7 @@ def test_load_turns_a_file_llama_cpp_cannot_load_into_backend_failed_without_a_p
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder.load(NAME, verified(file), 1024)
+        LlamaEmbedder.load(NAME, verified(file), 1024, ComputeSettings())
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert NAME in raised.value.message
     assert str(tmp_path) not in raised.value.message
@@ -388,7 +395,7 @@ def test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path(
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder.load(NAME, verified(file), 1024)
+        LlamaEmbedder.load(NAME, verified(file), 1024, ComputeSettings())
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert "not available" in raised.value.message
     assert str(tmp_path) not in raised.value.message
@@ -399,7 +406,8 @@ def test_load_turns_an_unreadable_file_into_backend_failed_without_a_path(
 ) -> None:
     _install_fake_llama(monkeypatch)
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder.load(NAME, verified(tmp_path / "missing.gguf"), 1024)
+        missing = verified(tmp_path / "missing.gguf")
+        LlamaEmbedder.load(NAME, missing, 1024, ComputeSettings())
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert str(tmp_path) not in raised.value.message
 
@@ -410,11 +418,11 @@ def test_load_refuses_a_context_beyond_what_the_model_was_trained_for(
     loads = _install_fake_llama(monkeypatch, trained=2048)
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
-    fits = LlamaEmbedder.load(NAME, verified(file), 2048)
+    fits = LlamaEmbedder.load(NAME, verified(file), 2048, ComputeSettings())
     assert fits.fingerprint.dimension == DIMENSION
     assert len(loads) == 1
     with pytest.raises(Failure) as raised:
-        LlamaEmbedder.load(NAME, verified(file), 4096)
+        LlamaEmbedder.load(NAME, verified(file), 4096, ComputeSettings())
     # Refused from the file's header: nothing was allocated for 4096.
     assert len(loads) == 1
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
@@ -430,7 +438,7 @@ def test_load_goes_on_when_the_model_does_not_state_its_trained_context(
     _install_fake_llama(monkeypatch, trained=trained)
     file = tmp_path / "model.gguf"
     file.write_bytes(b"x")
-    embedder = LlamaEmbedder.load(NAME, verified(file), 4096)
+    embedder = LlamaEmbedder.load(NAME, verified(file), 4096, ComputeSettings())
     assert embedder.encode(["a"]).shape == (1, DIMENSION)
 
 
@@ -490,3 +498,25 @@ def test_the_class_of_a_backend_error_is_logged_and_its_text_is_not(
             _embedder(Broken()).encode(["text"])
     assert "RuntimeError" in caplog.text and NAME in caplog.text
     assert SECRET not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("compute", "threads", "layers"),
+    [(ComputeSettings(), 4, -1), (ComputeSettings(threads=3, gpu_layers=0), 3, 0)],
+)
+def test_the_options_passed_to_llama_cpp(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    compute: ComputeSettings,
+    threads: int,
+    layers: int,
+) -> None:
+    loads = _install_fake_llama(monkeypatch)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    file = tmp_path / "model.gguf"
+    file.write_bytes(b"x")
+    LlamaEmbedder.load(NAME, verified(file), 1024, compute)
+    assert [
+        (load["n_threads"], load["n_threads_batch"], load["n_gpu_layers"])
+        for load in loads
+    ] == [(threads, threads, layers)]

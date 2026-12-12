@@ -11,6 +11,7 @@ from agent_pfc.core.common.models import VerifiedModel
 from agent_pfc.core.common.settings import (
     ClientSettings,
     CompactionSettings,
+    ComputeSettings,
     LoggingSettings,
     ModelChoice,
     ModelMode,
@@ -69,18 +70,22 @@ class Loads:
     """Stands in for the two load methods, recording what they were given."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.embedder: list[tuple[str, VerifiedModel, int]] = []
-        self.inference: list[tuple[str, VerifiedModel, int]] = []
+        self.embedder: list[tuple[str, VerifiedModel, int, ComputeSettings]] = []
+        self.inference: list[tuple[str, VerifiedModel, int, ComputeSettings]] = []
         self.error: Failure | None = None
 
-        def embedder(name: str, file: VerifiedModel, context: int) -> object:
-            self.embedder.append((name, file, context))
+        def embedder(
+            name: str, file: VerifiedModel, context: int, compute: ComputeSettings
+        ) -> object:
+            self.embedder.append((name, file, context, compute))
             if self.error:
                 raise self.error
             return ("embedder", name)
 
-        def inference(name: str, file: VerifiedModel, context: int) -> object:
-            self.inference.append((name, file, context))
+        def inference(
+            name: str, file: VerifiedModel, context: int, compute: ComputeSettings
+        ) -> object:
+            self.inference.append((name, file, context, compute))
             if self.error:
                 raise self.error
             return ("inference", name)
@@ -222,3 +227,13 @@ def test_each_model_is_loaded_with_the_context_size_of_its_setting(
     build_inference_model(_settings(), FakeStore())
     assert loads.embedder[1][2] == 2048
     assert loads.inference[1][2] == 8192
+
+
+def test_each_loader_gets_its_own_compute_settings(loads: Loads) -> None:
+    embedding = ComputeSettings(threads=2, gpu_layers=0)
+    inference = ComputeSettings(threads=7, gpu_layers=5)
+    settings = _settings(embedding_compute=embedding, inference_compute=inference)
+    build_embedder(settings, FakeStore())
+    build_inference_model(settings, FakeStore())
+    assert loads.embedder[0][3] is embedding
+    assert loads.inference[0][3] is inference
