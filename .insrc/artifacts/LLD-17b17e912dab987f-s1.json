@@ -78,6 +78,13 @@
         "choice": "Add Story acceptance criteria",
         "rationale": "User chose the three fixes as the criteria: ac1 device names, ac2 checkpoint docstring and same-session test, ac3 identifier rule documented; each proved by its own test.",
         "resolvedAt": "2026-12-12T05:39:52.945Z"
+      },
+      "q8535be43": {
+        "question": "alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; s3 scored against the three fixes.",
+        "status": "resolved",
+        "choice": "Score only the three fixes",
+        "rationale": "User chose the three fixes as the criteria; there are no Epic constraints or shared contracts for this standalone story.",
+        "resolvedAt": "2026-12-12T05:40:14.607Z"
       }
     }
   },

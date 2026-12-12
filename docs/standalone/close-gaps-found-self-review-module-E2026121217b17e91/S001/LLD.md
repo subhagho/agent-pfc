@@ -174,6 +174,8 @@ In is_portable_name_part, fold the part with Unicode compatibility normalisation
   - **resolved**: Obtain analyzer evidence — User chose to run the analyzer; the bundle located the symbols and tests but listed no callers, so the invariants still rest partly on grep. _(2026-12-12T05:39:23.481Z)_
 - `q0c15fb0f` — ts1 partial: the Story has no acceptance criteria; ac1 to ac3 are the three fixes of the issue.
   - **resolved**: Add Story acceptance criteria — User chose the three fixes as the criteria: ac1 device names, ac2 checkpoint docstring and same-session test, ac3 identifier rule documented; each proved by its own test. _(2026-12-12T05:39:52.945Z)_
+- `q8535be43` — alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; s3 scored against the three fixes.
+  - **resolved**: Score only the three fixes — User chose the three fixes as the criteria; there are no Epic constraints or shared contracts for this standalone story. _(2026-12-12T05:40:14.607Z)_
 
 ## Citations
 
