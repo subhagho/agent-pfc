@@ -1,5 +1,6 @@
 """Loading the settings file."""
 
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from agent_pfc.core.common.locations import Locations
 from agent_pfc.core.common.settings import (
     ClientSettings,
     CompactionSettings,
+    ComputeSettings,
     LoggingSettings,
     ModelChoice,
     ModelMode,
@@ -535,3 +537,68 @@ def test_a_bad_context_size_in_the_file_names_the_setting_and_not_the_value(
     message = _rejection(locations)
     assert message.startswith(f"models.{name}.context_tokens "), message
     assert "private" not in message
+
+
+@pytest.mark.parametrize("name", ["inference", "embedding"])
+@pytest.mark.parametrize(
+    ("table", "chosen"),
+    [("", None), (LOCAL_TABLE, LOCAL), (EXTERNAL_TABLE, EXTERNAL)],
+)
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        ("threads = 3\n", ComputeSettings(threads=3)),
+        ("gpu_layers = 0\n", ComputeSettings(gpu_layers=0)),
+        ("threads = 1\ngpu_layers = 20\n", ComputeSettings(threads=1, gpu_layers=20)),
+    ],
+)
+def test_threads_and_gpu_layers_of_each_model(
+    locations: Locations,
+    name: str,
+    table: str,
+    chosen: ModelChoice | None,
+    lines: str,
+    expected: ComputeSettings,
+) -> None:
+    settings = _load(locations, f"[models.{name}]\n{table}{lines}")
+    assert getattr(settings, f"{name}_compute") == expected
+    other = "embedding" if name == "inference" else "inference"
+    assert getattr(settings, f"{other}_compute") == ComputeSettings()
+    # Set without a choice, they keep the default model.
+    default = INFERENCE if name == "inference" else EMBEDDING
+    assert getattr(settings, f"{name}_model") == (chosen or default)
+
+
+@pytest.mark.parametrize("name", ["inference", "embedding"])
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("threads", "0"),
+        ("threads", "true"),
+        ("threads", "2.5"),
+        ("threads", '"private"'),
+        ("gpu_layers", "-2"),
+        ("gpu_layers", "false"),
+        ("gpu_layers", '"private"'),
+    ],
+)
+def test_a_bad_compute_setting_in_the_file_names_the_key_and_not_the_value(
+    locations: Locations, name: str, key: str, value: str
+) -> None:
+    _write(locations, f"[models.{name}]\n{key} = {value}\n")
+    message = _rejection(locations)
+    assert message.startswith(f"models.{name}.{key} "), message
+    assert "private" not in message
+
+
+def test_the_readme_describes_threads_and_gpu_layers() -> None:
+    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    section = readme.split("## Model settings", 1)[1].split("\n## ", 1)[0]
+    for text in ("threads", "gpu_layers", "half the cores", "cannot hold", "to 0"):
+        assert text in section, text
+    block = section.split("```toml\n", 1)[1].split("```", 1)[0]
+    # What the README shows as the defaults is what an absent file gives.
+    for name in ("inference", "embedding"):
+        table = tomllib.loads(block)["models"][name]
+        assert table["gpu_layers"] == ComputeSettings().gpu_layers
+        assert "threads" not in table

@@ -47,6 +47,24 @@ class ModelChoice:
 
 
 @dataclass(frozen=True, kw_only=True)
+class ComputeSettings:
+    """What a local model computes with. It names only its own field."""
+
+    # None means half the machine's cores, and at least one.
+    threads: int | None = None
+    # How many of the model's layers run on a GPU: -1 is all of them, 0 none.
+    gpu_layers: int = -1
+
+    def __post_init__(self) -> None:
+        if self.threads is not None:
+            _require_count("threads", self.threads)
+        layers = self.gpu_layers
+        # bool is a subclass of int.
+        if not isinstance(layers, int) or isinstance(layers, bool) or layers < -1:
+            raise _invalid("gpu_layers must be a whole number, -1 or more")
+
+
+@dataclass(frozen=True, kw_only=True)
 class ServerSettings:
     """Where the memory server listens."""
 
@@ -169,6 +187,8 @@ class Settings:
     # How many tokens each model is loaded to hold at once.
     inference_context_tokens: int = DEFAULT_INFERENCE_CONTEXT_TOKENS
     embedding_context_tokens: int = DEFAULT_EMBEDDING_CONTEXT_TOKENS
+    inference_compute: ComputeSettings = field(default_factory=ComputeSettings)
+    embedding_compute: ComputeSettings = field(default_factory=ComputeSettings)
 
     def __post_init__(self) -> None:
         for name, value, expected in (
@@ -179,6 +199,8 @@ class Settings:
             ("compaction", self.compaction, CompactionSettings),
             ("logging", self.logging, LoggingSettings),
             ("client", self.client, ClientSettings),
+            ("models.inference", self.inference_compute, ComputeSettings),
+            ("models.embedding", self.embedding_compute, ComputeSettings),
         ):
             if not isinstance(value, expected):
                 raise _invalid(f"{name} must be a {expected.__name__}")

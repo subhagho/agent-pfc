@@ -14,6 +14,7 @@ from agent_pfc.core.common.settings import (
     DEFAULT_INFERENCE_CONTEXT_TOKENS,
     ClientSettings,
     CompactionSettings,
+    ComputeSettings,
     LoggingSettings,
     ModelChoice,
     ModelMode,
@@ -87,8 +88,11 @@ def _read(file: Path) -> dict[str, Any]:
 def _settings(document: dict[str, Any], log_directory: str) -> Settings:
     _require_known(document, _TOP_NAMES, "")
     models = _table(document, "models", "models", _MODEL_NAMES)
-    embedding = _model_table(models, "embedding", "context_tokens")
-    inference = _model_table(models, "inference", "send_history", "context_tokens")
+    compute = _names(ComputeSettings)
+    embedding = _model_table(models, "embedding", "context_tokens", *compute)
+    inference = _model_table(
+        models, "inference", "send_history", "context_tokens", *compute
+    )
     # Each may be set alone, which keeps the default model.
     embedding_tokens, embedding = _taken(
         embedding, "context_tokens", DEFAULT_EMBEDDING_CONTEXT_TOKENS
@@ -97,6 +101,8 @@ def _settings(document: dict[str, Any], log_directory: str) -> Settings:
         inference, "context_tokens", DEFAULT_INFERENCE_CONTEXT_TOKENS
     )
     send_history, inference = _taken(inference, "send_history", False)
+    embedding_compute, embedding = _compute(embedding, "embedding")
+    inference_compute, inference = _compute(inference, "inference")
     logging = _section(document, "logging", LoggingSettings)
     level = logging.get("level")
     if isinstance(level, str) and level in list(ActivityLevel):
@@ -107,6 +113,8 @@ def _settings(document: dict[str, Any], log_directory: str) -> Settings:
         send_history=send_history,
         inference_context_tokens=inference_tokens,
         embedding_context_tokens=embedding_tokens,
+        inference_compute=inference_compute,
+        embedding_compute=embedding_compute,
         server=ServerSettings(**_section(document, "server", ServerSettings)),
         archive_sessions=document.get("archive_sessions", False),
         retrieval=RetrievalSettings(
@@ -128,6 +136,20 @@ def _taken(
         return default, table
     value = table.pop(key)
     return value, table or None
+
+
+def _compute(
+    table: dict[str, Any] | None, name: str
+) -> tuple[ComputeSettings, dict[str, Any] | None]:
+    """The compute settings in a model table, and the table without them."""
+    values: dict[str, Any] = {}
+    for key in _names(ComputeSettings):
+        if table is not None and key in table:
+            values[key], table = _taken(table, key, None)
+    try:
+        return ComputeSettings(**values), table
+    except Failure as failure:
+        raise _invalid(f"models.{name}.{failure.message}") from failure
 
 
 def _model_table(

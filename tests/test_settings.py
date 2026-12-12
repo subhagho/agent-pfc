@@ -13,6 +13,7 @@ from agent_pfc.core.common.failures import Failure
 from agent_pfc.core.common.settings import (
     ClientSettings,
     CompactionSettings,
+    ComputeSettings,
     LoggingSettings,
     ModelChoice,
     ModelMode,
@@ -66,6 +67,7 @@ def test_declared_defaults_match_the_design() -> None:
     ("definition", "names"),
     [
         (ModelChoice, "mode provider model file"),
+        (ComputeSettings, "threads gpu_layers"),
         (ServerSettings, "host port"),
         (RetrievalSettings, "candidates max_results min_score"),
         (CompactionSettings, "interval_minutes purge_after_days"),
@@ -75,7 +77,8 @@ def test_declared_defaults_match_the_design() -> None:
             (
                 "embedding_model inference_model send_history server "
                 "archive_sessions retrieval compaction logging client "
-                "inference_context_tokens embedding_context_tokens"
+                "inference_context_tokens embedding_context_tokens "
+                "inference_compute embedding_compute"
             ),
         ),
         (ActivityRecord, "at process level event message"),
@@ -352,3 +355,31 @@ def test_a_bad_context_size_is_refused_naming_its_setting(
 def test_the_smallest_context_size_is_accepted() -> None:
     allowed = replace(SETTINGS, inference_context_tokens=512)
     assert allowed.inference_context_tokens == 512
+
+
+def test_compute_settings() -> None:
+    assert ComputeSettings() == ComputeSettings(threads=None, gpu_layers=-1)
+    assert SETTINGS.inference_compute == ComputeSettings()
+    assert SETTINGS.embedding_compute == ComputeSettings()
+    for threads in (None, 1, 64):
+        assert ComputeSettings(threads=threads).threads == threads
+    for layers in (-1, 0, 100):
+        assert ComputeSettings(gpu_layers=layers).gpu_layers == layers
+
+
+@pytest.mark.parametrize("value", [0, -1, True, 2.0, "4"])
+def test_a_bad_thread_count_is_refused_naming_it(value: object) -> None:
+    arguments: dict[str, Any] = {"threads": value}
+    assert_invalid("threads", lambda: ComputeSettings(**arguments))
+
+
+@pytest.mark.parametrize("value", [-2, True, 1.0, "0", None])
+def test_a_bad_gpu_layer_count_is_refused_naming_it(value: object) -> None:
+    arguments: dict[str, Any] = {"gpu_layers": value}
+    assert_invalid("gpu_layers", lambda: ComputeSettings(**arguments))
+
+
+@pytest.mark.parametrize("name", ["inference", "embedding"])
+def test_settings_refuse_compute_settings_of_another_type(name: str) -> None:
+    changes: dict[str, Any] = {f"{name}_compute": {"threads": 4}}
+    assert_invalid(f"models.{name}", lambda: replace(SETTINGS, **changes))
