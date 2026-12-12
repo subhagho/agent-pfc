@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-d633b2c9-9e94-4507-80c7-4e1b4deddd6b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.503Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Check the built wheel, then the whole suite",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t7",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "cdb75263dd0256c160e8380b0a3b93f9cb17d4e2e5a166ae32a1f3edd3bc5486",
+        "at": "2026-12-12T10:25:00.011Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.505Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Check the built wheel, then the whole suite",
+    "summary": "Add a test that builds the wheel with uv build and checks manifest.toml is in it and that the manifest loads from it, skipped with a stated reason when the build cannot run, and run the whole suite, mypy and the line limit.",
+    "size": "S",
+    "order": 8,
+    "acceptanceChecks": [
+      "A wheel built into a tmp_path holds agent_pfc/core/models/manifest.toml and the manifest read from it equals the packaged manifest",
+      "The test is skipped, and says why, when uv build cannot run",
+      "The new test modules (test_models_lock.py, test_models_packaging.py and the local-server tests) are collected by pytest, and the run on this machine reports how many of them were skipped",
+      "The whole test suite passes, mypy reports no issues, and no line in src/ or tests/ is longer than 88 characters",
+      "The architecture test still holds: only the fetcher module imports httpx and the models package depends on common and utils only"
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "A built wheel holds manifest.toml and load_packaged_manifest reads it"
+      },
+      {
+        "level": "integration",
+        "name": "tests/: the whole test suite passes"
+      }
+    ],
+    "planTaskId": "t8"
+  },
+  "citations": []
+}

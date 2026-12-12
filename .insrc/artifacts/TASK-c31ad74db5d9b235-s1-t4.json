@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-9f80e0c0-f83c-4960-9d20-5aac39ddb7b3",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.485Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Continue a download from the bytes already on disk",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "57bc24c0de93ad2b009d9bd89529deef38993a0a8653013980090cb76174448e",
+        "at": "2026-12-12T08:35:51.485Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.487Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Continue a download from the bytes already on disk",
+    "summary": "Make HttpxFetcher open a destination that holds a prefix of the file for append, ask for the range from its size, and start again from byte 0 when the host answers 416 or 200; state the continue rule in the ModelFetcher docstring in common.",
+    "size": "M",
+    "order": 4,
+    "acceptanceChecks": [
+      "A destination of N bytes makes the first request ask for bytes=N- and the bytes written after it make the whole file",
+      "A destination of 0 bytes behaves as an absent one",
+      "A 416 to the continuing range, or a 200 to a range, truncates the destination and takes the file from byte 0",
+      "The ModelFetcher docstring says a fetcher continues after the bytes it finds or starts again from zero, and the protocol's signature is unchanged"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "ModelFetcher docstring states the continue rule"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

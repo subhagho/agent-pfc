@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 13,
+        "contentHash": "29fda54ad1552369e95d23756e46a208e33405e650ef52884cc89001aa3a8bd3",
+        "at": "2026-12-12T12:53:33.300Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 13,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T13:31:25.088Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-3288420b-c0c4-47c9-a4fb-6a7ba894b402",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:37:22.525Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "revision": 13,
+    "updatedAt": "2026-12-12T12:52:50.314Z",
+    "authoredBy": "controller",
+    "standalone": true,
+    "epicSlug": "fix-module-2-defects-found-critical"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      },
+      {
+        "id": "t5",
+        "passed": true
+      },
+      {
+        "id": "t6",
+        "passed": true
+      },
+      {
+        "id": "t7",
+        "passed": true
+      },
+      {
+        "id": "t8",
+        "passed": true
+      }
+    ],
+    "testRecord": {
+      "md": "docs/standalone/fix-module-2-defects-found-critical-E20261211c31ad74d/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/models.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_fetcher.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_manifest.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_store.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/models/lock.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_lock.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/models/httpx_fetcher.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/models/store.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/https_host.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_packaging.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_resume.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T12:52:50.314Z"
+      }
+    ],
+    "commit": "936e30d",
+    "summary": "The eight fixes of the issue are built, then three faults a self-review found are fixed (commit 936e30d): a whole .part left by a download that stopped after its last byte now takes the final name with no request; a .part is named for its pin and the parts other pins left are removed by the next download; a lock wait below 0 is refused when the store is made. A test now kills a download part way and runs it again. Differs from the design: the part is <file>.<first 16 characters of the pin's checksum>.part, not <file>.part, so a .part left by the old store is removed, not continued; a bad revision is invalid_configuration, not invalid_input. Beyond the design: a compressed answer is refused, a linked .part is removed, and the lock wait defaults to 1 hour. Known limit: a process that waits for another's download says nothing while it waits. Resume was checked once against Hugging Face, before these three fixes. Not tested on Windows or Linux. No automated code review."
+  },
+  "citations": []
+}

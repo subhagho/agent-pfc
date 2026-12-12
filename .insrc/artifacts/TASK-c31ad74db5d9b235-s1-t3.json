@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-8412f33b-840a-4642-9f5a-a7d4439366ce",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.482Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Retry a range after 429 and 5xx answers",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "c61d0456c064ad36212dfb275a891c5601c4b46e2278e027fbc4ae530a70dc38",
+        "at": "2026-12-12T08:35:51.482Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.483Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Retry a range after 429 and 5xx answers",
+    "summary": "Make HttpxFetcher ask again for a range answered 429 or a 5xx status, a bounded number of times, waiting the Retry-After seconds up to a cap and the plain retry wait otherwise, and add the max_retry_after parameter; update the test that pinned a 503 failing at once.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "A range answered 429 or 503 is asked for again up to retries times, then the fetch fails with backend_failed naming the status",
+      "A Retry-After of whole seconds is waited, cut to max_retry_after, and any other value falls back to the plain retry wait; 0 asks again at once and still counts",
+      "A status that is no answer to a range, such as 404, is still not asked for again",
+      "max_retry_after is refused when negative; the constructor's other parameters and defaults are unchanged"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "The Retry-After reader accepts whole seconds, caps them, and falls back to the plain wait"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

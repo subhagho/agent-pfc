@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-12c50b19-919b-4ff6-b7af-97376526179b",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.498Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "State and test the redirect rule against a local HTTPS server",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "3521f161e7ac4d40d182b3cae2540d03255a7047a2be5fa264db084a31474866",
+        "at": "2026-12-12T08:35:51.498Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.500Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "State and test the redirect rule against a local HTTPS server",
+    "summary": "Reword the httpx_fetcher.py module docstring to state the redirect rule (HTTPS only, only Range and Accept-Encoding are sent, the SHA-256 is the safeguard), and add the redirect-with-Range, header and cookie tests; the cookie test must fail when the cookie-stripping line is replaced with pass.",
+    "size": "M",
+    "order": 7,
+    "acceptanceChecks": [
+      "A redirect to another HTTPS host carries the Range header and only the Range and Accept-Encoding headers, with no cookie and no credential",
+      "Replacing the cookie-stripping line in the redirect guard with pass makes the cookie test fail",
+      "A redirect to a URL that is not HTTPS is refused and not requested",
+      "The module docstring states the redirect rule and says the SHA-256 is the safeguard for where the bytes come from"
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "A cookie set while redirecting is not sent back: the test fails when the cookie line is replaced with pass"
+      },
+      {
+        "level": "integration",
+        "name": "HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range"
+      }
+    ],
+    "planTaskId": "t7"
+  },
+  "citations": []
+}

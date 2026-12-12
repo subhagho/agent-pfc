@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-3e6db47a-3079-4fd6-b06f-3f7e1d5ed008",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.493Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Add the host parameter and test resume, retry and bad bodies against a local HTTPS server",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "748205c7a8c549363c12a2019d9460f65659a645e53c11ccadca13d203080097",
+        "at": "2026-12-12T08:35:51.493Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.495Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Add the host parameter and test resume, retry and bad bodies against a local HTTPS server",
+    "summary": "Give HttpxFetcher the host parameter and add a test fixture of a local HTTPS server with a certificate made by openssl, then prove resume, retry, a short body and a body compressed against Accept-Encoding identity against it.",
+    "size": "M",
+    "order": 6,
+    "acceptanceChecks": [
+      "HttpxFetcher(host=...) sends its requests to that host, and the default is the Hugging Face URL",
+      "Against the local server a fetch resumes from the size of a partial file, and retries a 429 and a 503 honouring Retry-After",
+      "Against the local server a short body and a body compressed against Accept-Encoding identity each end in a backend failure or a whole file, as the fetcher's rules say, and never a silent partial file",
+      "The tests are skipped, and say why, when openssl is not on the path"
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "HttpxFetcher resumes a partial file from its size against a local server that honours ranges"
+      },
+      {
+        "level": "integration",
+        "name": "HttpxFetcher retries 429 and 503 and honours Retry-After against a local server"
+      },
+      {
+        "level": "integration",
+        "name": "HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range"
+      }
+    ],
+    "planTaskId": "t6"
+  },
+  "citations": []
+}

@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-aeb736bf-ba5d-45dd-ba05-8aa3d0281af4",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.476Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Accept only a full commit hash as a revision",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "c398768d5042da372e86b3a2d84a775f97b6055bfcd078e1475b47b220258d2b",
+        "at": "2026-12-12T10:24:59.961Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.478Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Accept only a full commit hash as a revision",
+    "summary": "Make ManifestEntry refuse any revision that is not 40 lowercase hexadecimal characters, naming the field and never the value, and move the tests that used another revision to a hash.",
+    "size": "S",
+    "order": 1,
+    "acceptanceChecks": [
+      "A revision of a branch name, a short hash, 'refs/pr/1', '..' or 40 uppercase hexadecimal characters is refused with invalid_configuration naming revision, and the message never repeats the value",
+      "Both packaged revisions still load, and the manifest loader reports a bad revision under its entry",
+      "The existing tests that used revision 'abc123' and 'refs/pr/1' use a 40 character hash and still test what they tested"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "ManifestEntry accepts only a 40 lowercase hexadecimal revision, and the error never repeats it"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

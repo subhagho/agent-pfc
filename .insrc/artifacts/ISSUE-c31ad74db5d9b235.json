@@ -1,0 +1,112 @@
+{
+  "meta": {
+    "workflow": "issue",
+    "runId": "wf-1796965977589-onqhau",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T05:13:24.386Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 26796,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "issueHash": "c31ad74db5d9b235",
+    "epicSlug": "fix-module-2-defects-found-critical",
+    "standalone": true,
+    "magnitude": "sized",
+    "kind": "defect",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "75633af3bf84a81ecf304e6d331db729c1b2a9ec306d88ac9b97167f0d036487",
+        "at": "2026-12-11T05:13:24.389Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T05:17:27.966Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "parentRef": {
+      "epicHash": "c31ad74db5d9b235",
+      "slug": "EPIC-c31ad74db5d9b235"
+    },
+    "tracker": {
+      "adapter": "github",
+      "epicStatus": "open",
+      "storyStatus": {
+        "s1": "open"
+      },
+      "lastSyncedAt": "2026-12-12T10:25:22.223Z"
+    }
+  },
+  "body": {
+    "title": "Fix the module 2 defects found by the critical review",
+    "reproduction": "Found by a read-only review of module 2 on 2026-12-10, from the code and the tests. (1) Start a download of the 3.3 GB Gemma file, kill the process at 2.5 GB, and start it again: the store deletes the .part file and fetches the 3.3 GB again. (2) A host answering one range with 503 or 429 fails the whole download, and the test at tests/test_models_fetcher.py pins that. (3) Two processes call ensure for a model that is absent: the second raises 'has a download in progress' instead of waiting for the first. (4) A manifest entry with revision 'main' loads, so the pin rests on the SHA-256 alone. (5) The redirect guard follows a redirect to any HTTPS host. (6) On Windows any OSError from msvcrt.locking is reported as a download in progress. (7) Replacing the cookie-stripping line in the redirect guard with pass leaves all 48 fetcher tests passing (reproduced by the reviewer), and the fetcher tests use only httpx.MockTransport. (8) Whether manifest.toml is in a built wheel has not been checked.",
+    "rootCause": "(1) LocalModelStore._download unlinks any .part and creates an empty one while holding the lock, so the resume of HttpxFetcher works only inside one process. (2) HttpxFetcher._download retries only httpx.TransportError; a 429 or 5xx status is raised at once. (3) try_lock returns False when the lock is held and _download raises on it, although its comment says the process waited. (4) ManifestEntry.revision is checked as non-blank text, and the URL is built with quote(revision, safe='') which leaves dots alone. (5) The request hook _guard refuses non-HTTPS URLs only. (6) lock.py returns False for any OSError from msvcrt.locking. (7) The cookie test sets its cookie on a path the redirect does not share, so the line cannot matter; no test uses a real server. (8) Nothing builds a wheel in the tests.",
+    "fixIntent": "Keep a partly written download between runs and continue it from its size, checking the whole file against the pin at the end and starting again if the check fails. Retry a range after 429 and 5xx answers, a bounded number of times and honouring Retry-After up to a cap. Make a process that finds the lock held wait for it for a bounded time and then look at the file again, failing only if the wait runs out. Accept only a full commit hash as a revision and put it in the URL safely. Limit what a redirect may reach, or state in the design and test that the SHA-256 is the safeguard. On Windows treat only lock-contention errors as 'held by another' and report others as they are. Add tests that fail when the cookie guard is removed, and tests against a local HTTP server for a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range. Check that manifest.toml is in a built wheel. Out of scope: letting configuration add models beyond the packaged pins, and Windows and Linux runtime verification."
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/store.py:40-62"
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/httpx_fetcher.py:105-140"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/lock.py:31-36"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/models.py:44-48"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/httpx_fetcher.py:209-213"
+    },
+    {
+      "id": "c6",
+      "kind": "code",
+      "ref": "tests/test_models_fetcher.py:88-105"
+    },
+    {
+      "id": "c7",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#13-modules-to-design"
+    }
+  ]
+}

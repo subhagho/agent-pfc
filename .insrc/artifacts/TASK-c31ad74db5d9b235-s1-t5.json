@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-7025d57a-0d21-462b-aa90-6a0cfd2e2bdc",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T08:35:51.489Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Keep the part file, wait for the lock, and refetch once on a failed check",
+      "parent": {
+        "entityId": "STORY-c31ad74db5d9b235-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-c31ad74db5d9b235-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-c31ad74db5d9b235-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "f8d763622bb851f3adfa5cd01c8f83b4f7e9ecce24dad1e9482ee63a99ed23a6",
+        "at": "2026-12-12T08:35:51.489Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:51.491Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Keep the part file, wait for the lock, and refetch once on a failed check",
+    "summary": "Make LocalModelStore keep a .part instead of deleting it, wait for the lock with a bounded wait before it looks at the file again, and, when a continued part fails the SHA-256 check, remove it and fetch once from byte 0; rewrite the two store tests whose behaviour the LLD reverses.",
+    "size": "M",
+    "order": 5,
+    "acceptanceChecks": [
+      "A .part left by an interrupted download is handed to the fetcher with its bytes, not deleted",
+      "A second ensure that runs in a second thread while the first holds the lock waits, hashes the file again, and returns it, and the fetcher is called once; when the wait runs out it raises backend_failed 'has a download in progress'",
+      "A continued part that fails the check is removed and fetched once from zero; a file that fails after a fetch from zero is refused with 'was downloaded with the wrong checksum' and not fetched a third time",
+      "The final name is taken only through os.replace after the check, and a failed download leaves what was at the path"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "LocalModelStore keeps a .part, hands it to the fetcher, refetches once from zero when a continued part fails the check, and fails when a fetch from zero fails it"
+      },
+      {
+        "level": "integration",
+        "name": "Two processes call ensure for an absent model and the second waits and gets the file"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}
