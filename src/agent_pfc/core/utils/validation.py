@@ -17,6 +17,12 @@ _RESERVED_NAMES = frozenset(
 )
 
 
+# Characters that reorder how a name is shown without being control characters.
+_DIRECTION_CONTROLS = frozenset(
+    "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+)
+
+
 def require_text(field: str, value: object) -> str:
     """A string, not blank, that can be stored and sent.
 
@@ -57,18 +63,28 @@ def require_offset_time(field: str, value: object) -> str:
 
 
 def require_identifier(field: str, value: object) -> str:
-    """Text that stays one name wherever it is used, such as a file or table name.
+    """Text that stays one name on Windows, Linux and macOS, as a file or table name.
 
-    So it holds no control character and no '/' or backslash, and is not '.' or
-    '..'.
+    So it holds no control or direction-control character, no '/', backslash or
+    colon, does not start with a space, and is not '.', '..' or a name that
+    `is_portable_name_part` refuses.
     """
     text = require_text(field, value)
-    separated = "/" in text or "\\" in text
-    control = any(unicodedata.category(character) == "Cc" for character in text)
-    if separated or control or text in (".", ".."):
+    separated = any(character in text for character in "/\\:")
+    unprintable = any(
+        unicodedata.category(character) == "Cc" or character in _DIRECTION_CONTROLS
+        for character in text
+    )
+    if (
+        separated
+        or unprintable
+        or text.startswith(" ")
+        or not is_portable_name_part(text)
+    ):
         raise _invalid(
-            f"{field} must be a name with no '/', backslash or control character, "
-            "and not '.' or '..'"
+            f"{field} must be a name that is one file name on every platform: no "
+            "'/', backslash, colon or control character, no leading space, not "
+            "ending in a dot or a space, and not a reserved name"
         )
     return text
 
@@ -103,8 +119,16 @@ def require_relative_path(
 
 
 def _is_path_part(part: str) -> bool:
-    # A trailing dot or space is dropped by Windows; this covers '.' and '..'.
-    if not part.strip() or part.endswith((".", " ")):
+    return bool(part.strip()) and is_portable_name_part(part)
+
+
+def is_portable_name_part(part: str) -> bool:
+    """Whether Windows, Linux and macOS all keep `part` as the name it is.
+
+    Windows drops a trailing dot or space, which also covers '.' and '..', and
+    takes a device name for a device whatever its case or extension.
+    """
+    if part.endswith((".", " ")):
         return False
     return part.split(".")[0].rstrip(" ").upper() not in _RESERVED_NAMES
 

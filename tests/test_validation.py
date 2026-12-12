@@ -130,9 +130,33 @@ def test_other_path_is_rejected_naming_the_field_without_repeating_it(
 
 @pytest.mark.parametrize(
     "value",
-    ["a/b", "a\\b", ".", "..", "a\nb", "a\tb", "a\x7fb", "a\x85b", " ", None],
+    [
+        "a/b",
+        "a\\b",
+        ".",
+        "..",
+        "...",
+        "a\nb",
+        "a\tb",
+        "a\x7fb",
+        "a\x85b",
+        " ",
+        None,
+        "x:y",
+        "C:",
+        "CON",
+        "aux",
+        "Nul.txt",
+        "com1.tar.gz",
+        "a.",
+        "a ",
+        " a",
+        "a\u202eb",
+        "a\u2066b",
+        "a\u200fb",
+    ],
 )
-def test_require_identifier_refuses_separators_dot_segments_and_control_characters(
+def test_require_identifier_refuses_what_is_not_one_name_everywhere(
     value: object,
 ) -> None:
     with pytest.raises(Failure) as raised:
@@ -141,9 +165,19 @@ def test_require_identifier_refuses_separators_dot_segments_and_control_characte
     assert str(raised.value).startswith("agent ")
 
 
-@pytest.mark.parametrize("value", ["claude", "p-1", "a.b", "...", "sam smith", "二"])
+@pytest.mark.parametrize(
+    "value",
+    ["claude", "claude-code", "p-1", "a.b", "sam smith", "二", "console", "com0"]
+    + ["0b1f6c52-4f2e-4c53-9d0e-2f1c9a3b7e10"],
+)
 def test_require_identifier_returns_a_plain_name_unchanged(value: str) -> None:
     assert require_identifier("agent", value) is value
+
+
+def test_the_error_of_require_identifier_does_not_repeat_the_value() -> None:
+    with pytest.raises(Failure) as raised:
+        require_identifier("agent", "secret:value")
+    assert "secret" not in str(raised.value)
 
 
 def test_the_require_text_docstring_does_not_claim_path_safety() -> None:
