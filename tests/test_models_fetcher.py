@@ -3,6 +3,7 @@
 import gzip
 import inspect
 import re
+import socket
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from functools import partial
@@ -900,3 +901,67 @@ def test_a_redirect_of_a_local_server_carries_the_range(
         ("/content", "bytes=0-3"),
     ]
     assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_redirect_to_another_https_host_carries_only_range_and_accept_encoding(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    with https_host(trusted, partial(part_of, PAYLOAD)) as content:
+        elsewhere = content.url.replace("127.0.0.1", "localhost") + "/content"
+        sent_on = Reply(302, headers={"Location": elsewhere, "Set-Cookie": "a=secret"})
+        with https_host(trusted, lambda request: sent_on) as first:
+            fetcher = HttpxFetcher(range_bytes=4, host=first.url)
+            fetcher.fetch(ENTRY, tmp_path / "part")
+    assert [r.headers["range"] for r in content.asked] == [
+        "bytes=0-3",
+        "bytes=4-7",
+        "bytes=8-9",
+    ]
+    for request in content.asked:
+        names = {name.lower() for name in request.headers}
+        # Nothing of the fetcher's own but the two, and nothing that says who asks.
+        every_request_has = {"host", "accept", "connection", "user-agent"}
+        assert names - every_request_has == {"range", "accept-encoding"}
+        assert request.headers["accept-encoding"] == "identity"
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_cookie_set_while_redirecting_is_not_sent_back(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    def answer(request: Asked) -> Reply:
+        if request.path == FILE_PATH:
+            # For every path of this host, so that the client would send it back.
+            cookie = "session=secret; Path=/; Secure"
+            return Reply(302, headers={"Location": "/content", "Set-Cookie": cookie})
+        return part_of(PAYLOAD, request)
+
+    with https_host(trusted, answer) as host:
+        HttpxFetcher(range_bytes=4, host=host.url).fetch(ENTRY, tmp_path / "part")
+    # The redirected requests, and those for the later ranges.
+    assert len(host.asked) == 6
+    assert [r.headers["cookie"] for r in host.asked] == [None] * 6
+
+
+def test_a_redirect_to_a_plain_address_is_refused_and_never_connected_to(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    with socket.create_server(("127.0.0.1", 0)) as plain:
+        location = f"http://127.0.0.1:{plain.getsockname()[1]}/content"
+        sent_on = Reply(302, headers={"Location": location})
+        with https_host(trusted, lambda request: sent_on) as host:
+            with pytest.raises(Failure) as raised:
+                HttpxFetcher(host=host.url).fetch(ENTRY, tmp_path / "part")
+        plain.setblocking(False)
+        with pytest.raises(BlockingIOError):
+            plain.accept()
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert "not HTTPS" in raised.value.message
+
+
+def test_the_module_states_the_redirect_rule() -> None:
+    stated = " ".join((httpx_fetcher.__doc__ or "").split())
+    assert "a redirect is followed to any host, over HTTPS only" in stated
+    assert "has the Range and the Accept-Encoding it was asked with" in stated
+    assert "no cookie and no credential" in stated
+    assert "SHA-256 the store checks is the safeguard" in stated

@@ -2,11 +2,19 @@
 
 The one module of this package that knows the host and the library. It asks for
 the pinned revision and follows where the host sends that request, which for a
-large file is a content server, over HTTPS only. A file is asked for in ranges,
-because a proxy may hold back one answer of several gigabytes for good, and a
-range that fails is asked for again from the last byte written, as is one a busy
-host turns away. A destination that already holds the start of the file is
-continued after those bytes. It does not check the bytes: the store does.
+large file is a content server.
+
+The redirect rule: a redirect is followed to any host, over HTTPS only. The
+request sent on has the Range and the Accept-Encoding it was asked with, beside
+what every request has (Host, Accept, Connection and User-Agent), and no cookie
+and no credential. Nothing here vouches for the host it reaches: the SHA-256 the
+store checks is the safeguard for where the bytes come from.
+
+A file is asked for in ranges, because a proxy may hold back one answer of
+several gigabytes for good, and a range that fails is asked for again from the
+last byte written, as is one a busy host turns away. A destination that already
+holds the start of the file is continued after those bytes. It does not check
+the bytes: the store does.
 """
 
 import re
