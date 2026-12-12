@@ -3,12 +3,11 @@
 A file is kept at model_dir/provider/model/file and hashed on every call:
 nothing about an earlier check is remembered. A download goes to <file>.part
 under a lock on <file>.lock, and takes the final name only after it has the
-pinned checksum.
+pinned checksum. A .part left by a download that stopped is kept and continued.
 """
 
 import hashlib
 import os
-from contextlib import suppress
 from pathlib import Path, PurePath
 
 from agent_pfc.core.common.failures import Failure, FailureKind
@@ -17,16 +16,26 @@ from agent_pfc.core.common.settings import ModelChoice
 from agent_pfc.core.models.lock import try_lock
 from agent_pfc.core.models.manifest import ModelManifest
 
+# How long to wait for another process's download: enough for the largest pinned
+# file at about 1 MB a second. A process that dies frees its lock at once.
+LOCK_WAIT_SECONDS = 3600.0
+
 
 class LocalModelStore:
     """The ModelStore for one model folder."""
 
     def __init__(
-        self, model_dir: PurePath, manifest: ModelManifest, fetcher: ModelFetcher
+        self,
+        model_dir: PurePath,
+        manifest: ModelManifest,
+        fetcher: ModelFetcher,
+        *,
+        lock_wait: float = LOCK_WAIT_SECONDS,
     ) -> None:
         self._model_dir = Path(model_dir)
         self._manifest = manifest
         self._fetcher = fetcher
+        self._lock_wait = lock_wait
 
     def ensure(self, choice: ModelChoice) -> PurePath:
         """The path of the file of `choice`, whose SHA-256 equals its pin."""
@@ -40,29 +49,40 @@ class LocalModelStore:
     def _download(self, pin: ManifestEntry, path: Path) -> None:
         """Put the pinned file at `path`, leaving what is there if that fails."""
         part = path.with_name(f"{path.name}.part")
+        lock = path.with_name(f"{path.name}.lock")
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            with try_lock(path.with_name(f"{path.name}.lock")) as held:
+            with try_lock(lock, wait=self._lock_wait) as held:
                 if not held:
                     raise _failed(pin, "has a download in progress")
                 # Another process may have finished while this one waited.
                 if _digest(path, pin) == pin.sha256:
                     return
-                # With the lock held, a .part is left from a download that died.
-                part.unlink(missing_ok=True)
-                part.open("xb").close()
-                try:
-                    self._fetch(pin, part)
-                    if _digest(part, pin) != pin.sha256:
-                        raise _failed(pin, "was downloaded with the wrong checksum")
-                    os.replace(part, path)
-                finally:
-                    # Gone after a successful replace. A failure to remove it
-                    # must not hide the failure being raised.
-                    with suppress(OSError):
-                        part.unlink(missing_ok=True)
+                # Never written through: it would change the file it points at.
+                if part.is_symlink():
+                    part.unlink()
+                # With the lock held, a .part is from a download that stopped.
+                continued = part.is_file() and part.stat().st_size > 0
+                right = self._fetch_checked(pin, part)
+                if not right and continued:
+                    # The bytes found may be what was wrong: once, from zero.
+                    right = self._fetch_checked(pin, part)
+                if not right:
+                    raise _failed(pin, "was downloaded with the wrong checksum")
+                os.replace(part, path)
         except OSError:
             raise _failed(pin, "cannot be written") from None
+
+    def _fetch_checked(self, pin: ManifestEntry, part: Path) -> bool:
+        """Fetch into `part`, and say whether it then holds the pinned file.
+
+        A wrong file is removed. A fetch that fails leaves what it wrote.
+        """
+        self._fetch(pin, part)
+        if _digest(part, pin) == pin.sha256:
+            return True
+        part.unlink(missing_ok=True)
+        return False
 
     def _fetch(self, pin: ManifestEntry, destination: Path) -> None:
         try:
