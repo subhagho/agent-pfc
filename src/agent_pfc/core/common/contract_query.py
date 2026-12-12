@@ -16,7 +16,7 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.storage import Matches, ScoredEntry
 from agent_pfc.core.utils.validation import (
     require_identifier,
-    require_relative_path,
+    require_path_shape,
     require_text,
 )
 
@@ -39,7 +39,9 @@ class PhraseQueryRequest:
 
     With no paths only global and project entries are asked for; each path adds
     the modules that contain it, and the empty path, the project folder, adds
-    none. With no user no personal entries are asked for.
+    none. A path may hold a name that no module may hold, such as a device name
+    on Windows; the module lookup leaves that name out. With no user no
+    personal entries are asked for.
     """
 
     version: ContractVersion
@@ -56,7 +58,7 @@ class PhraseQueryRequest:
         if not isinstance(self.paths, tuple):
             raise _invalid("paths must be a tuple of paths")
         for path in self.paths:
-            require_relative_path("paths", path, allow_project_root=True)
+            require_path_shape("paths", path, allow_project_root=True)
         if (
             not isinstance(self.phrases, tuple)
             or not self.phrases

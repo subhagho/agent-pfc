@@ -101,6 +101,27 @@ def require_model_name(field: str, value: object) -> str:
     return str(value)
 
 
+def require_path_shape(
+    field: str, value: object, *, allow_project_root: bool = False
+) -> str:
+    """A relative path as text: parts joined by '/', none blank, '.' or '..'.
+
+    It has no drive and no backslash. Whether each name can be held on every
+    platform is for `require_relative_path`.
+    """
+    if allow_project_root and value == "":
+        return ""
+    path = require_text(field, value)
+    drive = len(path) > 1 and path[0] in ascii_letters and path[1] == ":"
+    # A leading or trailing '/' shows up as an empty part.
+    if drive or "\\" in path or not all(map(_is_path_shape, path.split("/"))):
+        raise _invalid(
+            f"{field} must be a relative path inside the project, using '/', with no "
+            "part that is blank, '.' or '..'"
+        )
+    return path
+
+
 def require_relative_path(
     field: str, value: object, *, allow_project_root: bool = False
 ) -> str:
@@ -109,12 +130,8 @@ def require_relative_path(
     No part is blank, ends in a dot or a space, or is a Windows device name.
     `allow_project_root` also accepts the empty text, the project folder itself.
     """
-    if allow_project_root and value == "":
-        return ""
-    path = require_text(field, value)
-    drive = len(path) > 1 and path[0] in ascii_letters and path[1] == ":"
-    # A leading or trailing '/' shows up as an empty part.
-    if drive or "\\" in path or not all(map(_is_path_part, path.split("/"))):
+    path = require_path_shape(field, value, allow_project_root=allow_project_root)
+    if not all(map(is_portable_name_part, path.split("/"))):
         raise _invalid(
             f"{field} must be a relative path inside the project, using '/', with no "
             "part that is blank, ends in a dot or a space, or is a reserved name"
@@ -122,8 +139,8 @@ def require_relative_path(
     return path
 
 
-def _is_path_part(part: str) -> bool:
-    return bool(part.strip()) and is_portable_name_part(part)
+def _is_path_shape(part: str) -> bool:
+    return bool(part.strip()) and part not in (".", "..")
 
 
 def is_portable_name_part(part: str) -> bool:

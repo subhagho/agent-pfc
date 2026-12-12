@@ -53,6 +53,7 @@ from agent_pfc.core.common.entries import (
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import Located, RegisterOutcome, RemoveOutcome
 from agent_pfc.core.common.projects import Eligibility
+from agent_pfc.core.identity.modules import modules_containing
 from agent_pfc.core.common.storage import (
     ChangeResult,
     ChangeStatus,
@@ -495,3 +496,42 @@ def test_a_to_checkpoint_behind_from_checkpoint_is_refused() -> None:
 @pytest.mark.parametrize("paths", [("",), ("", "src/a")])
 def test_phrase_query_paths_accept_the_project_folder(paths: tuple[str, ...]) -> None:
     assert query(paths=paths).paths == paths
+
+
+@pytest.mark.parametrize(
+    "paths",
+    [
+        ("src/a.py", "drivers/aux.c"),
+        ("con", "nul/x", "a./b", "a /b"),
+        ("src/a:b", "COM1.txt"),
+    ],
+)
+def test_a_query_with_a_reserved_name_path_is_accepted_and_the_lookup_skips_it(
+    paths: tuple[str, ...],
+) -> None:
+    request = query(paths=paths)
+    assert request.paths == paths
+    listed = modules_containing(request.paths)
+    assert not {"aux.c", "con", "nul", "COM1.txt"} & set(listed)
+    assert all("/aux.c" not in module for module in listed)
+
+
+def test_the_lookup_of_a_query_with_a_reserved_name_lists_the_other_modules() -> None:
+    request = query(paths=("src/a.py", "drivers/aux.c"))
+    assert modules_containing(request.paths) == ("src", "src/a.py", "drivers")
+
+
+@pytest.mark.parametrize(
+    "path", ["/abs", "a\\b", "c:/d", "a//b", "a/", "a/./b", "a/../b", " ", "a/ /b"]
+)
+def test_a_query_path_that_is_not_a_relative_path_is_still_refused(path: str) -> None:
+    assert_invalid("paths", lambda: query(paths=(path,)))
+
+
+def test_a_module_scope_for_a_folder_with_a_reserved_name_is_still_refused() -> None:
+    assert_invalid(
+        "module_path",
+        lambda: ScopeKey(
+            reach=Reach.MODULE, project=PROJECT_ID, module_path="drivers/aux"
+        ),
+    )
