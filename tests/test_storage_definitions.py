@@ -317,6 +317,14 @@ def test_change_refuses_repeated_retirements() -> None:
     )
 
 
+def test_a_change_refuses_a_from_checkpoint_of_another_session() -> None:
+    for other in (checkpoint(1, session="s-2"), checkpoint(1, agent="codex")):
+        refused(
+            "from_checkpoint",
+            lambda: Change(from_checkpoint=other, to_checkpoint=checkpoint(2)),
+        )
+
+
 def test_a_backward_checkpoint_of_the_same_file_is_accepted_by_a_change() -> None:
     backward = Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(1))
     assert backward.to_checkpoint.position == 1

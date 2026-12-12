@@ -258,3 +258,9 @@ def test_require_identifier_accepts_names_that_only_hold_a_device_name(
     name: str,
 ) -> None:
     assert require_identifier("agent", name) == name
+
+
+def test_the_require_identifier_docstring_states_its_reason_and_its_open_risk() -> None:
+    text = " ".join((require_identifier.__doc__ or "").split())
+    assert "one file name on every platform" in text
+    assert "No agent's own id format has been checked" in text

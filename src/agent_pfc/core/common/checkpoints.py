@@ -15,8 +15,7 @@ class Checkpoint:
     """Where to proceed from in one session of one agent.
 
     `position` is the offset in `file` where the next read of the session starts,
-    in the unit of that agent's history reader. Nothing else compares positions:
-    a position may be lower than an earlier one, as when the file was rewritten.
+    in the unit of that agent's history reader. Nothing else compares positions.
     """
 
     agent: str

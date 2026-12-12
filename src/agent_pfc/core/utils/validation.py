@@ -76,6 +76,10 @@ def require_identifier(field: str, value: object) -> str:
     So it holds no control or direction-control character and none of
     / \\ : < > " | ? *, does not start with a space, and is not '.', '..' or a
     name that `is_portable_name_part` refuses.
+
+    The rule is made for names that are one file name on every platform. No
+    agent's own id format has been checked against it: an id that holds one of
+    those characters is refused.
     """
     text = require_text(field, value)
     separated = any(character in text for character in _RESERVED_CHARACTERS)
