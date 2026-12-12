@@ -92,6 +92,13 @@
         "choice": "Configurable host",
         "rationale": "User chose to add the host parameter, default the Hugging Face URL, so tests can use a local HTTPS server.",
         "resolvedAt": "2026-12-12T06:40:25.768Z"
+      },
+      "q1171cbfb": {
+        "question": "The built-wheel and local-server tests need `uv build` and `openssl` on the path. When either is missing the test is skipped with a stated reason and the whole-suite test still passes: is a skip acceptable, or must the test fail when the tool is missing?",
+        "status": "resolved",
+        "choice": "Allow explicit skips",
+        "rationale": "User chose to skip with a stated reason when openssl or uv build is missing.",
+        "resolvedAt": "2026-12-12T06:40:37.013Z"
       }
     }
   },

@@ -331,6 +331,8 @@ A retry-after parser and bounded retry policy go into a utils module, and the lo
   - **resolved**: Accept explicit proxy criteria — User chose to score only the issue's fixes; there are no Epic constraints or shared contracts for this standalone story. _(2026-12-12T06:40:08.245Z)_
 - `q0afd5e8b` — Should HttpxFetcher take a host parameter so tests can aim it at a local HTTPS server, or should the tests use the mock transport only? The design adds the parameter (default the Hugging Face URL), which widens the constructor by one keyword.
   - **resolved**: Configurable host — User chose to add the host parameter, default the Hugging Face URL, so tests can use a local HTTPS server. _(2026-12-12T06:40:25.768Z)_
+- `q1171cbfb` — The built-wheel and local-server tests need `uv build` and `openssl` on the path. When either is missing the test is skipped with a stated reason and the whole-suite test still passes: is a skip acceptable, or must the test fail when the tool is missing?
+  - **resolved**: Allow explicit skips — User chose to skip with a stated reason when openssl or uv build is missing. _(2026-12-12T06:40:37.013Z)_
 
 ## Citations
 
