@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1797057644303-732rbg",
+    "runId": "wf-1797068312840-2huwhs",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-12T06:42:52.224Z",
+    "createdAt": "2026-12-12T09:40:13.527Z",
     "epicCreatedAt": "2026-12-11T05:13:24.386Z",
     "standalone": true,
     "attribution": {
@@ -12,11 +12,11 @@
           "role": "(client)",
           "tier": "core",
           "runner": "cli-claude",
-          "model": "unknown"
+          "model": "claude-sonnet-5-5"
         }
       ]
     },
-    "elapsedMs": 127715,
+    "elapsedMs": 100504,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "c31ad74db5d9b235",
@@ -28,9 +28,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "8ecce7aa127f63be5c2fe0d33f6b6785278d2bc15d8ddadefe99e50f9a0892f6",
-        "at": "2026-12-12T06:42:52.287Z",
+        "number": 2,
+        "contentHash": "65a6fe573801dc2be5f0710123e05527a604331c849bf6d8a7cd57bd296fd037",
+        "at": "2026-12-12T09:40:13.593Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -39,22 +39,22 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-12T08:35:50.715Z"
+        "at": "2026-12-12T10:24:59.166Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "176b3dd5b15aae10afce0000da3fa0692cc128e7"
+    "revision": 2,
+    "rangeBase": "622d55cbd656ac693f69397e84de73457e60f644"
   },
   "body": {
     "summary": {
@@ -70,7 +70,7 @@
         "order": 1,
         "dependsOn": [],
         "acceptanceChecks": [
-          "A revision of a branch name, a short hash, 'refs/pr/1', '..' or 40 uppercase hexadecimal characters is refused with invalid_input naming revision, and the message never repeats the value",
+          "A revision of a branch name, a short hash, 'refs/pr/1', '..' or 40 uppercase hexadecimal characters is refused with invalid_configuration naming revision, and the message never repeats the value",
           "Both packaged revisions still load, and the manifest loader reports a bad revision under its entry",
           "The existing tests that used revision 'abc123' and 'refs/pr/1' use a 40 character hash and still test what they tested"
         ],
@@ -290,7 +290,7 @@
           "A wheel built into a tmp_path holds agent_pfc/core/models/manifest.toml and the manifest read from it equals the packaged manifest",
           "The test is skipped, and says why, when uv build cannot run",
           "The new test modules (test_models_lock.py, test_models_packaging.py and the local-server tests) are collected by pytest, and the run on this machine reports how many of them were skipped",
-          "The whole test suite passes, mypy reports no issues, and no line is longer than 88 characters",
+          "The whole test suite passes, mypy reports no issues, and no line in src/ or tests/ is longer than 88 characters",
           "The architecture test still holds: only the fetcher module imports httpx and the models package depends on common and utils only"
         ],
         "derivedFrom": [

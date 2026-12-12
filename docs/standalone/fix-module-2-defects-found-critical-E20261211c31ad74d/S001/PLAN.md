@@ -25,21 +25,21 @@ The build changes five source files in small steps: the manifest revision rule, 
 
 | # | Task | Size | Status | Depends on | Tests | Derived from |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | **`t1`** Accept only a full commit hash as a revision | S | — | — | unit: ManifestEntry accepts only a 40 lowercase hexadecimal revision, and the error never repeats it | [[c1]] [[c2]] [[c4]] |
-| 2 | **`t2`** Let try_lock wait, and report only contention as held | M | — | — | unit: try_lock waits for a holder up to its wait and then yields False; wait 0 tries once; unit: The Windows lock classifier counts EACCES, EDEADLK and winerror 33 as contention and nothing else | [[c1]] [[c3]] [[c4]] |
-| 3 | **`t3`** Retry a range after 429 and 5xx answers | M | — | — | unit: The Retry-After reader accepts whole seconds, caps them, and falls back to the plain wait | [[c1]] [[c2]] [[c3]] |
-| 4 | **`t4`** Continue a download from the bytes already on disk | M | — | `t3` | unit: ModelFetcher docstring states the continue rule | [[c1]] [[c2]] [[c3]] [[c4]] |
-| 5 | **`t5`** Keep the part file, wait for the lock, and refetch once on a failed check | M | — | `t2`, `t4` | unit: LocalModelStore keeps a .part, hands it to the fetcher, refetches once from zero when a continued part fails the check, and fails when a fetch from zero fails it; integration: Two processes call ensure for an absent model and the second waits and gets the file | [[c1]] [[c2]] [[c3]] [[c4]] |
-| 6 | **`t6`** Add the host parameter and test resume, retry and bad bodies against a local HTTPS server | M | — | `t3`, `t4` | integration: HttpxFetcher resumes a partial file from its size against a local server that honours ranges; integration: HttpxFetcher retries 429 and 503 and honours Retry-After against a local server; integration: HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range | [[c1]] [[c2]] [[c3]] [[c5]] |
-| 7 | **`t7`** State and test the redirect rule against a local HTTPS server | M | — | `t6` | integration: A cookie set while redirecting is not sent back: the test fails when the cookie line is replaced with pass; integration: HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range | [[c1]] [[c2]] [[c3]] [[c5]] |
-| 8 | **`t8`** Check the built wheel, then the whole suite | S | — | `t1`, `t2`, `t3`, `t4`, `t5`, `t6`, `t7` | integration: A built wheel holds manifest.toml and load_packaged_manifest reads it; integration: tests/: the whole test suite passes | [[c1]] [[c4]] [[c5]] |
+| 1 | **`t1`** Accept only a full commit hash as a revision | S | approved r1 | — | unit: ManifestEntry accepts only a 40 lowercase hexadecimal revision, and the error never repeats it | [[c1]] [[c2]] [[c4]] |
+| 2 | **`t2`** Let try_lock wait, and report only contention as held | M | approved r1 | — | unit: try_lock waits for a holder up to its wait and then yields False; wait 0 tries once; unit: The Windows lock classifier counts EACCES, EDEADLK and winerror 33 as contention and nothing else | [[c1]] [[c3]] [[c4]] |
+| 3 | **`t3`** Retry a range after 429 and 5xx answers | M | approved r1 | — | unit: The Retry-After reader accepts whole seconds, caps them, and falls back to the plain wait | [[c1]] [[c2]] [[c3]] |
+| 4 | **`t4`** Continue a download from the bytes already on disk | M | approved r1 | `t3` | unit: ModelFetcher docstring states the continue rule | [[c1]] [[c2]] [[c3]] [[c4]] |
+| 5 | **`t5`** Keep the part file, wait for the lock, and refetch once on a failed check | M | approved r1 | `t2`, `t4` | unit: LocalModelStore keeps a .part, hands it to the fetcher, refetches once from zero when a continued part fails the check, and fails when a fetch from zero fails it; integration: Two processes call ensure for an absent model and the second waits and gets the file | [[c1]] [[c2]] [[c3]] [[c4]] |
+| 6 | **`t6`** Add the host parameter and test resume, retry and bad bodies against a local HTTPS server | M | approved r1 | `t3`, `t4` | integration: HttpxFetcher resumes a partial file from its size against a local server that honours ranges; integration: HttpxFetcher retries 429 and 503 and honours Retry-After against a local server; integration: HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range | [[c1]] [[c2]] [[c3]] [[c5]] |
+| 7 | **`t7`** State and test the redirect rule against a local HTTPS server | M | approved r1 | `t6` | integration: A cookie set while redirecting is not sent back: the test fails when the cookie line is replaced with pass; integration: HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range | [[c1]] [[c2]] [[c3]] [[c5]] |
+| 8 | **`t8`** Check the built wheel, then the whole suite | S | approved r1 | `t1`, `t2`, `t3`, `t4`, `t5`, `t6`, `t7` | integration: A built wheel holds manifest.toml and load_packaged_manifest reads it; integration: tests/: the whole test suite passes | [[c1]] [[c4]] [[c5]] |
 
 ### 2.1 TASK-c31ad74db5d9b235-s1-t1 — Accept only a full commit hash as a revision
 
 Make ManifestEntry refuse any revision that is not 40 lowercase hexadecimal characters, naming the field and never the value, and move the tests that used another revision to a hash.
 
 **Acceptance checks:**
-- A revision of a branch name, a short hash, 'refs/pr/1', '..' or 40 uppercase hexadecimal characters is refused with invalid_input naming revision, and the message never repeats the value
+- A revision of a branch name, a short hash, 'refs/pr/1', '..' or 40 uppercase hexadecimal characters is refused with invalid_configuration naming revision, and the message never repeats the value
 - Both packaged revisions still load, and the manifest loader reports a bad revision under its entry
 - The existing tests that used revision 'abc123' and 'refs/pr/1' use a 40 character hash and still test what they tested
 
@@ -112,7 +112,7 @@ Add a test that builds the wheel with uv build and checks manifest.toml is in it
 - A wheel built into a tmp_path holds agent_pfc/core/models/manifest.toml and the manifest read from it equals the packaged manifest
 - The test is skipped, and says why, when uv build cannot run
 - The new test modules (test_models_lock.py, test_models_packaging.py and the local-server tests) are collected by pytest, and the run on this machine reports how many of them were skipped
-- The whole test suite passes, mypy reports no issues, and no line is longer than 88 characters
+- The whole test suite passes, mypy reports no issues, and no line in src/ or tests/ is longer than 88 characters
 - The architecture test still holds: only the fetcher module imports httpx and the models package depends on common and utils only
 
 ## 3. Test-strategy coverage
