@@ -327,6 +327,8 @@ A retry-after parser and bounded retry policy go into a utils module, and the lo
   - **resolved**: Narrow the invariants — User chose to go on with grep and reading evidence; the invariants claim only what direct reading and grep establish. _(2026-12-12T06:39:01.646Z)_
 - `qa04821e2` — ts1 partial: the Story has no acceptance criteria; ac1 to ac8 are the fixes of the issue.
   - **resolved**: Adopt issue criteria — User chose the issue's fixes as the criteria: ac1 to ac8, each proved by its own test. _(2026-12-12T06:39:42.142Z)_
+- `q20ce4d37` — alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; the alternatives were scored against five criteria taken from the issue's fix groups and the protocol-compatibility rule.
+  - **resolved**: Accept explicit proxy criteria — User chose to score only the issue's fixes; there are no Epic constraints or shared contracts for this standalone story. _(2026-12-12T06:40:08.245Z)_
 
 ## Citations
 

@@ -78,6 +78,13 @@
         "choice": "Adopt issue criteria",
         "rationale": "User chose the issue's fixes as the criteria: ac1 to ac8, each proved by its own test.",
         "resolvedAt": "2026-12-12T06:39:42.142Z"
+      },
+      "q20ce4d37": {
+        "question": "alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; the alternatives were scored against five criteria taken from the issue's fix groups and the protocol-compatibility rule.",
+        "status": "resolved",
+        "choice": "Accept explicit proxy criteria",
+        "rationale": "User chose to score only the issue's fixes; there are no Epic constraints or shared contracts for this standalone story.",
+        "resolvedAt": "2026-12-12T06:40:08.245Z"
       }
     }
   },
