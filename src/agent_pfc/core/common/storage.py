@@ -6,10 +6,10 @@ These definitions name no product: the store design implements the interfaces.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 
@@ -51,6 +51,15 @@ class StoredVector:
         # Over bytes, so that it cannot be made writable again.
         copy = np.frombuffer(self.values.tobytes(), dtype=self.values.dtype)
         object.__setattr__(self, "values", copy)
+
+    def __reduce__(self) -> tuple[Callable[..., "StoredVector"], tuple[Any, ...]]:
+        # Copies and pickles are built again through the constructor, which checks
+        # the values and makes them read-only; the default would not.
+        return (_stored_vector, (self.fingerprint, self.values))
+
+
+def _stored_vector(fingerprint: EncoderFingerprint, values: np.ndarray) -> StoredVector:
+    return StoredVector(fingerprint=fingerprint, values=values)
 
 
 @dataclass(frozen=True, kw_only=True)

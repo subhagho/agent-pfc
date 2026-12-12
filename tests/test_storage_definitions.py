@@ -1,5 +1,7 @@
 """Vectors, terms, additions, changes, results, lookups and matches."""
 
+import copy
+import pickle
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -259,6 +261,40 @@ def test_writing_to_the_source_array_leaves_a_stored_vector_read_only() -> None:
         held.values[0] = 1.0
     with pytest.raises(ValueError):
         held.values.setflags(write=True)
+
+
+def _copies(held: StoredVector) -> dict[str, StoredVector]:
+    return {
+        "copy": copy.copy(held),
+        "deepcopy": copy.deepcopy(held),
+        "pickle": pickle.loads(pickle.dumps(held)),
+    }
+
+
+def test_a_stored_vector_stays_read_only_after_copy_deepcopy_and_pickle() -> None:
+    held = vector("a")
+    for name, made in _copies(held).items():
+        assert made is not held, name
+        assert made.fingerprint == held.fingerprint, name
+        np.testing.assert_array_equal(made.values, held.values)
+        assert not made.values.flags.writeable, name
+        with pytest.raises(ValueError):
+            made.values[0] = 1.0
+        with pytest.raises(ValueError):
+            made.values.setflags(write=True)
+
+
+def test_a_copy_of_a_stored_vector_owns_its_values() -> None:
+    held = vector("a")
+    made = copy.deepcopy(held)
+    assert not np.shares_memory(made.values, held.values)
+
+
+def test_a_stored_vector_that_does_not_fit_is_still_refused_after_rebuilding() -> None:
+    # The rebuild checks the values again, so state that no longer fits is refused.
+    other = replace(fake_fingerprint(), dimension=3)
+    reduced = vector("a").__reduce__()
+    refused("values", lambda: reduced[0](other, reduced[1][1]))
 
 
 def test_addition_refuses_repeated_term_texts() -> None:
