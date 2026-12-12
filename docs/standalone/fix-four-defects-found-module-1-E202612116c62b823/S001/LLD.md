@@ -235,6 +235,8 @@ Add a flag to the update request and the change that says the history file was r
 
 - `q3873faea` — ts1 partial: the Story has no acceptance criteria; ac1 in the test strategy was made up to hold all the tests.
   - **resolved**: Use the four fixes as the criteria: ac1 reserved-name query paths, ac2 backward checkpoint, ac3 identifier check, ac4 read-only vector copies; each proved by its own test, and the whole suite proves nothing else changed. — User chose this on 2026-12-12. _(2026-12-12T04:29:30.177Z)_
+- `qd03f2ddc` — alt2 partial: there are no Story criteria, Epic constraints or shared contracts to score the alternatives against.
+  - **resolved**: Define a provisional baseline — User chose to score against the four fixes (2026-12-12): a2 satisfies all four with one shared name rule; a1 satisfies all four but spells the rule twice; a3 violates the checkpoint fix by keeping the refusal. _(2026-12-12T04:29:46.595Z)_
 
 ## Citations
 

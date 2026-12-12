@@ -50,6 +50,13 @@
         "choice": "Use the four fixes as the criteria: ac1 reserved-name query paths, ac2 backward checkpoint, ac3 identifier check, ac4 read-only vector copies; each proved by its own test, and the whole suite proves nothing else changed.",
         "rationale": "User chose this on 2026-12-12.",
         "resolvedAt": "2026-12-12T04:29:30.177Z"
+      },
+      "qd03f2ddc": {
+        "question": "alt2 partial: there are no Story criteria, Epic constraints or shared contracts to score the alternatives against.",
+        "status": "resolved",
+        "choice": "Define a provisional baseline",
+        "rationale": "User chose to score against the four fixes (2026-12-12): a2 satisfies all four with one shared name rule; a1 satisfies all four but spells the rule twice; a3 violates the checkpoint fix by keeping the refusal.",
+        "resolvedAt": "2026-12-12T04:29:46.595Z"
       }
     }
   },
