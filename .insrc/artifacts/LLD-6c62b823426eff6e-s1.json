@@ -1,0 +1,420 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1797011484543-7y7inz",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T17:52:39.501Z",
+    "epicCreatedAt": "2026-12-11T17:41:19.456Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 74751,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "6c62b823426eff6e",
+    "epicSlug": "fix-four-defects-found-module-1",
+    "storyId": "s1",
+    "hldBaseRunId": "wf-1797011484543-7y7inz",
+    "hldEffectiveHash": "3aa3212a4458716e6fb3d9b830656d14bafbab2c351edfbc9759f126c63ccb79",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Fix four defects found in the module 1 self-review",
+    "standalone": true,
+    "sizeClass": "bugfix",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "c05a2ac0984d74c1cd17ece1d162d46a067b40e96435461ec95fd3c799b3c485",
+        "at": "2026-12-11T17:52:39.574Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1,
+    "questionResolutions": {
+      "q3873faea": {
+        "question": "ts1 partial: the Story has no acceptance criteria; ac1 in the test strategy was made up to hold all the tests.",
+        "status": "resolved",
+        "choice": "Use the four fixes as the criteria: ac1 reserved-name query paths, ac2 backward checkpoint, ac3 identifier check, ac4 read-only vector copies; each proved by its own test, and the whole suite proves nothing else changed.",
+        "rationale": "User chose this on 2026-12-12.",
+        "resolvedAt": "2026-12-12T04:29:30.177Z"
+      }
+    }
+  },
+  "body": {
+    "summary": {
+      "prose": "Four existing checks are corrected without a new public type. A search request accepts any relative path and the module lookup leaves out names no module may hold; a checkpoint behind the stored one is no longer refused; the identifier check refuses what Windows cannot hold as a name, sharing one rule with the path check; and a stored vector stays read-only after a copy or a pickle.",
+      "audience": "technical"
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Standalone feature — no parent HLD. Design directly against the repo, grounded on the s1 analyze passes. There are no HLD shared contracts to honour.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s1",
+        "owns": [],
+        "depends": [],
+        "internal": "Fix four defects found in the module 1 self-review"
+      },
+      "adjacentBoundaries": [],
+      "rolloutPhase": "standalone",
+      "nonFunctional": {}
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal",
+      "api": [
+        {
+          "name": "require_identifier",
+          "signature": "def require_identifier(field: str, value: object) -> str",
+          "parameters": [
+            {
+              "name": "field",
+              "type": "str",
+              "purpose": "Names the field in the error",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "object",
+              "purpose": "The text to check",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "str",
+            "meaning": "The value, unchanged"
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "The value is not text, has a '/', backslash or control character, a bidirectional control character, a colon, a reserved Windows name, a trailing dot or space or a leading space, or is '.' or '..'"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "An accepted value is one name on Windows, Linux and macOS"
+          ]
+        },
+        {
+          "name": "require_relative_path",
+          "signature": "def require_relative_path(field: str, value: object, *, allow_project_root: bool = False) -> str",
+          "parameters": [
+            {
+              "name": "field",
+              "type": "str",
+              "purpose": "Names the field in the error",
+              "optional": false
+            },
+            {
+              "name": "value",
+              "type": "object",
+              "purpose": "The path to check",
+              "optional": false
+            },
+            {
+              "name": "allow_project_root",
+              "type": "bool",
+              "purpose": "Accept the empty text",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "str",
+            "meaning": "The value, unchanged"
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "As before; it uses the same part rule as require_identifier"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Used where a name is stored; unchanged in what it accepts"
+          ]
+        },
+        {
+          "name": "PhraseQueryRequest.__post_init__",
+          "signature": "def __post_init__(self) -> None",
+          "parameters": [],
+          "returns": {
+            "type": "None",
+            "meaning": "Nothing"
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "A path is not text, is absolute, has a backslash, a drive, or a blank, '.' or '..' part"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "A path with a reserved name is accepted; modules_containing leaves it out"
+          ]
+        },
+        {
+          "name": "Checkpoint.is_at_or_after",
+          "signature": "def is_at_or_after(self, earlier: Checkpoint) -> bool",
+          "parameters": [
+            {
+              "name": "earlier",
+              "type": "Checkpoint",
+              "purpose": "The stored checkpoint",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "meaning": "Removed; no caller compares positions"
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "UpdateRequest and Change accept a to_checkpoint whose position is below the from_checkpoint's"
+          ]
+        },
+        {
+          "name": "StoredVector.__post_init__",
+          "signature": "def __post_init__(self) -> None",
+          "parameters": [],
+          "returns": {
+            "type": "None",
+            "meaning": "Nothing"
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "Unchanged"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The values array is read-only after copy.deepcopy and a pickle round trip, because both rebuild through the constructor"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "StoredVector",
+        "change": "invariant-change",
+        "details": "The values array stays read-only in every copy of the instance; a reduce hook rebuilds from fingerprint and values through the constructor.",
+        "callSites": [
+          "src/agent_pfc/core/common/storage.py:33"
+        ]
+      },
+      {
+        "entity": "Checkpoint",
+        "change": "invariant-change",
+        "details": "Position order is not checked in common; the docstring says only the history reader orders positions.",
+        "callSites": [
+          "src/agent_pfc/core/common/checkpoints.py:36",
+          "src/agent_pfc/core/common/contract_update.py:139",
+          "src/agent_pfc/core/common/storage.py:130"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "An identifier holds a colon, a reserved Windows name, a trailing dot or space, a leading space or a direction-control character",
+          "detection": "require_identifier tests the text against the shared name rule and raises invalid_input naming the field",
+          "response": "Refuse the value; the message does not repeat it",
+          "userImpact": "A caller sending such an agent, session, user, project or entry id is refused, which it was not before",
+          "recoverable": true
+        },
+        {
+          "scenario": "A query path is absolute, has a backslash, a drive or a blank, '.' or '..' part",
+          "detection": "PhraseQueryRequest.__post_init__ checks the path shape and raises invalid_input",
+          "response": "Refuse the request",
+          "userImpact": "Unchanged from today",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A query with paths ['src/a.py', 'drivers/aux.c']",
+          "expected": "Accepted; modules_containing gives ('drivers', 'src', 'src/a.py')"
+        },
+        {
+          "input": "A to_checkpoint of the same file with a smaller position than the from_checkpoint",
+          "expected": "Accepted by UpdateRequest and Change"
+        },
+        {
+          "input": "copy.deepcopy or a pickle round trip of a StoredVector",
+          "expected": "An equal vector whose values array cannot be written"
+        },
+        {
+          "input": "An identifier such as 'claude-code', a UUID or 'a b' with an inner space",
+          "expected": "Accepted, as before"
+        },
+        {
+          "input": "A module-scope entry for a folder named aux",
+          "expected": "Still refused where a name is stored"
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "What require_relative_path accepts and refuses is unchanged, so stored module paths stay as they were",
+          "source": "c1"
+        },
+        {
+          "text": "modules_containing leaves out a name no module may hold, with all below it",
+          "source": "c1"
+        },
+        {
+          "text": "A checkpoint of a different file is never taken as behind; every checkpoint field is still validated on construction",
+          "source": "c2"
+        },
+        {
+          "text": "An error message never repeats the value it refused",
+          "source": "c3"
+        },
+        {
+          "text": "StoredVector validates its values against the fingerprint on construction and copies them",
+          "source": "c4"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Each of the four corrected checks, and the existing checks they must not change",
+          "subjects": [
+            "A query with a reserved-name path is accepted and the module lookup leaves the name out",
+            "A backward checkpoint of the same file is accepted by UpdateRequest and Change",
+            "require_identifier refuses colon, reserved names, trailing dot or space, leading space and direction-control characters, and still accepts ordinary ids",
+            "A StoredVector stays read-only after copy.deepcopy and a pickle round trip"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "Nothing else changed: the whole suite, the type check and the line length",
+          "subjects": [
+            "tests/: the whole test suite passes"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "A query with a reserved-name path is accepted and the module lookup leaves the name out",
+            "A backward checkpoint of the same file is accepted by UpdateRequest and Change",
+            "require_identifier refuses colon, reserved names, trailing dot or space, leading space and direction-control characters, and still accepts ordinary ids",
+            "A StoredVector stays read-only after copy.deepcopy and a pickle round trip",
+            "tests/: the whole test suite passes"
+          ]
+        }
+      ],
+      "testFramework": "pytest"
+    },
+    "migration": {
+      "stateBefore": "A query refuses a whole request for one reserved-name path; a backward checkpoint is refused; require_identifier accepts names Windows cannot hold; a copied or unpickled StoredVector is writable. Nothing runs these checks yet: there is no server or update sender, and no stored data.",
+      "stateAfter": "A query accepts such paths; a backward checkpoint is accepted; require_identifier refuses unsafe names; every copy of a StoredVector is read-only.",
+      "migrationSteps": [
+        {
+          "order": 1,
+          "action": "Change the four checks and their docstrings in place and extend the existing tests",
+          "rollbackable": true
+        }
+      ],
+      "backwardCompat": "require_identifier refuses more values than before: a colon, a reserved Windows name, a trailing dot or space, a leading space or a direction-control character in an agent, session, user, project or entry id. Query paths and checkpoints are accepted more widely. No stored data exists yet, so no data is rewritten.",
+      "zeroDowntime": true,
+      "dataRewriteRequired": false
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Fix each defect where it lives",
+        "oneLineSummary": "Four small edits in the four existing modules, no new type or module.",
+        "approach": "Query paths are checked only for shape (relative, '/' separated, no blank part, no drive) and the module lookup skips what no module may hold; stored names keep the strict rule. The checkpoint comparison and its two callers' refusal are removed and the docstring corrected. require_identifier gains the Windows checks it lacks. StoredVector gets a reduce hook so copies and pickles rebuild through its constructor.",
+        "pros": [
+          "Smallest change that meets the issue",
+          "Each fix stays in the module that owns the rule"
+        ],
+        "cons": [
+          "The reserved-name rule is spelled in two functions in validation"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Ranked second: same size as a2 but spells the Windows name rule in two functions."
+      },
+      {
+        "id": "a2",
+        "name": "Share one name-safety check",
+        "oneLineSummary": "Put the Windows name rules in one helper used by require_identifier and require_relative_path.",
+        "approach": "Factor the reserved name, trailing dot or space and colon checks into one helper in validation, called by require_identifier for a whole name and by the path check per part, and apply the shape-only check to query paths. The other three fixes are as in a1.",
+        "pros": [
+          "One place for the Windows rules, so the two checks cannot drift"
+        ],
+        "cons": [
+          "Touches the working path check, which more code relies on"
+        ],
+        "costEstimate": "S"
+      },
+      {
+        "id": "a3",
+        "name": "Keep checkpoint order, add a reset",
+        "oneLineSummary": "Keep refusing a backward checkpoint but let a request mark that the file was rewritten.",
+        "approach": "Add a flag to the update request and the change that says the history file was rewritten, and accept a backward position only then.",
+        "pros": [
+          "Keeps protection against a stale update"
+        ],
+        "cons": [
+          "Adds a field to a public contract",
+          "The sender must know when a file was rewritten, which it cannot always tell"
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Adds a public field the sender cannot set reliably; the user chose to leave order to the history reader."
+      }
+    ],
+    "chosenAlternative": "a2",
+    "openQuestions": [
+      "ts1 partial: the Story has no acceptance criteria; ac1 in the test strategy was made up to hold all the tests.",
+      "alt2 partial: there are no Story criteria, Epic constraints or shared contracts to score the alternatives against."
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "Standalone Story; no other Story of this Epic has an approved BUILD.",
+      "storiesCovered": [],
+      "findings": "Not applicable.",
+      "sources": []
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_query.py:37"
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/checkpoints.py:36"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:59"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py:33"
+    }
+  ]
+}
