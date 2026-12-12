@@ -6,9 +6,19 @@ HOME_FOLDER holds the models folder, `.agent-pfc/models`, which the module 2
 store fills when a file is missing. Behind a TLS-intercepting proxy set
 SSL_CERT_FILE first. It needs the real files, takes minutes and several GB, and
 prints what it finds; it exits non-zero when a check fails.
+
+The models run on the GPU where llama.cpp can use one. To run it on the CPU,
+write HOME_FOLDER/.agent-pfc/config.toml with
+
+    [models.embedding]
+    gpu_layers = 0
+
+    [models.inference]
+    gpu_layers = 0
+
+Peak memory is not measured where Python has no resource module, as on Windows.
 """
 
-import resource
 import sys
 import time
 from pathlib import Path
@@ -52,10 +62,17 @@ def check(ok: bool, what: str) -> None:
         failed.append(what)
 
 
-def peak_mb() -> float:
+def peak_memory() -> str:
+    """The process's peak memory so far, or that it was not measured."""
+    if sys.platform == "win32":
+        return "not measured"
+    try:
+        import resource
+    except ImportError:
+        return "not measured"
     # ru_maxrss is bytes on macOS and kilobytes on Linux.
     scale = 1e6 if sys.platform == "darwin" else 1e3
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / scale
+    return f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / scale:.0f} MB"
 
 
 def main(home: Path, which: str) -> None:
@@ -65,6 +82,8 @@ def main(home: Path, which: str) -> None:
     store = LocalModelStore(locations.model_dir, manifest, HttpxFetcher(timeout=300.0))
     print(f"context sizes: {settings.embedding_context_tokens} embedding, "
           f"{settings.inference_context_tokens} inference")
+    print(f"gpu_layers: {settings.embedding_compute.gpu_layers} embedding, "
+          f"{settings.inference_compute.gpu_layers} inference")
     if which in ("embed", "all"):
         embed(settings, store, manifest)
     if which in ("infer", "all"):
@@ -101,7 +120,7 @@ def embed(settings, store, manifest) -> None:  # type: ignore[no-untyped-def]
         check(False, "a text over the limit is refused")
     except Failure as failure:
         check(failure.kind.value == "invalid_input", "a text over the limit is refused")
-    print(f"embedder peak memory {peak_mb():.0f} MB")
+    print(f"embedder peak memory {peak_memory()}")
 
 
 def infer(settings, store) -> None:  # type: ignore[no-untyped-def]
@@ -109,7 +128,7 @@ def infer(settings, store) -> None:  # type: ignore[no-untyped-def]
     model = build_inference_model(settings, store)
     limit = max_input_tokens(settings.inference_context_tokens)
     print(f"build_inference_model {time.time() - started:.1f}s, "
-          f"max_input_tokens {limit}, peak {peak_mb():.0f} MB")
+          f"max_input_tokens {limit}, peak {peak_memory()}")
     shape = {
         "type": "object",
         "properties": {"count": {"type": "integer"}},
@@ -133,7 +152,7 @@ def infer(settings, store) -> None:  # type: ignore[no-untyped-def]
         check(False, "input over the limit is refused")
     except Failure as failure:
         check(failure.kind.value == "invalid_input", "input over the limit is refused")
-    print(f"inference peak memory {peak_mb():.0f} MB")
+    print(f"inference peak memory {peak_memory()}")
 
 
 if __name__ == "__main__":
