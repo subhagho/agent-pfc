@@ -17,6 +17,9 @@ _RESERVED_NAMES = frozenset(
 )
 
 
+# Windows refuses these in a name; '/' and ':' also separate paths on other systems.
+_RESERVED_CHARACTERS = '/\\:<>"|?*'
+
 # Characters that reorder how a name is shown without being control characters.
 _DIRECTION_CONTROLS = frozenset(
     "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
@@ -65,12 +68,12 @@ def require_offset_time(field: str, value: object) -> str:
 def require_identifier(field: str, value: object) -> str:
     """Text that stays one name on Windows, Linux and macOS, as a file or table name.
 
-    So it holds no control or direction-control character, no '/', backslash or
-    colon, does not start with a space, and is not '.', '..' or a name that
-    `is_portable_name_part` refuses.
+    So it holds no control or direction-control character and none of
+    / \\ : < > " | ? *, does not start with a space, and is not '.', '..' or a
+    name that `is_portable_name_part` refuses.
     """
     text = require_text(field, value)
-    separated = any(character in text for character in "/\\:")
+    separated = any(character in text for character in _RESERVED_CHARACTERS)
     unprintable = any(
         unicodedata.category(character) == "Cc" or character in _DIRECTION_CONTROLS
         for character in text
@@ -82,9 +85,10 @@ def require_identifier(field: str, value: object) -> str:
         or not is_portable_name_part(text)
     ):
         raise _invalid(
-            f"{field} must be a name that is one file name on every platform: no "
-            "'/', backslash, colon or control character, no leading space, not "
-            "ending in a dot or a space, and not a reserved name"
+            f"{field} must be a name that is one file name on every platform: it "
+            "holds none of / \\ : < > \" | ? * or a control character, does not "
+            "start with a space, does not end in a dot or a space, and is not a "
+            "reserved name"
         )
     return text
 
