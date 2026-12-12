@@ -71,6 +71,13 @@
         "choice": "Narrow the invariants",
         "rationale": "User chose to go on with grep and reading evidence; the invariants claim only what direct reading and grep establish.",
         "resolvedAt": "2026-12-12T06:39:01.646Z"
+      },
+      "qa04821e2": {
+        "question": "ts1 partial: the Story has no acceptance criteria; ac1 to ac8 are the fixes of the issue.",
+        "status": "resolved",
+        "choice": "Adopt issue criteria",
+        "rationale": "User chose the issue's fixes as the criteria: ac1 to ac8, each proved by its own test.",
+        "resolvedAt": "2026-12-12T06:39:42.142Z"
       }
     }
   },

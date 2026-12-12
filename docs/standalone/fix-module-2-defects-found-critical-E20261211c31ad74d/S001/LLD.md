@@ -325,6 +325,8 @@ A retry-after parser and bounded retry policy go into a utils module, and the lo
   - **resolved**: Verify callers manually — User approved the LLD on grep evidence: store.py calls try_lock, tests/live/check_models.py builds LocalModelStore with HttpxFetcher and load_packaged_manifest. The analyzer listed no callers after a re-index attempt; the daemon log shows 236 unresolved calls (no-candidate) in the cross-file resolver. _(2026-12-12T06:38:13.159Z)_
 - `qa89988bd` — ep3 partial: the invariants cite c1 to c3, which rest on direct reading and grep and not on analyzer call-graph evidence.
   - **resolved**: Narrow the invariants — User chose to go on with grep and reading evidence; the invariants claim only what direct reading and grep establish. _(2026-12-12T06:39:01.646Z)_
+- `qa04821e2` — ts1 partial: the Story has no acceptance criteria; ac1 to ac8 are the fixes of the issue.
+  - **resolved**: Adopt issue criteria — User chose the issue's fixes as the criteria: ac1 to ac8, each proved by its own test. _(2026-12-12T06:39:42.142Z)_
 
 ## Citations
 
