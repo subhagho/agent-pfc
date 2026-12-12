@@ -13,6 +13,7 @@ import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.runtime.llama_inference import LlamaInferenceModel, max_input_tokens
+from verified_files import verified
 
 NAME = "huggingface/owner/chat"
 SECRET = "private-text"
@@ -185,6 +186,8 @@ def _install_fake_llama(
     monkeypatch: pytest.MonkeyPatch,
     load_error: Exception | None = None,
     trained: object = 131072,
+    during_load: Callable[[], object] | None = None,
+    closed: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     loads: list[dict[str, Any]] = []
 
@@ -193,8 +196,15 @@ def _install_fake_llama(
             if load_error is not None:
                 raise load_error
             # A look at the file's header is not a load of the model.
-            if not options.get("vocab_only"):
+            self._kind = "probe" if options.get("vocab_only") else "model"
+            if self._kind == "model":
                 loads.append(options)
+                if during_load is not None:
+                    during_load()
+
+        def close(self) -> None:
+            if closed is not None:
+                closed.append(self._kind)
 
         metadata = (
             {}
@@ -221,7 +231,7 @@ def test_load_sets_max_input_tokens_from_the_context_size(
     loads = _install_fake_llama(monkeypatch)
     file = tmp_path / "chat.gguf"
     file.write_bytes(b"x")
-    model = LlamaInferenceModel.load(NAME, file, context)
+    model = LlamaInferenceModel.load(NAME, verified(file), context)
     assert loads == [{"model_path": str(file), "n_ctx": context, "verbose": False}]
     assert model.max_input_tokens == max_input_tokens(context)
     # Room is left for the answer and the template.
@@ -230,13 +240,50 @@ def test_load_sets_max_input_tokens_from_the_context_size(
     assert model.complete("Do.", "text", SHAPE) == {}
 
 
+def rewritten(file: Path) -> None:
+    file.write_bytes(b"other model bytes")
+
+
+@pytest.mark.parametrize("change", [rewritten, Path.unlink])
+def test_a_file_changed_during_the_load_is_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    change: Callable[[Path], None],
+) -> None:
+    file = tmp_path / "chat.gguf"
+    file.write_bytes(b"model bytes")
+    checked = verified(file)
+    closed: list[str] = []
+    _install_fake_llama(monkeypatch, during_load=lambda: change(file), closed=closed)
+    with pytest.raises(Failure) as raised:
+        LlamaInferenceModel.load(NAME, checked, 4096)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert raised.value.message == f"{NAME} has a file that changed while it was loaded"
+    assert raised.value.__cause__ is None
+    assert closed.count("model") == 1
+
+
+def test_a_model_refused_after_it_was_loaded_is_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed: list[str] = []
+    _install_fake_llama(monkeypatch, closed=closed)
+    file = tmp_path / "chat.gguf"
+    file.write_bytes(b"x")
+    LlamaInferenceModel.load(NAME, verified(file), 4096)
+    assert "model" not in closed
+    with pytest.raises(Failure):
+        LlamaInferenceModel.load("no-provider", verified(file), 4096)
+    assert closed.count("model") == 1
+
+
 @pytest.mark.parametrize("error", [ValueError, RuntimeError, OSError])
 def test_load_turns_a_file_llama_cpp_cannot_load_into_backend_failed_without_a_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
 ) -> None:
     _install_fake_llama(monkeypatch, error(f"bad {tmp_path}"))
     with pytest.raises(Failure) as raised:
-        LlamaInferenceModel.load(NAME, tmp_path / "chat.gguf", 4096)
+        LlamaInferenceModel.load(NAME, verified(tmp_path / "chat.gguf"), 4096)
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert NAME in raised.value.message
     assert str(tmp_path) not in raised.value.message
@@ -254,7 +301,7 @@ def test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path(
     monkeypatch.delitem(sys.modules, "llama_cpp", raising=False)
     monkeypatch.setattr(sys, "meta_path", [Missing(), *sys.meta_path])
     with pytest.raises(Failure) as raised:
-        LlamaInferenceModel.load(NAME, tmp_path / "chat.gguf", 4096)
+        LlamaInferenceModel.load(NAME, verified(tmp_path / "chat.gguf"), 4096)
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert "not available" in raised.value.message
     assert str(tmp_path) not in raised.value.message
@@ -266,10 +313,10 @@ def test_load_refuses_a_context_beyond_what_the_model_was_trained_for(
     loads = _install_fake_llama(monkeypatch, trained=4096)
     file = tmp_path / "chat.gguf"
     file.write_bytes(b"x")
-    assert LlamaInferenceModel.load(NAME, file, 4096).max_input_tokens > 0
+    assert LlamaInferenceModel.load(NAME, verified(file), 4096).max_input_tokens > 0
     assert len(loads) == 1
     with pytest.raises(Failure) as raised:
-        LlamaInferenceModel.load(NAME, file, 8192)
+        LlamaInferenceModel.load(NAME, verified(file), 8192)
     # Refused from the file's header: nothing was allocated for 8192.
     assert len(loads) == 1
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
@@ -285,7 +332,7 @@ def test_load_goes_on_when_the_model_does_not_state_its_trained_context(
     _install_fake_llama(monkeypatch, trained=trained)
     file = tmp_path / "chat.gguf"
     file.write_bytes(b"x")
-    assert LlamaInferenceModel.load(NAME, file, 4096).max_input_tokens > 0
+    assert LlamaInferenceModel.load(NAME, verified(file), 4096).max_input_tokens > 0
 
 
 def test_the_class_of_a_backend_error_is_logged_and_its_text_is_not(

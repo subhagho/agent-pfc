@@ -7,12 +7,13 @@ model is loaded.
 import json
 import threading
 from collections.abc import Mapping
-from pathlib import PurePath
 from typing import Any, Protocol, cast
 
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.models import VerifiedModel
 from agent_pfc.core.runtime.context import require_loadable_context
 from agent_pfc.core.runtime.errors import backend_failed as _failed
+from agent_pfc.core.runtime.loading import accepting
 
 # Of the context, a quarter is left for the answer, which is also the most the
 # model may write; a fixed amount is left for the chat template around the input.
@@ -64,14 +65,14 @@ class LlamaInferenceModel:
 
     @classmethod
     def load(
-        cls, model_name: str, path: PurePath, context_tokens: int
+        cls, model_name: str, file: VerifiedModel, context_tokens: int
     ) -> "LlamaInferenceModel":
-        """Load the checked file at `path` for chat with a context of that size.
+        """Load the checked `file` for chat with a context of that size.
 
         Raises a backend_failed Failure naming the model, and no path or library
-        text, when llama.cpp is missing or cannot load the file; an
-        invalid_configuration Failure when the model was trained for fewer
-        tokens than `context_tokens`.
+        text, when llama.cpp is missing or cannot load the file, or the file
+        changed while it was loaded; an invalid_configuration Failure when the
+        model was trained for fewer tokens than `context_tokens`.
         """
         try:
             # mypy may run where llama_cpp is not installed; it ships its own types.
@@ -79,14 +80,17 @@ class LlamaInferenceModel:
         except (ImportError, OSError) as error:
             raise _failed(model_name, "llama.cpp is not available", error) from None
         try:
-            require_loadable_context(llama_cpp, model_name, path, context_tokens)
+            require_loadable_context(
+                llama_cpp, model_name, file.path, context_tokens
+            )
             model = llama_cpp.Llama(
-                model_path=str(path), n_ctx=context_tokens, verbose=False
+                model_path=str(file.path), n_ctx=context_tokens, verbose=False
             )
         except (ValueError, RuntimeError, OSError) as error:
             raise _failed(model_name, "could not be loaded", error) from None
-        limit = max_input_tokens(context_tokens)
-        return cls(model_name, cast(_ChatModel, model), limit)
+        with accepting(model_name, file, model):
+            limit = max_input_tokens(context_tokens)
+            return cls(model_name, cast(_ChatModel, model), limit)
 
     @property
     def model_name(self) -> str:

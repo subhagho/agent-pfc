@@ -29,7 +29,7 @@ def build_inference_model(settings: Settings, store: ModelStore) -> InferenceMod
             )
         raise _refused(name, "is external and no external provider is supported yet")
     return LlamaInferenceModel.load(
-        name, store.ensure(choice).path, settings.inference_context_tokens
+        name, store.ensure(choice), settings.inference_context_tokens
     )
 
 
@@ -47,7 +47,7 @@ def build_embedder(settings: Settings, store: ModelStore) -> Embedder:
             name, "is external and no external embedding provider is supported yet"
         )
     return LlamaEmbedder.load(
-        name, store.ensure(choice).path, settings.embedding_context_tokens
+        name, store.ensure(choice), settings.embedding_context_tokens
     )
 
 

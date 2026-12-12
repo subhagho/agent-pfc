@@ -69,18 +69,18 @@ class Loads:
     """Stands in for the two load methods, recording what they were given."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.embedder: list[tuple[str, PurePath, int]] = []
-        self.inference: list[tuple[str, PurePath, int]] = []
+        self.embedder: list[tuple[str, VerifiedModel, int]] = []
+        self.inference: list[tuple[str, VerifiedModel, int]] = []
         self.error: Failure | None = None
 
-        def embedder(name: str, path: PurePath, context: int) -> object:
-            self.embedder.append((name, path, context))
+        def embedder(name: str, file: VerifiedModel, context: int) -> object:
+            self.embedder.append((name, file, context))
             if self.error:
                 raise self.error
             return ("embedder", name)
 
-        def inference(name: str, path: PurePath, context: int) -> object:
-            self.inference.append((name, path, context))
+        def inference(name: str, file: VerifiedModel, context: int) -> object:
+            self.inference.append((name, file, context))
             if self.error:
                 raise self.error
             return ("inference", name)
@@ -126,7 +126,7 @@ def test_an_external_embedding_choice_is_refused_naming_it(
     assert loads.embedder == []
 
 
-def test_a_local_choice_is_built_from_the_path_the_store_returned(
+def test_a_local_choice_is_built_from_the_file_the_store_returned(
     loads: Loads,
 ) -> None:
     store = FakeStore()
@@ -134,8 +134,8 @@ def test_a_local_choice_is_built_from_the_path_the_store_returned(
     assert build_embedder(settings, store) == ("embedder", "hf/owner/embed")
     assert build_inference_model(settings, store) == ("inference", "hf/owner/chat")
     assert store.calls == [LOCAL_EMBEDDING, LOCAL_INFERENCE]
-    assert loads.embedder[0][1] == PurePath("/models/hf/embed.gguf")
-    assert loads.inference[0][1] == PurePath("/models/hf/chat.gguf")
+    assert loads.embedder[0][1].path == PurePath("/models/hf/embed.gguf")
+    assert loads.inference[0][1].path == PurePath("/models/hf/chat.gguf")
 
 
 def test_the_two_choices_are_built_independently(loads: Loads) -> None:
