@@ -71,6 +71,13 @@
         "choice": "Obtain analyzer evidence",
         "rationale": "User chose to run the analyzer; the bundle located the symbols and tests but listed no callers, so the invariants still rest partly on grep.",
         "resolvedAt": "2026-12-12T05:39:23.481Z"
+      },
+      "q0c15fb0f": {
+        "question": "ts1 partial: the Story has no acceptance criteria; ac1 to ac3 are the three fixes of the issue.",
+        "status": "resolved",
+        "choice": "Add Story acceptance criteria",
+        "rationale": "User chose the three fixes as the criteria: ac1 device names, ac2 checkpoint docstring and same-session test, ac3 identifier rule documented; each proved by its own test.",
+        "resolvedAt": "2026-12-12T05:39:52.945Z"
       }
     }
   },
