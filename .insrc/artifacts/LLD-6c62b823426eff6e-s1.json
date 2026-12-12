@@ -29,7 +29,7 @@
     "sizeClass": "bugfix",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "draft",
+      "status": "approved",
       "revision": {
         "number": 1,
         "contentHash": "c05a2ac0984d74c1cd17ece1d162d46a067b40e96435461ec95fd3c799b3c485",
@@ -40,7 +40,16 @@
           "properties": {}
         }
       },
-      "signoffs": []
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T04:31:26.053Z"
+      }
     },
     "revision": 1,
     "questionResolutions": {
@@ -58,7 +67,13 @@
         "rationale": "User chose to score against the four fixes (2026-12-12): a2 satisfies all four with one shared name rule; a1 satisfies all four but spells the rule twice; a3 violates the checkpoint fix by keeping the refusal.",
         "resolvedAt": "2026-12-12T04:29:46.595Z"
       }
-    }
+    },
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "32d49273cbb02555621e8e7c9182d56042f405d6"
   },
   "body": {
     "summary": {
