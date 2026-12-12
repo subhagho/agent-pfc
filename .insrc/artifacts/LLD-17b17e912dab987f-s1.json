@@ -85,6 +85,13 @@
         "choice": "Score only the three fixes",
         "rationale": "User chose the three fixes as the criteria; there are no Epic constraints or shared contracts for this standalone story.",
         "resolvedAt": "2026-12-12T05:40:14.607Z"
+      },
+      "q30d901c8": {
+        "question": "Should CONIN$ and CONOUT$ be refused whenever the part before the first dot equals them (as the design says, the cautious choice), or only as a whole name?",
+        "status": "resolved",
+        "choice": "Refuse before the first dot",
+        "rationale": "User chose the cautious rule: a part whose text before the first dot is CONIN$ or CONOUT$ is refused, as the existing device names are.",
+        "resolvedAt": "2026-12-12T05:40:27.600Z"
       }
     }
   },

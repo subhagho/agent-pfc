@@ -176,6 +176,8 @@ In is_portable_name_part, fold the part with Unicode compatibility normalisation
   - **resolved**: Add Story acceptance criteria — User chose the three fixes as the criteria: ac1 device names, ac2 checkpoint docstring and same-session test, ac3 identifier rule documented; each proved by its own test. _(2026-12-12T05:39:52.945Z)_
 - `q8535be43` — alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; s3 scored against the three fixes.
   - **resolved**: Score only the three fixes — User chose the three fixes as the criteria; there are no Epic constraints or shared contracts for this standalone story. _(2026-12-12T05:40:14.607Z)_
+- `q30d901c8` — Should CONIN$ and CONOUT$ be refused whenever the part before the first dot equals them (as the design says, the cautious choice), or only as a whole name?
+  - **resolved**: Refuse before the first dot — User chose the cautious rule: a part whose text before the first dot is CONIN$ or CONOUT$ is refused, as the existing device names are. _(2026-12-12T05:40:27.600Z)_
 
 ## Citations
 
