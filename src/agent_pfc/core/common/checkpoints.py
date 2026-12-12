@@ -15,7 +15,8 @@ class Checkpoint:
     """Where to proceed from in one session of one agent.
 
     `position` is the offset in `file` where the next read of the session starts,
-    in the unit of that agent's history reader, which alone compares it.
+    in the unit of that agent's history reader. Nothing else compares positions:
+    a position may be lower than an earlier one, as when the file was rewritten.
     """
 
     agent: str
@@ -32,11 +33,3 @@ class Checkpoint:
         require_position("position", self.position)
         require_text("last_message_id", self.last_message_id)
         require_offset_time("last_message_at", self.last_message_at)
-
-    def is_at_or_after(self, earlier: "Checkpoint") -> bool:
-        """Whether this is not behind `earlier`, a checkpoint of the same session.
-
-        Positions of different files do not compare: a session that moved to
-        another file is taken to have moved on.
-        """
-        return self.file != earlier.file or self.position >= earlier.position

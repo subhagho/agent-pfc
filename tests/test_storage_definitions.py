@@ -269,7 +269,7 @@ def test_addition_refuses_repeated_term_texts() -> None:
     refused("terms", lambda: Addition(entry=make(), vector=vector(), terms=terms))
 
 
-def test_change_refuses_repeated_retirements_and_a_to_checkpoint_behind() -> None:
+def test_change_refuses_repeated_retirements() -> None:
     retirement = Retirement(entry_id="e-0", retired_at="2026-11-27T12:00:00Z")
     refused(
         "retirements",
@@ -279,9 +279,9 @@ def test_change_refuses_repeated_retirements_and_a_to_checkpoint_behind() -> Non
             retirements=(retirement, retirement),
         ),
     )
-    refused(
-        "to_checkpoint",
-        lambda: Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(1)),
-    )
-    # A replay with no new turns leaves off where it started.
+
+
+def test_a_backward_checkpoint_of_the_same_file_is_accepted_by_a_change() -> None:
+    backward = Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(1))
+    assert backward.to_checkpoint.position == 1
     Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(2))

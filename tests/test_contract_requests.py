@@ -483,14 +483,19 @@ def test_a_retirement_of_another_project_is_refused(key: dict[str, Any]) -> None
     assert_invalid("retirements", lambda: update(retirements=foreign))
 
 
-def test_a_to_checkpoint_behind_from_checkpoint_is_refused() -> None:
+def test_a_backward_checkpoint_of_the_same_file_is_accepted_by_an_update() -> None:
     later, earlier = stored_checkpoint(position=9), stored_checkpoint(position=8)
-    assert_invalid(
-        "to_checkpoint",
-        lambda: update(from_checkpoint=later, to_checkpoint=earlier),
-    )
-    # A replay with no new turns leaves off where it started.
+    moved = update(from_checkpoint=later, to_checkpoint=earlier)
+    assert moved.to_checkpoint.position == 8
     update(from_checkpoint=later, to_checkpoint=later)
+
+
+def test_an_update_still_refuses_a_checkpoint_of_another_session() -> None:
+    other = dataclasses.replace(stored_checkpoint(position=9), session_id="s-other")
+    assert_invalid(
+        "from_checkpoint",
+        lambda: update(from_checkpoint=other, to_checkpoint=stored_checkpoint()),
+    )
 
 
 @pytest.mark.parametrize("paths", [("",), ("", "src/a")])

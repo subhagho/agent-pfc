@@ -136,8 +136,6 @@ class UpdateRequest:
                 self.to_checkpoint.session_id,
             ):
                 raise _invalid("from_checkpoint must be of the same session")
-            if not self.to_checkpoint.is_at_or_after(self.from_checkpoint):
-                raise _invalid("to_checkpoint must not be behind from_checkpoint")
         _require_tuple("additions", self.additions, NewAddition)
         _require_tuple("retirements", self.retirements, ScopedRetirement)
         ids = [addition.entry.id for addition in self.additions]

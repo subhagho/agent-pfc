@@ -105,7 +105,7 @@ class Change:
 
     `from_checkpoint` is what the store must hold for the session when the
     change is applied, absent for its first change. Both checkpoints are of one
-    session, and the second is not behind the first. Additions have distinct ids
+    session; their positions are not compared. Additions have distinct ids
     and one embedding identity; retirements name distinct entries.
     """
 
@@ -127,8 +127,6 @@ class Change:
                 raise _invalid(
                     "from_checkpoint must be of the session of to_checkpoint"
                 )
-            if not self.to_checkpoint.is_at_or_after(self.from_checkpoint):
-                raise _invalid("to_checkpoint must not be behind from_checkpoint")
         if not isinstance(self.additions, tuple) or not all(
             isinstance(addition, Addition) for addition in self.additions
         ):
