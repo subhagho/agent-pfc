@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.models import VerifiedModel
 from agent_pfc.core.common.settings import (
     ClientSettings,
     CompactionSettings,
@@ -20,6 +21,7 @@ from agent_pfc.core.common.settings import (
 from agent_pfc.core.runtime.factory import build_embedder, build_inference_model
 from agent_pfc.core.runtime.llama_embedder import LlamaEmbedder
 from agent_pfc.core.runtime.llama_inference import LlamaInferenceModel
+from agent_pfc.core.utils.files import FileIdentity
 
 LOCAL_EMBEDDING = ModelChoice(
     mode=ModelMode.LOCAL, provider="hf", model="owner/embed", file="embed.gguf"
@@ -46,17 +48,21 @@ def _settings(**changes: Any) -> Settings:
 
 
 class FakeStore:
-    """Returns a path named after the choice, or raises; records every call."""
+    """Returns a file named after the choice, or raises; records every call."""
 
     def __init__(self, error: Failure | None = None) -> None:
         self.calls: list[ModelChoice] = []
         self._error = error
 
-    def ensure(self, choice: ModelChoice) -> PurePath:
+    def ensure(self, choice: ModelChoice) -> VerifiedModel:
         self.calls.append(choice)
         if self._error is not None:
             raise self._error
-        return PurePath("/models") / choice.provider / (choice.file or "")
+        return VerifiedModel(
+            path=PurePath("/models") / choice.provider / (choice.file or ""),
+            sha256="0" * 64,
+            identity=FileIdentity(1, 2, 3, 4),
+        )
 
 
 class Loads:

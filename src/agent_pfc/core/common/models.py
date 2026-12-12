@@ -12,6 +12,7 @@ from typing import Protocol
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.settings import ModelChoice, ModelMode
+from agent_pfc.core.utils.files import FileIdentity
 
 _REVISION = re.compile(r"[0-9a-f]{40}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -49,6 +50,18 @@ class ManifestEntry:
             raise _invalid("revision must be 40 lowercase hexadecimal characters")
         if not isinstance(self.sha256, str) or not _SHA256.fullmatch(self.sha256):
             raise _invalid("sha256 must be 64 lowercase hexadecimal characters")
+
+
+@dataclass(frozen=True, kw_only=True)
+class VerifiedModel:
+    """A model file that was checked against its pin."""
+
+    path: PurePath
+    # The checksum the file was found to have, which is its pin's.
+    sha256: str
+    # Taken before the check read the file: a file that no longer has it has been
+    # replaced or changed since.
+    identity: FileIdentity
 
 
 class ModelFetcher(Protocol):
@@ -94,13 +107,15 @@ class ModelStore(Protocol):
 
     Postconditions:
       - The returned file has been checked against the pin in this call.
+      - A change of the file after that check read it shows in its identity, as far
+        as a FileIdentity can tell.
       - A file that failed the check is not left under its final name.
       - No other model or revision is used on any failure.
       - Nothing about a verified file is kept between calls.
     """
 
-    def ensure(self, choice: ModelChoice) -> PurePath:
-        """The path of the file of `choice`, whose SHA-256 equals its pin."""
+    def ensure(self, choice: ModelChoice) -> VerifiedModel:
+        """The file of `choice`, whose SHA-256 equals its pin."""
         ...
 
 
