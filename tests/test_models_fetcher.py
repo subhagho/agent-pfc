@@ -11,7 +11,14 @@ from pathlib import Path
 
 import httpx
 import pytest
-from https_host import Asked, Certificate, Reply, https_host, make_certificate
+from https_host import (
+    Asked,
+    Certificate,
+    Reply,
+    https_host,
+    make_certificate,
+    part_of,
+)
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry, ModelFetcher
@@ -775,15 +782,6 @@ def trusted(certificate: Certificate, monkeypatch: pytest.MonkeyPatch) -> Certif
 
 
 FILE_PATH = f"/owner/model/resolve/{ENTRY.revision}/sub/m.gguf"
-
-
-def part_of(payload: bytes, request: Asked) -> Reply:
-    """The range of `payload` the request asks for, as HTTP says."""
-    asked = request.headers["range"].removeprefix("bytes=")
-    first, last = (int(number) for number in asked.split("-"))
-    last = min(last, len(payload) - 1)
-    stated = {"Content-Range": f"bytes {first}-{last}/{len(payload)}"}
-    return Reply(206, payload[first : last + 1], stated)
 
 
 def test_a_fetch_against_a_local_server_continues_from_the_size_of_the_destination(

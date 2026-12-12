@@ -139,7 +139,7 @@ def test_a_file_changed_between_two_calls_is_caught(
 
 
 def part_path(model_dir: Path) -> Path:
-    return final_path(model_dir).with_name("m.gguf.part")
+    return final_path(model_dir).with_name(f"m.gguf.{PIN.sha256[:16]}.part")
 
 
 def test_an_absent_model_is_downloaded_verified_and_kept(
@@ -215,9 +215,80 @@ def test_an_unwritable_folder_is_a_backend_failure(
 
 def left_over(model_dir: Path, content: bytes) -> Path:
     path = part_path(model_dir)
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
     return path
+
+
+@pytest.mark.parametrize("before", [None, b"damaged"], ids=["absent", "damaged"])
+def test_a_whole_part_takes_the_final_name_with_no_fetch(
+    before: bytes | None,
+    store: LocalModelStore,
+    fetcher: FakeFetcher,
+    tmp_path: Path,
+) -> None:
+    if before is not None:
+        present(tmp_path, before)
+    left_over(tmp_path, CONTENT)
+    assert store.ensure(CHOICE) == final_path(tmp_path)
+    assert final_path(tmp_path).read_bytes() == CONTENT
+    assert not part_path(tmp_path).exists()
+    assert fetcher.requests == []
+
+
+def left_for_other_pins(model_dir: Path) -> list[Path]:
+    """Parts of the model file that are not of this pin, the older name among them."""
+    folder = final_path(model_dir).parent
+    folder.mkdir(parents=True, exist_ok=True)
+    paths = [folder / "m.gguf.part", folder / "m.gguf.0123456789abcdef.part"]
+    for path in paths:
+        path.write_bytes(CONTENT[:5])
+    return paths
+
+
+def test_a_part_of_another_pin_is_not_continued_and_is_removed(
+    store: LocalModelStore, fetcher: FakeFetcher, tmp_path: Path
+) -> None:
+    others = left_for_other_pins(tmp_path)
+    unrelated = final_path(tmp_path).with_name("other.gguf.part")
+    unrelated.write_bytes(b"of another file")
+    assert store.ensure(CHOICE) == final_path(tmp_path)
+    assert fetcher.found == [b""]
+    assert [path for path in others if path.exists()] == []
+    assert unrelated.read_bytes() == b"of another file"
+
+
+def test_a_part_of_another_pin_is_left_while_another_holds_the_lock(
+    tmp_path: Path,
+) -> None:
+    others = left_for_other_pins(tmp_path)
+    waiting = LocalModelStore(
+        tmp_path, ModelManifest((PIN,)), FakeFetcher(), lock_wait=0
+    )
+    with lock_module.try_lock(final_path(tmp_path).with_name("m.gguf.lock")):
+        assert failure_of(waiting).kind is FailureKind.BACKEND_FAILED
+    assert all(path.exists() for path in others)
+
+
+def test_a_leftover_that_cannot_be_removed_does_not_stop_the_download(
+    store: LocalModelStore, tmp_path: Path
+) -> None:
+    # A folder of that name: removing a file fails for it on every system.
+    stuck = final_path(tmp_path).with_name("m.gguf.0123456789abcdef.part")
+    stuck.mkdir(parents=True)
+    assert store.ensure(CHOICE) == final_path(tmp_path)
+    assert stuck.is_dir()
+
+
+@pytest.mark.parametrize("wait", [-1.0, float("nan")])
+def test_a_lock_wait_that_is_not_0_or_more_is_refused_when_the_store_is_made(
+    wait: float, tmp_path: Path
+) -> None:
+    with pytest.raises(Failure) as raised:
+        LocalModelStore(
+            tmp_path, ModelManifest((PIN,)), FakeFetcher(), lock_wait=wait
+        )
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
 
 
 def test_a_killed_download_is_continued_from_the_part_and_not_started_again(

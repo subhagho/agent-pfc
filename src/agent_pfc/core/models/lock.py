@@ -29,18 +29,26 @@ def try_lock(path: Path, wait: float = 0.0, poll: float = 0.1) -> Iterator[bool]
     or `poll` below 0, and OSError when the file cannot be opened or the locking
     call fails for a reason other than another holder.
     """
-    # Written this way round so that NaN, which would never time out, is refused.
-    if not (wait >= 0 and poll >= 0):
-        raise Failure(
-            FailureKind.INVALID_CONFIGURATION,
-            "a lock's wait and poll must be 0 or more",
-        )
+    require_seconds(wait)
+    require_seconds(poll)
     descriptor = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
     try:
         yield _lock_within(descriptor, wait, poll)
     finally:
         # Closing releases the lock.
         os.close(descriptor)
+
+
+def require_seconds(seconds: float) -> float:
+    """`seconds` if it can be a lock's wait or poll, which is 0 or more; an
+    invalid_configuration Failure otherwise."""
+    # Written this way round so that NaN, which would never time out, is refused.
+    if not seconds >= 0:
+        raise Failure(
+            FailureKind.INVALID_CONFIGURATION,
+            "a lock's wait and poll must be 0 or more",
+        )
+    return seconds
 
 
 def take_unless_held(take: Callable[[], object]) -> bool:

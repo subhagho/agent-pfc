@@ -1,24 +1,31 @@
 """The local store of model files, each checked against its pin.
 
 A file is kept at model_dir/provider/model/file and hashed on every call:
-nothing about an earlier check is remembered. A download goes to <file>.part
-under a lock on <file>.lock, and takes the final name only after it has the
-pinned checksum. A .part left by a download that stopped is kept and continued.
+nothing about an earlier check is remembered. A download goes to
+<file>.<start of the pin's checksum>.part under a lock on <file>.lock, and takes
+the final name only after it has the pinned checksum. A .part left by a download
+that stopped is kept: a whole one is taken as it is and a shorter one is
+continued. One left for another pin of the file is removed by the next download.
 """
 
+import contextlib
 import hashlib
 import os
+import re
 from pathlib import Path, PurePath
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry, ModelFetcher
 from agent_pfc.core.common.settings import ModelChoice
-from agent_pfc.core.models.lock import try_lock
+from agent_pfc.core.models.lock import require_seconds, try_lock
 from agent_pfc.core.models.manifest import ModelManifest
 
 # How long to wait for another process's download: enough for the largest pinned
 # file at about 1 MB a second. A process that dies frees its lock at once.
 LOCK_WAIT_SECONDS = 3600.0
+# How much of the pin's checksum the name of a .part holds. The whole of it is
+# checked before the file takes its final name.
+_PIN_IN_NAME = 16
 
 
 class LocalModelStore:
@@ -35,7 +42,7 @@ class LocalModelStore:
         self._model_dir = Path(model_dir)
         self._manifest = manifest
         self._fetcher = fetcher
-        self._lock_wait = lock_wait
+        self._lock_wait = require_seconds(lock_wait)
 
     def ensure(self, choice: ModelChoice) -> PurePath:
         """The path of the file of `choice`, whose SHA-256 equals its pin."""
@@ -48,7 +55,8 @@ class LocalModelStore:
 
     def _download(self, pin: ManifestEntry, path: Path) -> None:
         """Put the pinned file at `path`, leaving what is there if that fails."""
-        part = path.with_name(f"{path.name}.part")
+        # Named for the pin, so that the bytes of another pin are not continued.
+        part = path.with_name(f"{path.name}.{pin.sha256[:_PIN_IN_NAME]}.part")
         lock = path.with_name(f"{path.name}.lock")
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,20 +66,27 @@ class LocalModelStore:
                 # Another process may have finished while this one waited.
                 if _digest(path, pin) == pin.sha256:
                     return
+                _remove_other_parts(path, part)
                 # Never written through: it would change the file it points at.
                 if part.is_symlink():
                     part.unlink()
-                # With the lock held, a .part is from a download that stopped.
-                continued = part.is_file() and part.stat().st_size > 0
-                right = self._fetch_checked(pin, part)
-                if not right and continued:
-                    # The bytes found may be what was wrong: once, from zero.
-                    right = self._fetch_checked(pin, part)
-                if not right:
-                    raise _failed(pin, "was downloaded with the wrong checksum")
+                # A download that stopped after the last byte left the whole file.
+                if _digest(part, pin) != pin.sha256:
+                    self._complete(pin, part)
                 os.replace(part, path)
         except OSError:
             raise _failed(pin, "cannot be written") from None
+
+    def _complete(self, pin: ManifestEntry, part: Path) -> None:
+        """Fetch what `part` lacks; a Failure unless it then holds the pinned file."""
+        # With the lock held, a .part is from a download that stopped.
+        continued = part.is_file() and part.stat().st_size > 0
+        if self._fetch_checked(pin, part):
+            return
+        # The bytes found may be what was wrong: once, from zero.
+        if continued and self._fetch_checked(pin, part):
+            return
+        raise _failed(pin, "was downloaded with the wrong checksum")
 
     def _fetch_checked(self, pin: ManifestEntry, part: Path) -> bool:
         """Fetch into `part`, and say whether it then holds the pinned file.
@@ -91,6 +106,19 @@ class LocalModelStore:
             # The same kind and reason, under the name of the model.
             problem = f"could not be downloaded: {failure.message}"
             raise _failed(pin, problem, failure.kind) from None
+
+
+def _remove_other_parts(path: Path, part: Path) -> None:
+    """Remove what downloads of other pins of `path` left, which nothing continues.
+
+    Only with the lock of `path` held. One that cannot be removed is left.
+    """
+    pinned = rf"(\.[0-9a-f]{{{_PIN_IN_NAME}}})?\.part"
+    left = re.compile(re.escape(path.name) + pinned)
+    for other in path.parent.iterdir():
+        if other != part and left.fullmatch(other.name):
+            with contextlib.suppress(OSError):
+                other.unlink()
 
 
 def _digest(path: Path, pin: ManifestEntry) -> str | None:

@@ -48,6 +48,15 @@ class Host:
     asked: list[Asked]
 
 
+def part_of(payload: bytes, request: Asked) -> Reply:
+    """The range of `payload` the request asks for, as HTTP says."""
+    asked = request.headers["range"].removeprefix("bytes=")
+    first, last = (int(number) for number in asked.split("-"))
+    last = min(last, len(payload) - 1)
+    stated = {"Content-Range": f"bytes {first}-{last}/{len(payload)}"}
+    return Reply(206, payload[first : last + 1], stated)
+
+
 def make_certificate(folder: Path) -> Certificate:
     """A certificate for 127.0.0.1 and localhost, good for a day.
 
