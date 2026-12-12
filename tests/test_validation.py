@@ -154,6 +154,13 @@ def test_other_path_is_rejected_naming_the_field_without_repeating_it(
         "aux",
         "Nul.txt",
         "com1.tar.gz",
+        "CONIN$",
+        "conout$",
+        "conin$.log",
+        "COM\u00b9",
+        "com\u00b2.txt",
+        "LPT\u00b3",
+        "lpt\u00b9.tar.gz",
         "a.",
         "a ",
         " a",
@@ -198,6 +205,10 @@ def test_the_require_text_docstring_does_not_claim_path_safety() -> None:
         "src/nul/a.py",
         "com1.tar.gz",
         "Lpt9",
+        "CONIN$",
+        "src/conout$.log/a.py",
+        "COM\u00b2",
+        "src/lpt\u00b3.txt",
         "aux .txt",
         "src./a",
         "a.",
@@ -215,7 +226,19 @@ def test_reserved_and_aliasing_parts_are_refused_in_a_relative_path(
 
 
 @pytest.mark.parametrize(
-    "path", [".github", "src/console", "com0", "com10", "a b/c", " a", "auxiliary.py"]
+    "path",
+    [
+        ".github",
+        "src/console",
+        "com0",
+        "com10",
+        "a b/c",
+        " a",
+        "auxiliary.py",
+        "xCONIN$",
+        "COM\u00b2x",
+        "CONOUT$x.txt",
+    ],
 )
 def test_names_that_only_resemble_reserved_ones_are_accepted(path: str) -> None:
     assert require_relative_path("module_path", path) is path
@@ -228,3 +251,10 @@ def test_the_empty_path_is_accepted_only_when_the_project_root_is_allowed() -> N
     for value in (" ", "/", "."):
         with pytest.raises(Failure):
             require_relative_path("paths", value, allow_project_root=True)
+
+
+@pytest.mark.parametrize("name", ["xCONIN$", "COM\u00b2x", "CONOUT$x.txt", "COM\u2074"])
+def test_require_identifier_accepts_names_that_only_hold_a_device_name(
+    name: str,
+) -> None:
+    assert require_identifier("agent", name) == name

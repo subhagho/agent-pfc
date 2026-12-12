@@ -11,9 +11,14 @@ from string import ascii_letters
 from agent_pfc.core.utils.failures import Failure, FailureKind
 
 # Windows takes these for devices, whatever their case or extension.
+# The console handles and the ports with a superscript number are devices too.
 _RESERVED_NAMES = frozenset(
-    ("CON", "PRN", "AUX", "NUL")
-    + tuple(f"{port}{number}" for port in ("COM", "LPT") for number in range(1, 10))
+    ("CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$")
+    + tuple(
+        f"{port}{number}"
+        for port in ("COM", "LPT")
+        for number in (*"123456789", *"\u00b9\u00b2\u00b3")
+    )
 )
 
 
