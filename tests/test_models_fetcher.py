@@ -124,10 +124,10 @@ def test_a_name_cannot_change_the_shape_of_the_url(
     serve: Serve, tmp_path: Path
 ) -> None:
     requests = serve(lambda request: httpx.Response(200))
-    entry = replace(ENTRY, file="a?b#c.gguf", revision="refs/pr/1")
+    entry = replace(ENTRY, file="a?b#c.gguf")
     HttpxFetcher().fetch(entry, tmp_path / "part")
     assert requests[0].url.raw_path == (
-        b"/owner/model/resolve/refs%2Fpr%2F1/a%3Fb%23c.gguf"
+        f"/owner/model/resolve/{ENTRY.revision}/a%3Fb%23c.gguf".encode()
     )
 
 

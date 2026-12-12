@@ -12,8 +12,8 @@ from typing import Protocol
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.settings import ModelChoice, ModelMode
-from agent_pfc.core.utils.validation import require_text
 
+_REVISION = re.compile(r"[0-9a-f]{40}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -28,7 +28,8 @@ class ManifestEntry:
     provider: str
     model: str
     file: str
-    # A commit id at the host. Text without whitespace: a branch name would pass.
+    # The full id of a commit at the host: 40 lowercase hexadecimal characters.
+    # A branch or a short id can come to name other bytes, so neither is a pin.
     revision: str
     # The checksum of the file: 64 lowercase hexadecimal characters.
     sha256: str
@@ -41,12 +42,11 @@ class ManifestEntry:
                 model=self.model,
                 file=self.file,
             )
-            require_text("revision", self.revision)
         except Failure as failure:
             # The same message, which names the field and not the value.
             raise _invalid(failure.message) from None
-        if any(char.isspace() for char in self.revision):
-            raise _invalid("revision must not contain whitespace")
+        if not isinstance(self.revision, str) or not _REVISION.fullmatch(self.revision):
+            raise _invalid("revision must be 40 lowercase hexadecimal characters")
         if not isinstance(self.sha256, str) or not _SHA256.fullmatch(self.sha256):
             raise _invalid("sha256 must be 64 lowercase hexadecimal characters")
 

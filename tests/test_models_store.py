@@ -20,7 +20,7 @@ PIN = ManifestEntry(
     provider="huggingface",
     model="owner/model",
     file="m.gguf",
-    revision="abc123",
+    revision="370f27d7550e0def9b39c1f16d3fbaa13aa67728",
     sha256=hashlib.sha256(CONTENT).hexdigest(),
 )
 CHOICE = ModelChoice(

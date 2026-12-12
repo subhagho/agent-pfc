@@ -55,9 +55,40 @@ def test_a_provider_with_a_slash_is_refused() -> None:
     assert_invalid_configuration("provider", lambda: replace(ENTRY, provider="a/b"))
 
 
-@pytest.mark.parametrize("value", ["", "   ", "abc def", "abc\n", "\tabc", "a\0b"])
-def test_a_blank_or_spaced_revision_is_refused(value: str) -> None:
-    assert_invalid_configuration("revision", lambda: replace(ENTRY, revision=value))
+COMMIT = ENTRY.revision
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "",
+        "   ",
+        "main",
+        "refs/pr/1",
+        "..",
+        "abc def",
+        COMMIT[:7],
+        COMMIT[:-1],
+        COMMIT + "0",
+        COMMIT.upper(),
+        f" {COMMIT}",
+        f"{COMMIT}\n",
+        "g" * 40,
+    ],
+    ids=repr,
+)
+def test_a_revision_that_is_not_a_full_commit_hash_is_refused(value: str) -> None:
+    with pytest.raises(Failure) as raised:
+        replace(ENTRY, revision=value)
+    assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+    assert raised.value.message == (
+        "revision must be 40 lowercase hexadecimal characters"
+    )
+
+
+def test_a_revision_that_is_not_text_is_refused() -> None:
+    wrong: Any = 5
+    assert_invalid_configuration("revision", lambda: replace(ENTRY, revision=wrong))
 
 
 @pytest.mark.parametrize(
@@ -138,6 +169,7 @@ def test_parse_manifest_accepts_an_empty_manifest(text: str) -> None:
         (table(sha256="secret"), "models[0].sha256 "),
         (table(revision="secret value"), "models[0].revision "),
         (table(revision=""), "models[0].revision "),
+        (table(revision="main"), "models[0].revision "),
         (table(provider="secret/x"), "models[0].provider "),
         (table() + table(), "twice"),
     ],
