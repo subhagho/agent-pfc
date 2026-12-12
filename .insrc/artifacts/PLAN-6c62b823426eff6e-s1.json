@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1797049903388-luc23e",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T04:32:42.113Z",
+    "epicCreatedAt": "2026-12-11T17:41:19.456Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 58463,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "6c62b823426eff6e",
+    "epicSlug": "fix-four-defects-found-module-1",
+    "storyId": "s1",
+    "lldRunId": "wf-1797011484543-7y7inz",
+    "lldEffectiveHash": "3aa3212a4458716e6fb3d9b830656d14bafbab2c351edfbc9759f126c63ccb79",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "445371fc4dffbe60c3196c642d59844efa6173334dc4d4c60d71840690b74dd6",
+        "at": "2026-12-12T04:32:42.190Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T04:40:07.408Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "a329e0428492a92befa59b101d4237509ad8de46"
+  },
+  "body": {
+    "summary": {
+      "prose": "Four small corrections to existing checks, built one task each: a shared Windows name rule behind the identifier check, a search request that accepts any relative path, a checkpoint that may be behind the stored one, and a vector that stays read-only when copied. Each task extends the tests beside the code it changes, and the last task shows the whole suite still passes.",
+      "audience": "technical"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Share one name rule and make require_identifier refuse what Windows cannot hold",
+        "summary": "In validation, put the Windows name rules (reserved device names, trailing dot or space, colon) in one helper that require_identifier and the path-part check both use; require_identifier also refuses a leading space and bidirectional control characters, and its docstring then matches what it does.",
+        "size": "M",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "require_identifier refuses a colon, a reserved Windows name such as CON, a trailing dot or space, a leading space and a direction-control character, and still accepts claude-code, a UUID and an id with an inner space",
+          "What require_relative_path accepts and refuses is unchanged",
+          "The error message never repeats the refused value",
+          "The docstring of require_identifier says only what the check does",
+          "Existing tests of the old identifier rule are updated to the new one, not deleted"
+        ],
+        "derivedFrom": [
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "require_identifier refuses colon, reserved names, trailing dot or space, leading space and direction-control characters, and still accepts ordinary ids"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Accept reserved-name paths in a search request",
+        "summary": "A function in validation checks a path's shape only (relative, '/' separated, no backslash or drive, no blank, '.' or '..' part); require_relative_path also uses it, so both share one definition of shape. PhraseQueryRequest uses the shape check, so one reserved-name path no longer refuses the request; modules_containing keeps leaving such names out, and stored module paths keep the strict rule.",
+        "size": "S",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "A request with paths src/a.py and drivers/aux.c is accepted and modules_containing gives drivers, src and src/a.py",
+          "A request with an absolute path, a backslash, a drive or a blank, '.' or '..' part is still refused",
+          "A module-scope entry for a folder named aux is still refused"
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "A query with a reserved-name path is accepted and the module lookup leaves the name out"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Stop refusing a checkpoint that is behind the stored one",
+        "summary": "Remove Checkpoint.is_at_or_after and the refusal that UpdateRequest and Change base on it, so a to_checkpoint of the same file with a smaller position is accepted and order is left to the history reader; correct the Checkpoint docstring.",
+        "size": "S",
+        "order": 3,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "UpdateRequest and Change accept a to_checkpoint of the same file whose position is below the from_checkpoint's",
+          "Every checkpoint field is still validated on construction",
+          "The Checkpoint docstring no longer says positions are compared elsewhere than by the history reader, and no code compares them"
+        ],
+        "derivedFrom": [
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "A backward checkpoint of the same file is accepted by UpdateRequest and Change"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Keep a stored vector read-only after copy and pickle",
+        "summary": "Make copy.deepcopy and a pickle round trip of a StoredVector rebuild it through its constructor, so the values array stays read-only and still fits its fingerprint.",
+        "size": "S",
+        "order": 4,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "After copy.deepcopy and after a pickle round trip the vector equals the original in fingerprint and values and its values array cannot be written",
+          "A StoredVector that does not fit its fingerprint is still refused on construction"
+        ],
+        "derivedFrom": [
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "A StoredVector stays read-only after copy.deepcopy and a pickle round trip"
+          },
+          {
+            "level": "integration",
+            "name": "tests/: the whole test suite passes"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "A query with a reserved-name path is accepted and the module lookup leaves the name out",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "A backward checkpoint of the same file is accepted by UpdateRequest and Change",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "require_identifier refuses colon, reserved names, trailing dot or space, leading space and direction-control characters, and still accepts ordinary ids",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "A StoredVector stays read-only after copy.deepcopy and a pickle round trip",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/: the whole test suite passes",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "Standalone Story; no other Story of this Epic has an approved BUILD.",
+      "storiesCovered": [],
+      "findings": "Not applicable.",
+      "sources": []
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 PhraseQueryRequest.__post_init__ accepts a reserved-name path"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 Checkpoint.is_at_or_after removed"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 require_identifier refuses what Windows cannot hold"
+    },
+    {
+      "id": "c4",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 StoredVector stays read-only after copy and pickle"
+    }
+  ]
+}
