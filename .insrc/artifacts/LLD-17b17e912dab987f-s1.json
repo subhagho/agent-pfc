@@ -64,6 +64,13 @@
         "choice": "Complete analysis at plan start",
         "rationale": "User chose to run the analyzer. It ran (insrc_analyze_step, index of 2026-12-07): it located all six names and the tests; its caller graph listed no callers of require_identifier or is_portable_name_part, which grep contradicts, so the call sites rest on grep.",
         "resolvedAt": "2026-12-12T05:38:41.788Z"
+      },
+      "q5f74e44c": {
+        "question": "ep3 partial: both invariants cite c1, the same reading, not an analyzer bundle.",
+        "status": "resolved",
+        "choice": "Obtain analyzer evidence",
+        "rationale": "User chose to run the analyzer; the bundle located the symbols and tests but listed no callers, so the invariants still rest partly on grep.",
+        "resolvedAt": "2026-12-12T05:39:23.481Z"
       }
     }
   },
