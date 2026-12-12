@@ -1,9 +1,19 @@
 """What llama.cpp is told to compute with, from the settings of one model."""
 
+from typing import TypedDict
+
 from agent_pfc.core.common.settings import ComputeSettings
 
 
-def llama_options(compute: ComputeSettings, cores: int | None) -> dict[str, int]:
+class LlamaOptions(TypedDict):
+    """Arguments of llama.cpp's Llama, each typed so that `**` can be checked."""
+
+    n_threads: int
+    n_threads_batch: int
+    n_gpu_layers: int
+
+
+def llama_options(compute: ComputeSettings, cores: int | None) -> LlamaOptions:
     """The thread and GPU layer arguments of llama.cpp's Llama.
 
     Without a thread setting, half of `cores` and at least one; `cores` is None
