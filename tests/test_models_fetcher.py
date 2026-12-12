@@ -1,5 +1,6 @@
 """The Hugging Face download, against a mocked host."""
 
+import gzip
 import inspect
 import re
 from collections.abc import Callable, Iterator
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from https_host import Asked, Certificate, Reply, https_host, make_certificate
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.models import ManifestEntry, ModelFetcher
@@ -748,3 +750,153 @@ def test_what_a_failed_fetch_wrote_is_continued_by_the_next(
     HttpxFetcher(range_bytes=4).fetch(ENTRY, destination)
     assert ranges(requests)[-2:] == ["bytes=4-7", "bytes=8-9"]
     assert destination.read_bytes() == PAYLOAD
+
+
+# From here on, against a server on this machine and no mocked transport.
+
+
+@pytest.fixture(scope="module")
+def certificate(tmp_path_factory: pytest.TempPathFactory) -> Certificate:
+    return make_certificate(tmp_path_factory.mktemp("tls"))
+
+
+@pytest.fixture
+def trusted(certificate: Certificate, monkeypatch: pytest.MonkeyPatch) -> Certificate:
+    """The certificate, in an environment that trusts it and has no proxy."""
+    monkeypatch.setenv("SSL_CERT_FILE", str(certificate.cert))
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.lower(), raising=False)
+    # Set, and not only unset: the system's own proxy settings are read otherwise.
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost")
+    return certificate
+
+
+FILE_PATH = f"/owner/model/resolve/{ENTRY.revision}/sub/m.gguf"
+
+
+def part_of(payload: bytes, request: Asked) -> Reply:
+    """The range of `payload` the request asks for, as HTTP says."""
+    asked = request.headers["range"].removeprefix("bytes=")
+    first, last = (int(number) for number in asked.split("-"))
+    last = min(last, len(payload) - 1)
+    stated = {"Content-Range": f"bytes {first}-{last}/{len(payload)}"}
+    return Reply(206, payload[first : last + 1], stated)
+
+
+def test_a_fetch_against_a_local_server_continues_from_the_size_of_the_destination(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    destination = tmp_path / "part"
+    destination.write_bytes(PAYLOAD[:4])
+    with https_host(trusted, partial(part_of, PAYLOAD)) as host:
+        HttpxFetcher(range_bytes=4, host=host.url).fetch(ENTRY, destination)
+    assert [r.headers["range"] for r in host.asked] == ["bytes=4-7", "bytes=8-9"]
+    assert {r.path for r in host.asked} == {FILE_PATH}
+    assert {r.headers["accept-encoding"] for r in host.asked} == {"identity"}
+    assert destination.read_bytes() == PAYLOAD
+
+
+def test_a_local_server_that_is_busy_is_asked_again_after_its_retry_after(
+    trusted: Certificate, tmp_path: Path, waits: list[float]
+) -> None:
+    busy = [
+        Reply(429, headers={"Retry-After": "7"}),
+        Reply(503, headers={"Retry-After": "2"}),
+    ]
+
+    def answer(request: Asked) -> Reply:
+        return busy.pop(0) if busy else part_of(PAYLOAD, request)
+
+    with https_host(trusted, answer) as host:
+        HttpxFetcher(host=host.url).fetch(ENTRY, tmp_path / "part")
+    assert len(host.asked) == 3
+    assert waits == [7.0, 2.0]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+def test_a_body_a_local_server_cuts_short_is_asked_for_from_the_byte_it_reached(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    cut: list[bool] = [True]
+
+    def answer(request: Asked) -> Reply:
+        whole = part_of(PAYLOAD, request)
+        if cut:
+            cut.pop()
+            return replace(whole, body=whole.body[:5], length=len(whole.body))
+        return whole
+
+    with https_host(trusted, answer) as host:
+        fetcher = HttpxFetcher(range_bytes=10, chunk_bytes=1, host=host.url)
+        fetcher.fetch(ENTRY, tmp_path / "part")
+    assert [r.headers["range"] for r in host.asked] == ["bytes=0-9", "bytes=5-9"]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+
+
+@pytest.mark.parametrize("status", [200, 206])
+def test_a_body_a_local_server_always_cuts_short_is_a_failure(
+    status: int, trusted: Certificate, tmp_path: Path
+) -> None:
+    stated = {"Content-Range": "bytes 0-9/10"} if status == 206 else {}
+    cut = Reply(status, b"", stated, length=len(PAYLOAD))
+    with https_host(trusted, lambda request: cut) as host:
+        fetcher = HttpxFetcher(range_bytes=10, retries=1, host=host.url)
+        with pytest.raises(Failure) as raised:
+            fetcher.fetch(ENTRY, tmp_path / "part")
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert raised.value.message == "the connection to the host failed"
+    assert len(host.asked) == 2
+
+
+LONG = PAYLOAD * 100
+PACKED = gzip.compress(LONG)
+
+
+@pytest.mark.parametrize("status", [200, 206])
+@pytest.mark.parametrize(
+    "body", [PACKED, PACKED[: len(PACKED) // 2]], ids=["whole", "cut"]
+)
+def test_a_body_a_local_server_compresses_though_asked_not_to_is_refused(
+    status: int, body: bytes, trusted: Certificate, tmp_path: Path
+) -> None:
+    stated = {"Content-Encoding": "gzip"}
+    if status == 206:
+        stated["Content-Range"] = f"bytes 0-{len(LONG) - 1}/{len(LONG)}"
+    with https_host(trusted, lambda request: Reply(status, body, stated)) as host:
+        with pytest.raises(Failure) as raised:
+            HttpxFetcher(host=host.url).fetch(ENTRY, tmp_path / "part")
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert "compressed" in raised.value.message
+    assert len(host.asked) == 1
+    assert not (tmp_path / "part").exists()
+
+
+def test_a_compressed_answer_leaves_what_was_on_disk(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    destination = tmp_path / "part"
+    destination.write_bytes(LONG[:4])
+    packed = Reply(200, PACKED, {"Content-Encoding": "gzip"})
+    with https_host(trusted, lambda request: packed) as host:
+        with pytest.raises(Failure):
+            HttpxFetcher(host=host.url).fetch(ENTRY, destination)
+    assert destination.read_bytes() == LONG[:4]
+
+
+def test_a_redirect_of_a_local_server_carries_the_range(
+    trusted: Certificate, tmp_path: Path
+) -> None:
+    def answer(request: Asked) -> Reply:
+        if request.path == FILE_PATH:
+            return Reply(302, headers={"Location": "/content"})
+        return part_of(PAYLOAD, request)
+
+    with https_host(trusted, answer) as host:
+        HttpxFetcher(range_bytes=4, host=host.url).fetch(ENTRY, tmp_path / "part")
+    assert [(r.path, r.headers["range"]) for r in host.asked[:2]] == [
+        (FILE_PATH, "bytes=0-3"),
+        ("/content", "bytes=0-3"),
+    ]
+    assert (tmp_path / "part").read_bytes() == PAYLOAD

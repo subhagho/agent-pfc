@@ -43,6 +43,7 @@ class HttpxFetcher:
         retries: int = RETRIES,
         retry_wait: float = RETRY_WAIT_SECONDS,
         max_retry_after: float = MAX_RETRY_AFTER_SECONDS,
+        host: str = HOST,
     ) -> None:
         if (
             range_bytes < 1
@@ -64,6 +65,8 @@ class HttpxFetcher:
         self._retries = retries
         self._retry_wait = retry_wait
         self._max_retry_after = max_retry_after
+        # Where the pinned files are asked for.
+        self._host = host
 
     def fetch(self, entry: ManifestEntry, destination: PurePath) -> None:
         """Write the file of `entry` to `destination`.
@@ -79,6 +82,9 @@ class HttpxFetcher:
         again for the next. A range answered 429 or 5xx counts the same way and
         is asked for again after the seconds the host's Retry-After states, at
         most `max_retry_after`, or after `retry_wait` when it states none.
+
+        A compressed answer is refused: a decoder takes a cut stream as a whole
+        one, so part of a file would pass for all of it.
         """
         if entry.provider != PROVIDER:
             raise Failure(
@@ -86,7 +92,7 @@ class HttpxFetcher:
                 f"no download is supported from the provider {entry.provider}",
             )
         url = (
-            f"{HOST}/{quote(entry.model)}/resolve/"
+            f"{self._host}/{quote(entry.model)}/resolve/"
             f"{quote(entry.revision, safe='')}/{quote(entry.file)}"
         )
         client = self._client()
@@ -155,6 +161,10 @@ class HttpxFetcher:
             status = response.status_code
             if status in (401, 403):
                 raise _failed(f"access was refused (status {status})")
+            encoding = response.headers.get("content-encoding", "").strip().lower()
+            if status in (200, 206) and encoding not in ("", "identity"):
+                # Before anything on disk is touched.
+                raise _failed("the host compressed the file, though asked not to")
             if status == 200:
                 # The host does not do ranges: the whole file, from the start.
                 output.restart()
