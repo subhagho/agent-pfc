@@ -25,18 +25,18 @@ Four small corrections to existing checks, built one task each: a shared Windows
 
 | # | Task | Size | Status | Depends on | Tests | Derived from |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | **`t1`** Share one name rule and make require_identifier refuse what Windows cannot hold | M | — | — | unit: require_identifier refuses colon, reserved names, trailing dot or space, leading space and direction-control characters, and still accepts ordinary ids | [[c3]] |
-| 2 | **`t2`** Accept reserved-name paths in a search request | S | — | `t1` | unit: A query with a reserved-name path is accepted and the module lookup leaves the name out | [[c1]] |
-| 3 | **`t3`** Stop refusing a checkpoint that is behind the stored one | S | — | — | unit: A backward checkpoint of the same file is accepted by UpdateRequest and Change | [[c2]] |
-| 4 | **`t4`** Keep a stored vector read-only after copy and pickle | S | — | — | unit: A StoredVector stays read-only after copy.deepcopy and a pickle round trip; integration: tests/: the whole test suite passes | [[c4]] |
+| 1 | **`t1`** Share one name rule and make require_identifier refuse what Windows cannot hold | M | approved r1 | — | unit: require_identifier refuses colon, reserved names, trailing dot or space, leading space and direction-control characters, and still accepts ordinary ids | [[c3]] |
+| 2 | **`t2`** Accept reserved-name paths in a search request | S | approved r1 | `t1` | unit: A query with a reserved-name path is accepted and the module lookup leaves the name out | [[c1]] |
+| 3 | **`t3`** Stop refusing a checkpoint that is behind the stored one | S | approved r1 | — | unit: A backward checkpoint of the same file is accepted by UpdateRequest and Change | [[c2]] |
+| 4 | **`t4`** Keep a stored vector read-only after copy and pickle | S | approved r1 | — | unit: A StoredVector stays read-only after copy.deepcopy and a pickle round trip; integration: tests/: the whole test suite passes | [[c4]] |
 
 ### 2.1 TASK-6c62b823426eff6e-s1-t1 — Share one name rule and make require_identifier refuse what Windows cannot hold
 
-In validation, put the Windows name rules (reserved device names, trailing dot or space, colon) in one helper that require_identifier and the path-part check both use; require_identifier also refuses a leading space and bidirectional control characters, and its docstring then matches what it does.
+In validation, put the reserved device names and the trailing dot or space rule in one helper that require_identifier and the path-part check both use. require_identifier keeps the rest of its rule to itself: it also refuses the characters / \ : < > " | ? *, control and bidirectional control characters and a leading space, so its docstring matches what it does. The colon rule stays out of the shared helper because require_relative_path must accept and refuse what it did before.
 
 **Acceptance checks:**
-- require_identifier refuses a colon, a reserved Windows name such as CON, a trailing dot or space, a leading space and a direction-control character, and still accepts claude-code, a UUID and an id with an inner space
-- What require_relative_path accepts and refuses is unchanged
+- require_identifier refuses a colon, a reserved Windows name such as CON, a trailing dot or space, a leading space, a direction-control character and each of < > " | ? *, and still accepts claude-code, a UUID and an id with an inner space
+- What require_relative_path accepts and refuses is unchanged, including a colon inside a part
 - The error message never repeats the refused value
 - The docstring of require_identifier says only what the check does
 - Existing tests of the old identifier rule are updated to the new one, not deleted

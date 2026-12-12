@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1797049903388-luc23e",
+    "runId": "wf-1797051286734-covf5u",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-12T04:32:42.113Z",
+    "createdAt": "2026-12-12T04:55:37.420Z",
     "epicCreatedAt": "2026-12-11T17:41:19.456Z",
     "standalone": true,
     "attribution": {
@@ -16,7 +16,7 @@
         }
       ]
     },
-    "elapsedMs": 58463,
+    "elapsedMs": 50489,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "6c62b823426eff6e",
@@ -28,9 +28,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "445371fc4dffbe60c3196c642d59844efa6173334dc4d4c60d71840690b74dd6",
-        "at": "2026-12-12T04:32:42.190Z",
+        "number": 2,
+        "contentHash": "13725fe39399942a01fffc5209e5cc086f7eb9c44678c686a0fa43832bb0bc2a",
+        "at": "2026-12-12T04:55:37.483Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -39,22 +39,22 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-12T04:40:07.408Z"
+        "at": "2026-12-12T05:09:31.490Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "a329e0428492a92befa59b101d4237509ad8de46"
+    "revision": 2,
+    "rangeBase": "61978456b4e4fdd0adffbb76153490438777553e"
   },
   "body": {
     "summary": {
@@ -65,13 +65,13 @@
       {
         "id": "t1",
         "title": "Share one name rule and make require_identifier refuse what Windows cannot hold",
-        "summary": "In validation, put the Windows name rules (reserved device names, trailing dot or space, colon) in one helper that require_identifier and the path-part check both use; require_identifier also refuses a leading space and bidirectional control characters, and its docstring then matches what it does.",
+        "summary": "In validation, put the reserved device names and the trailing dot or space rule in one helper that require_identifier and the path-part check both use. require_identifier keeps the rest of its rule to itself: it also refuses the characters / \\ : < > \" | ? *, control and bidirectional control characters and a leading space, so its docstring matches what it does. The colon rule stays out of the shared helper because require_relative_path must accept and refuse what it did before.",
         "size": "M",
         "order": 1,
         "dependsOn": [],
         "acceptanceChecks": [
-          "require_identifier refuses a colon, a reserved Windows name such as CON, a trailing dot or space, a leading space and a direction-control character, and still accepts claude-code, a UUID and an id with an inner space",
-          "What require_relative_path accepts and refuses is unchanged",
+          "require_identifier refuses a colon, a reserved Windows name such as CON, a trailing dot or space, a leading space, a direction-control character and each of < > \" | ? *, and still accepts claude-code, a UUID and an id with an inner space",
+          "What require_relative_path accepts and refuses is unchanged, including a colon inside a part",
           "The error message never repeats the refused value",
           "The docstring of require_identifier says only what the check does",
           "Existing tests of the old identifier rule are updated to the new one, not deleted"
