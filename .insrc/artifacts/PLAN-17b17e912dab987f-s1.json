@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1797054033741-faent7",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T05:41:20.776Z",
+    "epicCreatedAt": "2026-12-12T05:29:23.930Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 46853,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "17b17e912dab987f",
+    "epicSlug": "close-gaps-found-self-review-module",
+    "storyId": "s1",
+    "lldRunId": "wf-1797053423972-6tajl0",
+    "lldEffectiveHash": "88ec4759226daf17f16a28b6281e4f30e1ec6cc2d5e4a2d2b5cd031120dc7951",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "0509de48fb216c04e067d2cf00ce54dfc4aed8a2c700af4724d8227dfd657c60",
+        "at": "2026-12-12T05:41:20.833Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T05:42:19.354Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "f1a1472756abedf1307a669371fc26b33ecad19f"
+  },
+  "body": {
+    "summary": {
+      "prose": "Two small tasks. The first adds the missing Windows device names to the one reserved-name set, so both name checks refuse them. The second corrects two docstrings to say only what was decided and adds a test that a Change of another session is refused.",
+      "audience": "technical"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Refuse the missing Windows device names",
+        "summary": "Add CONIN$, CONOUT$ and COM and LPT with a superscript 1, 2 and 3 to the reserved-name set that is_portable_name_part reads, so require_identifier and require_relative_path both refuse them. Nothing else about either check changes.",
+        "size": "S",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "require_identifier and require_relative_path refuse CONIN$, CONOUT$, COM¹, COM², COM³, LPT¹, LPT² and LPT³, in any case and with an extension such as conin$.log",
+          "A name that only holds one of them inside it, such as xCONIN$ or COM²x, is still accepted",
+          "COM1 to COM9 and LPT1 to LPT9 with ASCII digits are still refused, and every other name is judged as before",
+          "The error message still never repeats the value"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "require_identifier and require_relative_path refuse the added device names and still accept names that merely contain them"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Say only what was decided in two docstrings and test the session check",
+        "summary": "Reword the Checkpoint docstring to say only that nothing compares positions, without a reason for a lower one. State in the require_identifier docstring that the rule is for names that are one file name on every platform and that no agent's own id format has been checked against it; the accepted ids do not change. Add a test that Change refuses a from_checkpoint of another session, and leave the existing UpdateRequest session test as it is.",
+        "size": "S",
+        "order": 2,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "The Checkpoint docstring says that nothing compares positions and gives no reason for a lower one",
+          "The require_identifier docstring states the reason for the rule and that no agent's own id format has been checked against it",
+          "A Change whose from_checkpoint is of another session than its to_checkpoint is refused with an invalid_input Failure naming from_checkpoint",
+          "Which ids require_identifier accepts is unchanged by this task"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "A Change with a from_checkpoint of another session is refused, and the two docstrings say what was decided"
+          },
+          {
+            "level": "integration",
+            "name": "tests/: the whole test suite passes"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "require_identifier",
+        "coveredByTaskIds": [
+          "t1",
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "require_relative_path",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "is_portable_name_part",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "Change",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "Checkpoint",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:14",
+      "quotedText": "_RESERVED_NAMES = frozenset("
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:68",
+      "quotedText": "def require_identifier(field: str, value: object) -> str:"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:146",
+      "quotedText": "def is_portable_name_part(part: str) -> bool:"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/checkpoints.py:15",
+      "quotedText": "`position` is the offset in `file` where the next read of the session starts,"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py:114",
+      "quotedText": "session; their positions are not compared."
+    }
+  ]
+}
