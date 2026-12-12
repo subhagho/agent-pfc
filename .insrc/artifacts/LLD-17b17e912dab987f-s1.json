@@ -1,0 +1,320 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1797053423972-6tajl0",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T05:31:38.061Z",
+    "epicCreatedAt": "2026-12-12T05:29:23.930Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 73916,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "17b17e912dab987f",
+    "epicSlug": "close-gaps-found-self-review-module",
+    "storyId": "s1",
+    "hldBaseRunId": "wf-1797053423972-6tajl0",
+    "hldEffectiveHash": "88ec4759226daf17f16a28b6281e4f30e1ec6cc2d5e4a2d2b5cd031120dc7951",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Close the gaps found in the self-review of the module 1 fixes (ISSUE-17b17e912dab987f)",
+    "standalone": true,
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "ab55bad9427defc76116bdeadc1831d23c9b8aa741533113d67e50d30d87b252",
+        "at": "2026-12-12T05:31:38.131Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T05:35:53.609Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "8c5458a19bd5ccf04996ad65aad3bd39dde74e45"
+  },
+  "body": {
+    "summary": {
+      "prose": "The reserved-name set gains the device names it lacked, so require_identifier and require_relative_path refuse them through their one shared helper. Two docstrings are corrected to claim only what was decided, and a test shows that Change refuses a from_checkpoint of another session. Which ids are accepted otherwise does not change.",
+      "audience": "technical"
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Standalone feature — no parent HLD. Design directly against the repo, grounded on the s1 analyze passes. There are no HLD shared contracts to honour.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s1",
+        "owns": [],
+        "depends": [],
+        "internal": "Close the gaps found in the self-review of the module 1 fixes (ISSUE-17b17e912dab987f)"
+      },
+      "adjacentBoundaries": [],
+      "rolloutPhase": "standalone",
+      "nonFunctional": {}
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal",
+      "api": [
+        {
+          "name": "is_portable_name_part",
+          "signature": "def is_portable_name_part(part: str) -> bool",
+          "parameters": [
+            {
+              "name": "part",
+              "type": "str",
+              "purpose": "One name: a file name or one part of a path.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "meaning": "False when Windows would drop a trailing dot or space or take the name for a device."
+          },
+          "errors": [],
+          "preconditions": [
+            "part is text"
+          ],
+          "postconditions": [
+            "Names CONIN$, CONOUT$ and COM or LPT followed by a superscript 1, 2 or 3 are refused, whatever their case or extension",
+            "Every name refused before is still refused and no name accepted before the change gains a refusal other than these"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "_RESERVED_NAMES",
+        "change": "field-modify",
+        "details": "The set gains CONIN$, CONOUT$, COM and LPT each with a superscript 1, 2 and 3. The lookup still takes the part before the first dot, with trailing spaces removed, in upper case.",
+        "callSites": [
+          "src/agent_pfc/core/utils/validation.py:14",
+          "src/agent_pfc/core/utils/validation.py:146"
+        ]
+      },
+      {
+        "entity": "Checkpoint docstring",
+        "change": "invariant-change",
+        "details": "States that nothing compares positions and gives no reason for a lower one.",
+        "callSites": [
+          "src/agent_pfc/core/common/checkpoints.py:15"
+        ]
+      },
+      {
+        "entity": "require_identifier docstring",
+        "change": "invariant-change",
+        "details": "States that the rule is for names that are one file name on every platform and that no agent's own id format has been checked against it.",
+        "callSites": [
+          "src/agent_pfc/core/utils/validation.py:68"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "An id or a path part is a newly listed device name, such as CONIN$ or COM².txt",
+          "detection": "is_portable_name_part finds the part before the first dot, in upper case, in the reserved set and returns False",
+          "response": "require_identifier and require_relative_path raise an invalid_input Failure that names the field and not the value",
+          "userImpact": "The caller is told the field is not a name every platform can hold",
+          "recoverable": true
+        },
+        {
+          "scenario": "A Change has a from_checkpoint of another session than its to_checkpoint",
+          "detection": "Change.__post_init__ compares agent and session_id of the two checkpoints",
+          "response": "An invalid_input Failure naming from_checkpoint",
+          "userImpact": "The change is not built",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A name that holds the new device name only inside it, such as xCONIN$ or COM²x",
+          "expected": "Accepted: the lookup is of the whole part before the first dot"
+        },
+        {
+          "input": "CONIN$ or COM¹ with a trailing space or an extension, as in conin$.log",
+          "expected": "Refused, as the existing device names are"
+        },
+        {
+          "input": "COM1 to COM9 and LPT1 to LPT9 with ASCII digits",
+          "expected": "Still refused"
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "A name refused before the change is still refused, and the error message still never repeats the value",
+          "source": "c1"
+        },
+        {
+          "text": "require_relative_path still accepts a colon inside a part and a leading space, and require_identifier does not",
+          "source": "c1"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Prove the new device names are refused by both callers and the old rules still hold",
+          "subjects": [
+            "require_identifier",
+            "require_relative_path",
+            "is_portable_name_part",
+            "Change",
+            "Checkpoint"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "Prove nothing else in the suite changed",
+          "subjects": [
+            "tests/"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_validation.py: require_identifier and require_relative_path refuse CONIN$, CONOUT$ and COM and LPT with a superscript digit, and still accept names that merely contain them"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_storage_definitions.py: a Change with a from_checkpoint of another session is refused",
+            "tests/test_checkpoints.py: the Checkpoint docstring says only that nothing compares positions"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_validation.py: the require_identifier docstring states the reason for the rule and that agents' id formats are not yet checked",
+            "tests/: the whole test suite passes"
+          ]
+        }
+      ],
+      "testFramework": "pytest"
+    },
+    "migration": {
+      "stateBefore": "The reserved-name set holds CON, PRN, AUX, NUL, COM1-9 and LPT1-9, so CONIN$, CONOUT$ and superscript-digit COM and LPT names pass both require_identifier and require_relative_path (src/agent_pfc/core/utils/validation.py:14). The Checkpoint docstring gives a reason for a lower position that was not decided (src/agent_pfc/core/common/checkpoints.py:15).",
+      "stateAfter": "The set also holds CONIN$, CONOUT$ and COM and LPT with superscript 1, 2 and 3; both callers refuse them. The Checkpoint docstring says only that nothing compares positions. The require_identifier docstring states its reason and the open risk about agents' id formats.",
+      "migrationSteps": [
+        {
+          "order": 1,
+          "action": "Add the names to the reserved-name set",
+          "rollbackable": true
+        },
+        {
+          "order": 2,
+          "action": "Reword the two docstrings",
+          "rollbackable": true
+        },
+        {
+          "order": 3,
+          "action": "Add the tests for the new names and for a Change of another session",
+          "rollbackable": true
+        }
+      ],
+      "backwardCompat": "An id or path part that is one of the newly listed names was accepted before and is refused after; nothing is stored under the module 1 rules yet, so no stored value is affected. All other names are judged as before.",
+      "zeroDowntime": true,
+      "dataRewriteRequired": false
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Extend the name set",
+        "oneLineSummary": "Add the missing device names to the existing set and reword two docstrings.",
+        "approach": "Add CONIN$, CONOUT$, COM1-3 and LPT1-3 written with superscript digits to the reserved-name set that is_portable_name_part already uses, so both callers refuse them with no change to either. Reword the Checkpoint docstring and state the identifier rule's reason and open risk in the require_identifier docstring. Add tests for the new names and a Change test for another session.",
+        "pros": [
+          "Smallest change: data in one set, no new function",
+          "Both callers pick it up through the one shared helper"
+        ],
+        "cons": [
+          "The list is spelled by hand and may miss a name Windows adds later"
+        ],
+        "costEstimate": "XS"
+      },
+      {
+        "id": "a2",
+        "name": "Normalise the name before the lookup",
+        "oneLineSummary": "Fold digit variants to ASCII digits before the lookup instead of listing them.",
+        "approach": "In is_portable_name_part, fold the part with Unicode compatibility normalisation before the upper-case lookup, so any superscript or other digit form of COM and LPT names is caught by the existing COM1-9 and LPT1-9 entries; add CONIN$ and CONOUT$ to the set. Docstrings and tests as in a1.",
+        "pros": [
+          "Catches digit forms without listing each one"
+        ],
+        "cons": [
+          "Also refuses forms Windows does not treat as devices, such as full-width letters, so it over-refuses",
+          "More behaviour to explain and test than a list"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Partial on the device-name fix: it also refuses forms Windows does not treat as devices, and adds behaviour the issue did not ask for."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [
+      "dm1 partial: call sites come from my own reading of the files; no insrc_analyze_step bundle was run.",
+      "ep3 partial: both invariants cite c1, the same reading, not an analyzer bundle.",
+      "ts1 partial: the Story has no acceptance criteria; ac1 to ac3 are the three fixes of the issue.",
+      "alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; s3 scored against the three fixes.",
+      "Should CONIN$ and CONOUT$ be refused whenever the part before the first dot equals them (as the design says, the cautious choice), or only as a whole name?"
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:14",
+      "quotedText": "_RESERVED_NAMES = frozenset("
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:68",
+      "quotedText": "def require_identifier(field: str, value: object) -> str:"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:146",
+      "quotedText": "def is_portable_name_part(part: str) -> bool:"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/checkpoints.py:15",
+      "quotedText": "`position` is the offset in `file` where the next read of the session starts,"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py:114",
+      "quotedText": "session; their positions are not compared."
+    }
+  ]
+}
