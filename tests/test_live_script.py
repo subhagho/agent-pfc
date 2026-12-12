@@ -1,10 +1,13 @@
 """The live check script, as far as it can be tried without the model files."""
 
+import json
 import runpy
 import sys
 from pathlib import Path
 
 import pytest
+
+from agent_pfc.core.runtime.llama_embedder import QUERY_PREFIXES
 
 TESTS = Path(__file__).parent
 SCRIPT = TESTS / "live" / "check_models.py"
@@ -37,3 +40,14 @@ def test_mypy_reports_nothing_for_the_live_script_as_on_windows(
         ["--platform", "win32", "--cache-dir", str(cache), str(SCRIPT)]
     )
     assert status == 0, out + err
+
+
+def test_the_qwen3_prefix_record_names_the_prefix() -> None:
+    record = (TESTS.parent / "docs" / "qwen3-query-prefix.md").read_text("utf-8")
+    ((model, prefix),) = QUERY_PREFIXES.items()
+    assert f"`{model}`" in record
+    # As a JSON string: the line break and the last space are part of it.
+    assert json.dumps(prefix) in record
+    script = runpy.run_path(str(SCRIPT))
+    for text in script["DOCS"] + script["QUESTIONS"]:
+        assert text in record, text

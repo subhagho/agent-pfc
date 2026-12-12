@@ -105,6 +105,11 @@ def embed(settings, store, manifest) -> None:  # type: ignore[no-untyped-def]
     queries = embedder.encode_query(QUESTIONS)
     plain = embedder.encode(QUESTIONS)
     check(not np.allclose(queries, plain), "the prefix changes the query vector")
+    print(f"text_convention: {fingerprint.text_convention}")
+    for label, vectors in (("with the prefix", queries), ("without it", plain)):
+        print(f"similarity {label}, a row per question and a column per text:")
+        for row in vectors @ docs.T:
+            print("  " + " ".join(f"{value:.3f}" for value in row))
     check((queries @ docs.T).argmax(axis=1).tolist() == [0, 1, 2], "related is nearest")
     # No text is cut short: more text at the end must change the vector, up to the
     # limit; past the limit the text is refused.
