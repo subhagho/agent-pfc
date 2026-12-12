@@ -323,6 +323,8 @@ A retry-after parser and bounded retry policy go into a utils module, and the lo
 
 - `q043cf9d6` — dm1 partial: the call sites come from my own reading and grep; the analyzer's call graph listed no callers of LocalModelStore or try_lock, which grep contradicts.
   - **resolved**: Verify callers manually — User approved the LLD on grep evidence: store.py calls try_lock, tests/live/check_models.py builds LocalModelStore with HttpxFetcher and load_packaged_manifest. The analyzer listed no callers after a re-index attempt; the daemon log shows 236 unresolved calls (no-candidate) in the cross-file resolver. _(2026-12-12T06:38:13.159Z)_
+- `qa89988bd` — ep3 partial: the invariants cite c1 to c3, which rest on direct reading and grep and not on analyzer call-graph evidence.
+  - **resolved**: Narrow the invariants — User chose to go on with grep and reading evidence; the invariants claim only what direct reading and grep establish. _(2026-12-12T06:39:01.646Z)_
 
 ## Citations
 
