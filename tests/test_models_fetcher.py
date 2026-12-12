@@ -547,15 +547,94 @@ def test_a_host_that_ignores_a_later_range_starts_the_file_again(
 def test_a_status_that_is_no_answer_to_a_range_is_not_asked_for_again(
     serve: Serve, tmp_path: Path
 ) -> None:
-    requests = serve(lambda request: httpx.Response(500))
+    requests = serve(lambda request: httpx.Response(404))
     failure = failure_of_ranges(tmp_path / "part")
-    assert failure.message == "the host answered with status 500"
+    assert failure.message == "the host answered with status 404"
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize("status", [429, 500, 503, 599])
+def test_a_range_answered_busy_is_asked_for_again_and_fails_after_the_retries(
+    status: int, serve: Serve, tmp_path: Path, waits: list[float]
+) -> None:
+    requests = serve(
+        lambda request: httpx.Response(status, headers={"Retry-After": "3"})
+    )
+    with pytest.raises(Failure) as raised:
+        HttpxFetcher(range_bytes=4, retries=2).fetch(ENTRY, tmp_path / "part")
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert raised.value.message == f"the host answered with status {status}"
+    assert ranges(requests) == ["bytes=0-3"] * 3
+    assert waits == [3.0, 3.0]
+    assert not (tmp_path / "part").exists()
+
+
+def test_a_range_turned_away_once_is_asked_for_again_and_the_file_is_whole(
+    serve: Serve, tmp_path: Path
+) -> None:
+    turned_away: set[int] = set()
+
+    def busy_once_each(first: int, last: int) -> httpx.Response | None:
+        if first not in turned_away:
+            turned_away.add(first)
+            return httpx.Response(429 if first else 503)
+        return None
+
+    requests = serve(host_with_ranges(before=busy_once_each))
+    # One new attempt is all that is allowed for a range, so each starts afresh.
+    HttpxFetcher(range_bytes=4, retries=1).fetch(ENTRY, tmp_path / "part")
+    assert (tmp_path / "part").read_bytes() == PAYLOAD
+    assert len(requests) == 6
+
+
+@pytest.mark.parametrize(
+    ("stated", "waited"),
+    [
+        ("7", 7.0),
+        ("0", 0.0),
+        ("60", 60.0),
+        ("120", 60.0),
+        ("9" * 400, 60.0),
+        (None, 1.5),
+        ("", 1.5),
+        ("-5", 1.5),
+        ("2.5", 1.5),
+        ("soon", 1.5),
+        ("Wed, 21 Oct 2026 07:28:00 GMT", 1.5),
+    ],
+)
+def test_the_retry_after_of_a_busy_host_is_waited_in_whole_seconds_up_to_a_cap(
+    stated: str | None,
+    waited: float,
+    serve: Serve,
+    tmp_path: Path,
+    waits: list[float],
+) -> None:
+    headers = {} if stated is None else {"Retry-After": stated}
+    serve(lambda request: httpx.Response(503, headers=headers))
+    with pytest.raises(Failure):
+        HttpxFetcher(retries=1, retry_wait=1.5).fetch(ENTRY, tmp_path / "part")
+    assert waits == [waited]
+
+
+def test_the_cap_on_a_retry_after_can_be_set(
+    serve: Serve, tmp_path: Path, waits: list[float]
+) -> None:
+    serve(lambda request: httpx.Response(429, headers={"Retry-After": "30"}))
+    with pytest.raises(Failure):
+        HttpxFetcher(retries=1, max_retry_after=5.0).fetch(ENTRY, tmp_path / "part")
+    assert waits == [5.0]
 
 
 @pytest.mark.parametrize(
     "options",
-    [{"range_bytes": 0}, {"chunk_bytes": 0}, {"retries": -1}, {"retry_wait": -1.0}],
+    [
+        {"range_bytes": 0},
+        {"chunk_bytes": 0},
+        {"retries": -1},
+        {"retry_wait": -1.0},
+        {"max_retry_after": -1.0},
+    ],
 )
 def test_a_size_or_a_count_that_cannot_be_used_is_refused(
     options: dict[str, float],

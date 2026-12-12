@@ -4,8 +4,8 @@ The one module of this package that knows the host and the library. It asks for
 the pinned revision and follows where the host sends that request, which for a
 large file is a content server, over HTTPS only. A file is asked for in ranges,
 because a proxy may hold back one answer of several gigabytes for good, and a
-range that fails is asked for again from the last byte written. It does not
-check the bytes: the store does.
+range that fails is asked for again from the last byte written, as is one a busy
+host turns away. It does not check the bytes: the store does.
 """
 
 import re
@@ -24,8 +24,11 @@ HOST = "https://huggingface.co"
 RANGE_BYTES = 64 * 1024 * 1024
 RETRIES = 3
 RETRY_WAIT_SECONDS = 2.0
+# The longest a host's Retry-After is followed for.
+MAX_RETRY_AFTER_SECONDS = 60.0
 
 _CONTENT_RANGE = re.compile(r"bytes (\d+)-(\d+)/(\d+)")
+_WHOLE_SECONDS = re.compile(r"[0-9]+")
 
 
 class HttpxFetcher:
@@ -38,8 +41,15 @@ class HttpxFetcher:
         range_bytes: int = RANGE_BYTES,
         retries: int = RETRIES,
         retry_wait: float = RETRY_WAIT_SECONDS,
+        max_retry_after: float = MAX_RETRY_AFTER_SECONDS,
     ) -> None:
-        if range_bytes < 1 or chunk_bytes < 1 or retries < 0 or retry_wait < 0:
+        if (
+            range_bytes < 1
+            or chunk_bytes < 1
+            or retries < 0
+            or retry_wait < 0
+            or max_retry_after < 0
+        ):
             raise Failure(
                 FailureKind.INVALID_CONFIGURATION,
                 "the sizes and the retries of a download cannot be negative or zero",
@@ -52,6 +62,7 @@ class HttpxFetcher:
         # How often one range is asked for again before the download fails.
         self._retries = retries
         self._retry_wait = retry_wait
+        self._max_retry_after = max_retry_after
 
     def fetch(self, entry: ManifestEntry, destination: PurePath) -> None:
         """Write the file of `entry` to `destination`.
@@ -59,7 +70,9 @@ class HttpxFetcher:
         An error of writing the file is left as the OSError it is. A range that
         times out or breaks off is asked for again from the last byte written, up
         to `retries` times for each range; a range that is whole starts the count
-        again for the next.
+        again for the next. A range answered 429 or 5xx counts the same way and
+        is asked for again after the seconds the host's Retry-After states, at
+        most `max_retry_after`, or after `retry_wait` when it states none.
         """
         if entry.provider != PROVIDER:
             raise Failure(
@@ -112,6 +125,13 @@ class HttpxFetcher:
                 if failures > self._retries:
                     raise
                 time.sleep(self._retry_wait)
+            except _Busy as busy:
+                failures += 1
+                if failures > self._retries:
+                    raise _failed(
+                        f"the host answered with status {busy.status}"
+                    ) from None
+                time.sleep(busy.wait)
 
     def _range(self, client: httpx.Client, url: str, output: "_Output") -> None:
         """Write the next range. The size of the file is kept as soon as the first
@@ -135,6 +155,12 @@ class HttpxFetcher:
                 self._write(response, output, None)
                 output.total = output.position
                 return
+            if status == 429 or 500 <= status <= 599:
+                stated = response.headers.get("retry-after")
+                raise _Busy(
+                    status,
+                    _wait_for(stated, self._retry_wait, self._max_retry_after),
+                )
             if status != 206:
                 raise _failed(f"the host answered with status {status}")
             end, output.total = _checked_range(response, start, last, output.total)
@@ -153,6 +179,25 @@ class HttpxFetcher:
         if expected is not None and written < expected:
             # Stopped early, as a broken transfer: asked for again from here.
             raise httpx.ReadError("the range ended early")
+
+
+class _Busy(Exception):
+    """The host turned a range away for now, and may answer it later."""
+
+    def __init__(self, status: int, wait: float) -> None:
+        super().__init__(status, wait)
+        self.status = status
+        # How long to leave it before asking again.
+        self.wait = wait
+
+
+def _wait_for(retry_after: str | None, plain: float, cap: float) -> float:
+    """The seconds of a Retry-After stated in whole seconds, no more than `cap`;
+    `plain` when there is none, or it is a date or anything else."""
+    if retry_after is None or not _WHOLE_SECONDS.fullmatch(retry_after):
+        return plain
+    # float, not int: it takes any number of digits, and min cuts it down.
+    return min(float(retry_after), cap)
 
 
 def _checked_range(
