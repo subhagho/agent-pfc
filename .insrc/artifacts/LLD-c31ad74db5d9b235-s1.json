@@ -1,0 +1,633 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1797055408208-zxsklc",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T06:07:32.270Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 243844,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "epicSlug": "fix-module-2-defects-found-critical",
+    "storyId": "s1",
+    "hldBaseRunId": "wf-1797055408208-zxsklc",
+    "hldEffectiveHash": "6ddf11e15c53f1a299d9349260d00a0643b1c2d6a2f0a57093cb3ef1c0859a09",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Fix the module 2 defects found by the critical review (ISSUE-c31ad74db5d9b235)",
+    "standalone": true,
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "c89970eb9b7cc9e6d6c37f555807a67f316b6d1458ac7b6799d8c3f9508db6c2",
+        "at": "2026-12-12T06:07:32.338Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T06:36:42.163Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "ed8de0d30e68b8a5609380292a32b20f29ea293a"
+  },
+  "body": {
+    "summary": {
+      "prose": "A download that was interrupted is continued from the bytes already on disk, instead of starting from zero, and the finished file is still checked against the pin; if a continued file fails the check it is fetched once more from the start. A range that gets a 429 or 5xx answer is asked for again a bounded number of times, waiting as long as the host's Retry-After says up to a cap. A second process that finds the lock held waits for it for a bounded time and then looks at the file again. A revision must be a full commit hash. The redirect rule is stated and tested, the Windows lock reports only contention as held, and tests run against a real local HTTPS server and against a built wheel.",
+      "audience": "technical"
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Standalone feature — no parent HLD. Design directly against the repo, grounded on the s1 analyze passes. There are no HLD shared contracts to honour.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s1",
+        "owns": [],
+        "depends": [],
+        "internal": "Fix the module 2 defects found by the critical review (ISSUE-c31ad74db5d9b235)"
+      },
+      "adjacentBoundaries": [],
+      "rolloutPhase": "standalone",
+      "nonFunctional": {}
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "LocalModelStore.ensure",
+          "signature": "def ensure(self, choice: ModelChoice) -> PurePath",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "ModelChoice",
+              "purpose": "The local model to make present.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "PurePath",
+            "meaning": "The path of the file, whose SHA-256 equals its pin."
+          },
+          "errors": [
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The download fails, the lock is still held after the wait, or the file has the wrong checksum after a download that started from zero."
+            },
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The choice is external or not in the manifest."
+            }
+          ],
+          "preconditions": [
+            "The choice is local and listed in the manifest."
+          ],
+          "postconditions": [
+            "On success the file at the returned path has the pinned SHA-256.",
+            "A .part left by an interrupted download is kept and continued, not deleted.",
+            "A .part whose continued file fails the check is removed and fetched once from the start; a file that fails after a fetch from zero is not retried."
+          ]
+        },
+        {
+          "name": "HttpxFetcher.fetch",
+          "signature": "def fetch(self, entry: ManifestEntry, destination: PurePath) -> None",
+          "parameters": [
+            {
+              "name": "entry",
+              "type": "ManifestEntry",
+              "purpose": "The pinned file to fetch.",
+              "optional": false
+            },
+            {
+              "name": "destination",
+              "type": "PurePath",
+              "purpose": "Where to write. If it holds the first bytes of the file, the fetch continues after them.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "meaning": "The destination holds the whole file as the host sent it; the bytes are not checked here."
+          },
+          "errors": [
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The host refuses access, answers an unexpected status, keeps answering 429 or 5xx after the retries, or the transfer keeps failing."
+            },
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The provider is not supported."
+            }
+          ],
+          "preconditions": [
+            "The destination is absent, empty, or holds a prefix of the file."
+          ],
+          "postconditions": [
+            "A host that answers 416 to the continuing range, or answers 200 to a range, makes the fetch start again from byte 0.",
+            "A 429 or 5xx answer is retried at most `retries` times, each wait being Retry-After seconds up to a cap, or the plain retry wait when the host gives none."
+          ]
+        },
+        {
+          "name": "try_lock",
+          "signature": "def try_lock(path: Path, wait: float = 0.0, poll: float = 0.1) -> Iterator[bool]",
+          "parameters": [
+            {
+              "name": "path",
+              "type": "Path",
+              "purpose": "The lock file.",
+              "optional": false
+            },
+            {
+              "name": "wait",
+              "type": "float",
+              "purpose": "Seconds to keep trying while another holder has it; 0 tries once.",
+              "optional": true
+            },
+            {
+              "name": "poll",
+              "type": "float",
+              "purpose": "Seconds between tries.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "Iterator[bool]",
+            "meaning": "True while the lock is held; False when it was still held by another after the wait."
+          },
+          "errors": [
+            {
+              "type": "OSError",
+              "condition": "The file cannot be opened, or on Windows the locking call fails for a reason other than contention."
+            }
+          ],
+          "preconditions": [
+            "wait and poll are not negative."
+          ],
+          "postconditions": [
+            "The lock is released when the block ends or the process dies."
+          ]
+        },
+        {
+          "name": "ManifestEntry",
+          "signature": "ManifestEntry(*, provider: str, model: str, file: str, revision: str, sha256: str)",
+          "parameters": [
+            {
+              "name": "revision",
+              "type": "str",
+              "purpose": "A full commit hash: 40 lowercase hexadecimal characters.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ManifestEntry",
+            "meaning": "A frozen pin."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "The revision is anything other than 40 lowercase hexadecimal characters, such as a branch name or '..'; the message names the field and never repeats the value."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "A revision that is accepted needs no quoting in a URL."
+          ]
+        },
+        {
+          "name": "ModelFetcher",
+          "signature": "class ModelFetcher(Protocol): def fetch(self, entry: ManifestEntry, destination: PurePath) -> None",
+          "parameters": [],
+          "returns": {
+            "type": "None",
+            "meaning": "Unchanged."
+          },
+          "errors": [],
+          "preconditions": [
+            "The destination may hold the first bytes of the file."
+          ],
+          "postconditions": [
+            "Only the docstring of the protocol changes: it says a fetcher continues after the bytes it finds, or starts again from zero when it cannot."
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "ManifestEntry",
+        "change": "invariant-change",
+        "details": "revision is accepted only as 40 lowercase hexadecimal characters, in place of any non-blank text without whitespace. Both packaged pins already are such hashes. No field is added, removed or renamed, so the dataclass stays compatible; only a manifest that held a branch name stops loading.",
+        "schemaDiff": "revision: non-blank text -> 40 lowercase hex characters",
+        "callSites": [
+          "src/agent_pfc/core/common/models.py:21-51",
+          "src/agent_pfc/core/models/manifest.py:70-78",
+          "src/agent_pfc/core/models/manifest.toml:11-20",
+          "src/agent_pfc/core/models/httpx_fetcher.py:65-72"
+        ]
+      },
+      {
+        "entity": "LocalModelStore part file",
+        "change": "invariant-change",
+        "details": "The <file>.part is no longer removed at the start of a download. It is kept while the lock is free of other holders and while the download is interrupted, continued by the next run, and removed after a successful replace or after a continued file fails the check.",
+        "callSites": [
+          "src/agent_pfc/core/models/store.py:46-69",
+          "tests/test_models_store.py"
+        ]
+      },
+      {
+        "entity": "HttpxFetcher",
+        "change": "field-add",
+        "details": "Two keyword parameters are added with defaults: host (default the Hugging Face URL) so a test can aim the fetcher at a local server, and max_retry_after (seconds, default 60) for the cap on a Retry-After wait. The redirect guard keeps its HTTPS-only rule; a redirect may reach any HTTPS host and carries only the Range and Accept-Encoding headers, with no cookie and no credential, and the SHA-256 check is what makes a file from there safe to keep.",
+        "callSites": [
+          "tests/live/check_models.py:65",
+          "tests/test_models_fetcher.py"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "The process is killed at 2.5 GB of 3.3 GB and started again",
+          "detection": "The store finds <file>.part with a size greater than 0 after taking the lock; the fetcher opens it for append and asks for bytes=<size>-.",
+          "response": "The download continues from the size of the .part and the whole file is checked against the SHA-256 at the end.",
+          "userImpact": "Only the missing 0.8 GB is fetched.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A continued .part is wrong: an earlier run wrote bad bytes, or the file changed",
+          "detection": "After the fetch the store's digest of the part differs from the pin and the part held bytes before the fetch began.",
+          "response": "The part is removed and the file is fetched once from byte 0; if that file also fails the check the store raises backend_failed 'was downloaded with the wrong checksum'.",
+          "userImpact": "One full download at most, then a clear failure.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The .part is complete or longer than the file",
+          "detection": "The host answers 416 to the continuing range.",
+          "response": "The fetcher truncates the destination and starts from byte 0.",
+          "userImpact": "A fresh download instead of a stuck one.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The host answers 429 or 5xx to a range",
+          "detection": "The status of the response is 429 or between 500 and 599 in HttpxFetcher._range.",
+          "response": "The range is asked for again up to `retries` times, waiting Retry-After seconds when the header is a whole number of seconds, capped at max_retry_after, or the plain retry wait otherwise; after the last retry the fetch fails with backend_failed naming the status.",
+          "userImpact": "A busy host does not fail the download at the first answer.",
+          "recoverable": true
+        },
+        {
+          "scenario": "Retry-After is a date, negative, not a number, or very large",
+          "detection": "The header does not parse as a non-negative whole number of seconds.",
+          "response": "The plain retry wait is used, and a number above the cap is cut to the cap.",
+          "userImpact": "No unbounded wait.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A second process calls ensure while the first is downloading",
+          "detection": "try_lock returns False for the whole wait.",
+          "response": "try_lock waits up to the wait, polling; when it gets the lock the store hashes the file again and returns if it matches. If the wait runs out the store raises backend_failed 'has a download in progress'.",
+          "userImpact": "The second caller gets the finished file without a second download.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A manifest revision is a branch name, a short hash or a dotted segment",
+          "detection": "ManifestEntry.__post_init__ matches the revision against 40 lowercase hexadecimal characters.",
+          "response": "invalid_input naming revision, never the value; the manifest loader reports it under the entry.",
+          "userImpact": "The pin cannot rest on the SHA-256 alone.",
+          "recoverable": false
+        },
+        {
+          "scenario": "On Windows msvcrt.locking fails for a reason other than contention",
+          "detection": "The OSError's errno is not EACCES or EDEADLK and its winerror is not 33.",
+          "response": "The OSError is raised and the store reports 'cannot be written'.",
+          "userImpact": "A real fault is not shown as a download in progress.",
+          "recoverable": false
+        },
+        {
+          "scenario": "The host redirects to a different HTTPS host",
+          "detection": "The request hook sees an https URL.",
+          "response": "The redirect is followed with only the Range and Accept-Encoding headers, and the bytes are kept only if the SHA-256 matches; a redirect to a non-HTTPS URL is refused.",
+          "userImpact": "A wrong host cannot give a file that passes.",
+          "recoverable": false
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A .part of 0 bytes",
+          "expected": "The fetcher starts at byte 0 as for no file."
+        },
+        {
+          "input": "The host answers 200 to the continuing range",
+          "expected": "The fetcher truncates the part and takes the whole file from the start."
+        },
+        {
+          "input": "A revision of 40 uppercase hexadecimal characters",
+          "expected": "Refused: the rule is lowercase, as the host writes it."
+        },
+        {
+          "input": "A Retry-After of 0",
+          "expected": "The range is asked for again at once and the retry still counts."
+        },
+        {
+          "input": "try_lock with wait 0",
+          "expected": "One try, as before."
+        },
+        {
+          "input": "A manifest.toml missing from the built wheel",
+          "expected": "The wheel test fails and names the file."
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "A file is accepted only when its SHA-256 equals the pin, and the check is on the whole file at the end; nothing about an earlier check is remembered.",
+          "source": "c2"
+        },
+        {
+          "text": "A download takes the final name only through os.replace after the part passed the check; a failure leaves what was at the path.",
+          "source": "c2"
+        },
+        {
+          "text": "A Failure never repeats a path, an OS error text or the value of a field.",
+          "source": "c2"
+        },
+        {
+          "text": "Only the fetcher module imports httpx, and the models package depends on common and utils only.",
+          "source": "c3"
+        },
+        {
+          "text": "The ModelFetcher protocol keeps its signature, and the existing fakes keep working.",
+          "source": "c1"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Each rule on its own, with a mock transport, a fake fetcher and a tmp_path folder",
+          "subjects": [
+            "ManifestEntry accepts only a 40 lowercase hexadecimal revision, and the error never repeats it",
+            "try_lock waits for a holder up to its wait and then yields False; wait 0 tries once",
+            "The Windows lock classifier counts EACCES, EDEADLK and winerror 33 as contention and nothing else",
+            "The Retry-After reader accepts whole seconds, caps them, and falls back to the plain wait",
+            "LocalModelStore keeps a .part, hands it to the fetcher, refetches once from zero when a continued part fails the check, and fails when a fetch from zero fails it",
+            "ModelFetcher docstring states the continue rule"
+          ],
+          "fixturesNeeded": [
+            "tmp_path",
+            "httpx.MockTransport",
+            "a fake ModelFetcher that records the size of the destination it was given"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "The fetcher against a real local HTTPS server, and the package against a built wheel",
+          "subjects": [
+            "HttpxFetcher resumes a partial file from its size against a local server that honours ranges",
+            "HttpxFetcher retries 429 and 503 and honours Retry-After against a local server",
+            "HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range",
+            "A cookie set while redirecting is not sent back: the test fails when the cookie line is replaced with pass",
+            "Two processes call ensure for an absent model and the second waits and gets the file",
+            "A built wheel holds manifest.toml and load_packaged_manifest reads it",
+            "tests/: the whole test suite passes"
+          ],
+          "fixturesNeeded": [
+            "A local HTTPS server in a thread with a certificate made by the openssl command and trusted through SSL_CERT_FILE; the test is skipped, and says so, when openssl is not on the path",
+            "uv build --wheel into a tmp_path; skipped, and says so, when the build cannot run"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_models_store.py: a killed download is continued from the .part and not started again",
+            "tests/test_models_fetcher.py: a fetch against a local server continues from the size of the destination",
+            "tests/test_models_store.py: a continued part that fails the check is fetched once from the start"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_models_fetcher.py: a range answered 429 or 503 is asked for again, honouring Retry-After up to the cap, and fails after the retries"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_models_lock.py: try_lock waits for a holder and yields False when the wait runs out",
+            "tests/test_models_store.py: a second ensure waits for the first and returns its file"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_models_manifest.py: a revision that is not a 40 character lowercase hash is refused without repeating it"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_models_fetcher.py: a cookie set while redirecting is not sent back",
+            "tests/test_models_fetcher.py: a redirect to another HTTPS host carries only the Range and Accept-Encoding headers"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "tests/test_models_lock.py: only lock contention errors are reported as held by another"
+          ]
+        },
+        {
+          "criterionId": "ac7",
+          "provingTests": [
+            "tests/test_models_fetcher.py: a short body, a compressed body and a redirect with a Range, against a local HTTPS server"
+          ]
+        },
+        {
+          "criterionId": "ac8",
+          "provingTests": [
+            "tests/test_models_packaging.py: a built wheel holds manifest.toml and the manifest loads from it"
+          ]
+        }
+      ],
+      "testFramework": "pytest (pytest 8, with pytest-asyncio in strict mode); test files tests/test_*.py, run with .venv/bin/python -m pytest -q; mypy . for types."
+    },
+    "migration": {
+      "stateBefore": "A killed download restarts from zero because the store deletes any .part under the lock (c2). The fetcher retries only transport errors, so a 429 or 5xx fails at once. A second process that finds the lock held fails instead of waiting. A manifest revision is any non-blank text without whitespace. The redirect guard refuses non-HTTPS URLs only, and the fetcher tests use a mock transport only. The Windows lock reports any OSError as held by another. Nothing checks the built wheel (c2, c3).",
+      "stateAfter": "A .part is kept and continued from its size, and a continued file that fails the check is fetched once from the start. 429 and 5xx answers are retried with a capped Retry-After. A second process waits for the lock for a bounded time and then looks at the file again. A revision is a 40-character lowercase commit hash. The redirect rule is stated and tested, only lock contention is reported as held on Windows, and tests run against a local HTTPS server and a built wheel.",
+      "migrationSteps": [
+        {
+          "order": 1,
+          "action": "Narrow the manifest revision to a 40-character lowercase hash and update its tests; both packaged pins already pass.",
+          "rollbackable": true
+        },
+        {
+          "order": 2,
+          "action": "Add the bounded wait to the lock and the contention-only rule for Windows, with the wait defaulting to no wait so existing callers behave as before.",
+          "rollbackable": true
+        },
+        {
+          "order": 3,
+          "action": "Teach the fetcher to continue from the size of the destination, to start again on a 416 or a 200 answer, to retry 429 and 5xx with a capped Retry-After, and to take a host parameter for tests; update the fetcher test that pinned a 503 failing at once.",
+          "rollbackable": true,
+          "prerequisiteFlags": [
+            "Step 1 done: the revision is safe to put in a URL unquoted"
+          ]
+        },
+        {
+          "order": 4,
+          "action": "Make the store keep the .part, wait for the lock, and fetch once from the start when a continued part fails the check; state the continue rule in the ModelFetcher docstring.",
+          "rollbackable": true,
+          "prerequisiteFlags": [
+            "Steps 2 and 3 done"
+          ]
+        },
+        {
+          "order": 5,
+          "action": "Add the local HTTPS server tests, the cookie-guard test that fails when the guard line is removed, and the built-wheel test.",
+          "rollbackable": true
+        }
+      ],
+      "backwardCompat": "ManifestEntry now refuses a revision that is not a 40-character lowercase hash, so a manifest that names a branch stops loading; the two packaged pins are hashes, and configuration cannot add models, so no stored data is affected. A .part left by the old store, which always started from an empty file, is a prefix of the file or empty, so the new store continues it, and the end check catches a bad one. The ModelFetcher signature, the store's ensure and the try_lock default (no wait) are unchanged, and the existing fakes keep working.",
+      "zeroDowntime": true,
+      "dataRewriteRequired": false
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Fix in place, protocol unchanged",
+        "oneLineSummary": "Change the five modules where the defects are; the ModelFetcher protocol keeps its signature and a fetcher resumes from the size of the file at the destination.",
+        "approach": "The store stops deleting a .part and passes it to the fetcher as it is; HttpxFetcher reads the size of the destination, asks for the next range from there and keeps the size check at the end. The fetcher retries 429 and 5xx per range with a bounded count and a capped Retry-After. try_lock gains a bounded wait (a timeout and a poll interval), and the store waits, looks at the file again, and fails only when the wait runs out. ManifestEntry accepts only a 40-character lowercase hex commit. The redirect guard keeps its scheme check and the design states, with a test, that the SHA-256 is the safeguard for where the bytes come from. The Windows lock reports only contention errors as held. Tests use a local HTTP server and a mutation-proof cookie test; a test builds the wheel and looks for manifest.toml.",
+        "pros": [
+          "Smallest change that meets every item of the issue",
+          "No change to the shared ModelFetcher protocol in common",
+          "The resume rule stays in the one module that knows HTTP ranges"
+        ],
+        "cons": [
+          "The protocol's contract now has an unwritten rule: the destination may hold a prefix of the file",
+          "A different fetcher would have to learn that rule from the docstring",
+          "httpx_fetcher.py grows by the retry and Retry-After code"
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Meets every fix but leaves the resume rule unwritten in the shared protocol, which a second fetcher author would miss (partial on keep-protocol-compatible)."
+      },
+      {
+        "id": "a2",
+        "name": "Fix in place, protocol states the resume",
+        "oneLineSummary": "As a1, but the ModelFetcher docstring and a contract test state that the destination may hold the first bytes of the file and the fetcher continues from them.",
+        "approach": "Same changes as a1 in the store, fetcher, lock and manifest. In addition the ModelFetcher protocol's docstring in src/agent_pfc/core/common/models.py says what a fetcher does with a non-empty destination, and a protocol-level test with a fake fetcher shows the store hands over the .part it found. The signature does not change.",
+        "pros": [
+          "The rule is written where every fetcher author will read it",
+          "Still no signature change, so the existing fakes keep working",
+          "Cheap: one docstring and one test more than a1"
+        ],
+        "cons": [
+          "A docstring and a test are the only enforcement of the rule",
+          "Touches a shared type's documentation"
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a3",
+        "name": "Explicit offset in the protocol",
+        "oneLineSummary": "The store reads the size of the .part and passes it to fetch as a start offset.",
+        "approach": "ModelFetcher.fetch gains a start parameter: the number of bytes of the file already at the destination. The store computes it from the .part and the fetcher opens the destination for append at that offset. All other changes are as in a1.",
+        "pros": [
+          "The resume is visible in the signature and cannot be missed by a fetcher",
+          "The store, not the fetcher, decides whether to resume, so a failed check can reset it in one place"
+        ],
+        "cons": [
+          "A breaking change to a shared protocol and to every fake and call site",
+          "More tests to rewrite than a1 or a2",
+          "Splits the resume logic between the store and the fetcher"
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Makes the resume explicit but breaks a shared protocol that nobody asked to change (violates keep-protocol-compatible)."
+      },
+      {
+        "id": "a4",
+        "name": "Extract retry and wait into their own modules",
+        "oneLineSummary": "As a2, with the retry policy and the lock wait in modules of their own.",
+        "approach": "A retry-after parser and bounded retry policy go into a utils module, and the lock wait into lock.py as its own function that the store calls. httpx_fetcher.py keeps only the HTTP calls. Behaviour is as in a2.",
+        "pros": [
+          "Follows the project's separation of concerns most closely",
+          "The retry policy and the wait can be tested with no HTTP or file system"
+        ],
+        "cons": [
+          "More modules and architecture-table entries for logic of a few lines each",
+          "The client package already has a retry policy, so a second would need a decision on sharing"
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Satisfies everything but adds modules for a few lines of logic each and raises a question about sharing the client's retry policy that nobody asked."
+      }
+    ],
+    "chosenAlternative": "a2",
+    "openQuestions": [
+      "dm1 partial: the call sites come from my own reading and grep; the analyzer's call graph listed no callers of LocalModelStore or try_lock, which grep contradicts.",
+      "ep3 partial: the invariants cite c1 to c3, which rest on direct reading and grep and not on analyzer call-graph evidence.",
+      "ts1 partial: the Story has no acceptance criteria; ac1 to ac8 are the fixes of the issue.",
+      "alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; the alternatives were scored against five criteria taken from the issue's fix groups and the protocol-compatibility rule.",
+      "Should HttpxFetcher take a host parameter so tests can aim it at a local HTTPS server, or should the tests use the mock transport only? The design adds the parameter (default the Hugging Face URL), which widens the constructor by one keyword.",
+      "The built-wheel and local-server tests need `uv build` and `openssl` on the path. When either is missing the test is skipped with a stated reason and the whole-suite test still passes: is a skip acceptable, or must the test fail when the tool is missing?"
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "Standalone Story; no other Story of this Epic has an approved BUILD.",
+      "storiesCovered": [],
+      "findings": "",
+      "sources": []
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/store.py:21-73",
+      "quotedText": "s1 symbol.locate: LocalModelStore, HttpxFetcher, try_lock and ManifestEntry located; the graph lists no callers, grep finds the store used in tests/live/check_models.py"
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/store.py:46-69",
+      "quotedText": "_download unlinks any .part, takes the lock, checks the digest and replaces the file"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "tests/test_architecture.py:801",
+      "quotedText": "s1 test.locate: only the transport and fetcher modules import httpx; the models package depends on common and utils only"
+    },
+    {
+      "id": "c4",
+      "kind": "step-output",
+      "ref": "s3",
+      "quotedText": "a2 wins on five criteria"
+    }
+  ]
+}
