@@ -1,5 +1,6 @@
 """The Hugging Face download, against a mocked host."""
 
+import inspect
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -10,7 +11,7 @@ import httpx
 import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.common.models import ManifestEntry
+from agent_pfc.core.common.models import ManifestEntry, ModelFetcher
 from agent_pfc.core.models import httpx_fetcher
 from agent_pfc.core.models.httpx_fetcher import HttpxFetcher
 
@@ -642,3 +643,108 @@ def test_a_size_or_a_count_that_cannot_be_used_is_refused(
     with pytest.raises(Failure) as raised:
         HttpxFetcher(**options)  # type: ignore[arg-type]
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
+
+
+def test_the_model_fetcher_contract_states_the_continue_rule() -> None:
+    contract = " ".join((ModelFetcher.__doc__ or "").split())
+    assert "continues after the bytes it finds at the destination" in contract
+    assert "starts again from zero when it cannot" in contract
+    assert "A fetch that fails leaves what it wrote" in contract
+    parameters = inspect.signature(ModelFetcher.fetch).parameters
+    assert list(parameters) == ["self", "entry", "destination"]
+
+
+def test_a_destination_that_holds_the_start_of_the_file_is_continued(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(host_with_ranges())
+    destination = tmp_path / "part"
+    # Not the first bytes of the payload, to show that they are kept as found.
+    destination.write_bytes(b"abc")
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, destination)
+    assert ranges(requests) == ["bytes=3-6", "bytes=7-9"]
+    assert destination.read_bytes() == b"abc" + PAYLOAD[3:]
+
+
+def test_an_empty_destination_is_taken_from_the_first_byte(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(host_with_ranges())
+    destination = tmp_path / "part"
+    destination.write_bytes(b"")
+    HttpxFetcher(range_bytes=64).fetch(ENTRY, destination)
+    assert ranges(requests) == ["bytes=0-63"]
+    assert destination.read_bytes() == PAYLOAD
+
+
+def past_the_end(first: int, last: int) -> httpx.Response | None:
+    if first >= len(PAYLOAD):
+        return httpx.Response(416)
+    return None
+
+
+@pytest.mark.parametrize("held", [PAYLOAD, b"x" * 12], ids=["whole", "longer"])
+def test_a_range_past_the_end_of_the_file_starts_it_again(
+    held: bytes, serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(host_with_ranges(before=past_the_end))
+    destination = tmp_path / "part"
+    destination.write_bytes(held)
+    HttpxFetcher(range_bytes=64).fetch(ENTRY, destination)
+    assert ranges(requests) == [f"bytes={len(held)}-{len(held) + 63}", "bytes=0-63"]
+    assert destination.read_bytes() == PAYLOAD
+
+
+def test_the_bytes_a_416_refuses_are_dropped_at_once(
+    serve: Serve, tmp_path: Path
+) -> None:
+    serve(
+        lambda request: httpx.Response(
+            416 if request.headers["range"].startswith("bytes=3-") else 404
+        )
+    )
+    destination = tmp_path / "part"
+    destination.write_bytes(b"abc")
+    assert failure_of(destination).message == "the host answered with status 404"
+    assert destination.read_bytes() == b""
+
+
+def test_a_host_that_always_answers_416_is_asked_twice_and_no_more(
+    serve: Serve, tmp_path: Path
+) -> None:
+    requests = serve(lambda request: httpx.Response(416))
+    destination = tmp_path / "part"
+    destination.write_bytes(b"abc")
+    assert failure_of(destination).message == "the host answered with status 416"
+    assert len(requests) == 2
+
+
+def test_a_host_that_ignores_the_continuing_range_gives_the_file_from_the_start(
+    serve: Serve, tmp_path: Path
+) -> None:
+    serve(lambda request: httpx.Response(200, content=PAYLOAD))
+    destination = tmp_path / "part"
+    destination.write_bytes(b"a longer text than the payload")
+    HttpxFetcher().fetch(ENTRY, destination)
+    assert destination.read_bytes() == PAYLOAD
+
+
+def test_what_a_failed_fetch_wrote_is_continued_by_the_next(
+    serve: Serve, tmp_path: Path
+) -> None:
+    gone: list[bool] = [True]
+
+    def fails_at_the_second_range(first: int, last: int) -> httpx.Response | None:
+        if first == 4 and gone:
+            gone.pop()
+            return httpx.Response(404)
+        return None
+
+    requests = serve(host_with_ranges(before=fails_at_the_second_range))
+    destination = tmp_path / "part"
+    with pytest.raises(Failure):
+        HttpxFetcher(range_bytes=4).fetch(ENTRY, destination)
+    assert destination.read_bytes() == PAYLOAD[:4]
+    HttpxFetcher(range_bytes=4).fetch(ENTRY, destination)
+    assert ranges(requests)[-2:] == ["bytes=4-7", "bytes=8-9"]
+    assert destination.read_bytes() == PAYLOAD

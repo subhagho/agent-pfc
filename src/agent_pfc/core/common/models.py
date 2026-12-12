@@ -54,6 +54,10 @@ class ManifestEntry:
 class ModelFetcher(Protocol):
     """Obtains the bytes of one pinned file.
 
+    A fetch continues after the bytes it finds at the destination, taking them as
+    the start of the file, or starts again from zero when it cannot. It does not
+    check those bytes, so a wrong start can give a wrong file: a store checks.
+
     Errors:
       - backend_failed Failure when the host cannot be reached, refuses access
         (as for a gated model), answers with an error, or the transfer breaks off.
@@ -61,13 +65,19 @@ class ModelFetcher(Protocol):
       - A message says why, and holds no path and no text of an underlying error:
         a store shows it to the user.
 
+    Preconditions:
+      - `destination` is absent, or holds what an earlier fetch of the same pin
+        wrote there.
+
     Postconditions:
-      - On return the whole file at the pinned revision is at `destination`.
+      - On return `destination` holds the whole file: what was found there, if
+        it was continued, and the rest from the pinned revision.
+      - A fetch that fails leaves what it wrote, for a later one to continue.
       - Nothing is read from any other revision or model.
     """
 
     def fetch(self, entry: ManifestEntry, destination: PurePath) -> None:
-        """Write the file of `entry` to `destination`, a new file the caller owns."""
+        """Write the file of `entry`, or the rest of it, to `destination`."""
         ...
 
 

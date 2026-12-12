@@ -5,7 +5,8 @@ the pinned revision and follows where the host sends that request, which for a
 large file is a content server, over HTTPS only. A file is asked for in ranges,
 because a proxy may hold back one answer of several gigabytes for good, and a
 range that fails is asked for again from the last byte written, as is one a busy
-host turns away. It does not check the bytes: the store does.
+host turns away. A destination that already holds the start of the file is
+continued after those bytes. It does not check the bytes: the store does.
 """
 
 import re
@@ -66,6 +67,11 @@ class HttpxFetcher:
 
     def fetch(self, entry: ManifestEntry, destination: PurePath) -> None:
         """Write the file of `entry` to `destination`.
+
+        Bytes already there are taken as the start of the file, and the download
+        continues after them. It starts again from zero when the host answers
+        that range with 416, or ignores ranges and sends the whole file. What
+        was written stays when the download fails.
 
         An error of writing the file is left as the OSError it is. A range that
         times out or breaks off is asked for again from the last byte written, up
@@ -155,6 +161,11 @@ class HttpxFetcher:
                 self._write(response, output, None)
                 output.total = output.position
                 return
+            if status == 416 and output.found and output.total is None:
+                # The bytes on disk reach the end of the file, or pass it. Once
+                # only: after this nothing on disk is being continued.
+                output.restart()
+                return
             if status == 429 or 500 <= status <= 599:
                 stated = response.headers.get("retry-after")
                 raise _Busy(
@@ -217,12 +228,18 @@ def _checked_range(
 
 
 class _Output:
-    """The destination, created when the first answer is accepted."""
+    """The destination, created or added to when the first answer is accepted."""
 
     def __init__(self, path: Path) -> None:
         self._path = path
         self._file: BinaryIO | None = None
-        self.position = 0
+        try:
+            size = path.stat().st_size
+        except FileNotFoundError:
+            size = 0
+        # The bytes an earlier download left, which this one continues.
+        self.found = size
+        self.position = size
         # The size of the whole file, once an answer has stated it.
         self.total: int | None = None
 
@@ -235,7 +252,7 @@ class _Output:
 
     def open(self) -> BinaryIO:
         if self._file is None:
-            self._file = open(self._path, "wb")
+            self._file = open(self._path, "ab" if self.position else "wb")
         return self._file
 
     def write(self, data: bytes) -> None:
@@ -243,10 +260,12 @@ class _Output:
         self.position += len(data)
 
     def restart(self) -> None:
-        """Forget what was written, for a host that sends the whole file again."""
-        if self._file is not None:
-            self._file.seek(0)
-            self._file.truncate()
+        """Drop what is on disk, to take the file again from its first byte."""
+        if self.position:
+            file = self.open()
+            file.seek(0)
+            file.truncate()
+        self.found = 0
         self.position = 0
         self.total = None
 
