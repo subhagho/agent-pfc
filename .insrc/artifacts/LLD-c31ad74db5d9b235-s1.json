@@ -85,6 +85,13 @@
         "choice": "Accept explicit proxy criteria",
         "rationale": "User chose to score only the issue's fixes; there are no Epic constraints or shared contracts for this standalone story.",
         "resolvedAt": "2026-12-12T06:40:08.245Z"
+      },
+      "q0afd5e8b": {
+        "question": "Should HttpxFetcher take a host parameter so tests can aim it at a local HTTPS server, or should the tests use the mock transport only? The design adds the parameter (default the Hugging Face URL), which widens the constructor by one keyword.",
+        "status": "resolved",
+        "choice": "Configurable host",
+        "rationale": "User chose to add the host parameter, default the Hugging Face URL, so tests can use a local HTTPS server.",
+        "resolvedAt": "2026-12-12T06:40:25.768Z"
       }
     }
   },

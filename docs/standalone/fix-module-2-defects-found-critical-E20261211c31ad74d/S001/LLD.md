@@ -329,6 +329,8 @@ A retry-after parser and bounded retry policy go into a utils module, and the lo
   - **resolved**: Adopt issue criteria — User chose the issue's fixes as the criteria: ac1 to ac8, each proved by its own test. _(2026-12-12T06:39:42.142Z)_
 - `q20ce4d37` — alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; the alternatives were scored against five criteria taken from the issue's fix groups and the protocol-compatibility rule.
   - **resolved**: Accept explicit proxy criteria — User chose to score only the issue's fixes; there are no Epic constraints or shared contracts for this standalone story. _(2026-12-12T06:40:08.245Z)_
+- `q0afd5e8b` — Should HttpxFetcher take a host parameter so tests can aim it at a local HTTPS server, or should the tests use the mock transport only? The design adds the parameter (default the Hugging Face URL), which widens the constructor by one keyword.
+  - **resolved**: Configurable host — User chose to add the host parameter, default the Hugging Face URL, so tests can use a local HTTPS server. _(2026-12-12T06:40:25.768Z)_
 
 ## Citations
 
