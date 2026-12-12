@@ -1,0 +1,418 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1797086935140-gdecxz",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T14:51:00.509Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 125182,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "epicSlug": "fix-module-3-defects-found-critical",
+    "storyId": "s1",
+    "lldRunId": "wf-1797085491956-l74gph",
+    "lldEffectiveHash": "8748d28d166d58aaad952e5aa2fe87458b8e5a9542437f2cd3c8cd2179b12bda",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "0e30376f1b871ba3c50d5f58f80dc9c9a756c1a8135e2c07cbd5d634cea7d0e8",
+        "at": "2026-12-12T14:51:00.588Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T15:05:49.679Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "50968d3d0981d3dde961cc685e2226cfcd953794"
+  },
+  "body": {
+    "summary": {
+      "prose": "The build first changes what the model store hands over, then makes both loaders check that the file they loaded is that one. It then adds the thread and GPU settings and passes them to llama.cpp, closes the header probe, reports context overflows as invalid input, and checks the stand-ins against the installed library. It ends by running the real models and writing down what was checked for the Qwen3 query prefix.",
+      "audience": "technical"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "The store returns the verified file",
+        "summary": "Add the file identity value and its reader in core/utils and VerifiedModel in core/common. ModelStore.ensure and LocalModelStore return a VerifiedModel: path, pinned SHA-256 and the identity taken before the hash that passed began. The factories pass its path to the loaders for now, and the one fake store changes with the protocol.",
+        "size": "M",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "ensure returns the path, the pinned SHA-256 and the identity the file has under its final name, after a download and for a file already present",
+          "A file already present and right is hashed once",
+          "A change of the file made after ensure returns gives a different identity",
+          "The whole suite passes and mypy reports no issues"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: ensure returns the verified file and hashes it once"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_models_store.py: a change after ensure gives a different identity"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "The loaders take the verified file and refuse a changed one",
+        "summary": "LlamaEmbedder.load and LlamaInferenceModel.load take a VerifiedModel. The embedder uses its sha256 as the fingerprint digest without reading the file. After llama_cpp.Llama each loader reads the identity again and, when it differs or cannot be read, closes the model and raises backend_failed. A model refused after it was loaded is closed.",
+        "size": "M",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "The embedder's model_digest is the store's sha256 and no loader code reads the model file's bytes",
+          "A file rewritten or removed during the load gives backend_failed saying the file changed, with the model closed and no path in the message",
+          "An embedder refused for having no embedding size is closed"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_embedder.py: a file changed during the load is refused"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_embedder.py: the digest is the store's and the file is not read"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_inference.py: a file changed during the load is refused"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Thread and GPU layer settings",
+        "summary": "Add ComputeSettings to common/settings.py, the fields Settings.inference_compute and Settings.embedding_compute, the keys threads and gpu_layers under models.inference and models.embedding in the config loader, and their description in the README, with the advice to lower gpu_layers when the GPU cannot hold the model.",
+        "size": "M",
+        "order": 3,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "The defaults are threads unset and gpu_layers -1",
+          "A thread count below 1, a GPU layer count below -1 or a value of another type is refused, from a settings file as invalid_configuration naming the file and the key",
+          "Each key can be set alone and keeps the default model, for each model separately",
+          "The README shows both keys and says what to do when the GPU cannot hold a model"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_settings.py: compute settings"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_config.py: threads and gpu_layers of each model"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Pass threads and GPU layers to llama.cpp",
+        "summary": "Add one pure function in core/runtime that turns ComputeSettings and the core count into n_threads, n_threads_batch and n_gpu_layers. Both loaders take a ComputeSettings and pass the result to llama_cpp.Llama, and each factory passes its model's settings.",
+        "size": "M",
+        "order": 4,
+        "dependsOn": [
+          "t2",
+          "t3"
+        ],
+        "acceptanceChecks": [
+          "Unset threads gives half the cores, and one thread for one core or an unknown core count; a set value is passed as it is",
+          "Each loader passes n_threads and n_threads_batch as the same number, with threads unset and set, and n_gpu_layers as the setting",
+          "Each factory gives its own model's compute settings to its loader"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_compute.py: the llama.cpp options for threads and GPU layers"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_embedder.py: the options passed to llama.cpp"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_inference.py: the options passed to llama.cpp"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_factory.py: each loader gets its own compute settings"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "Close the header probe",
+        "summary": "require_loadable_context closes the vocab_only Llama it builds, in a finally block.",
+        "size": "S",
+        "order": 5,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "The probe is closed when the context is allowed and when it is refused"
+        ],
+        "derivedFrom": [
+          "c1"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_context.py: the probe is closed"
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "title": "Report a context overflow as invalid input",
+        "summary": "LlamaInferenceModel.complete raises invalid_input 'the instructions and text are too long' when llama.cpp refuses the prompt as longer than the context, and when the answer is no JSON object, finish_reason is length and completion_tokens is below the max_tokens asked for. The comment on the input budget says it is an estimate of the chat template.",
+        "size": "M",
+        "order": 6,
+        "dependsOn": [
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "A ValueError saying the requested tokens exceed the context window gives invalid_input, with nothing of its message repeated",
+          "An answer cut short of its own token limit that is no JSON object gives invalid_input",
+          "An answer that reaches its own limit, and every other model error, stays backend_failed"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_runtime_inference.py: a context overflow is invalid_input"
+          }
+        ]
+      },
+      {
+        "id": "t7",
+        "title": "Hold the stand-ins to the installed llama_cpp",
+        "summary": "A test that reads the installed library. It records, through the stand-in module, what the loaders pass to Llama and requires each to be a named parameter of the installed Llama.__init__, not one taken by its catch-all; it checks the parameters of the methods the fakes stand in for, the finish_reason and completion_tokens of the library's declared response types, and that the overflow message the code looks for is in the library's source. Skipped with a stated reason when llama_cpp cannot be imported.",
+        "size": "M",
+        "order": 7,
+        "dependsOn": [
+          "t4",
+          "t5",
+          "t6"
+        ],
+        "acceptanceChecks": [
+          "The argument names come from what the loaders pass, not from a list in the test",
+          "The test fails when a loader passes an argument the installed Llama does not name",
+          "The test runs, and is not skipped, with the installed library on this machine"
+        ],
+        "derivedFrom": [
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "tests/test_runtime_library.py: the calls match the installed llama_cpp"
+          }
+        ]
+      },
+      {
+        "id": "t8",
+        "title": "The live check runs without the Unix-only module",
+        "summary": "tests/live/check_models.py imports resource only where it exists and prints that peak memory was not measured elsewhere. Its docstring says how to run it, including with gpu_layers 0 through the home folder's settings file.",
+        "size": "S",
+        "order": 8,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "The script imports and reports memory as not measured when resource cannot be imported",
+          "mypy with the win32 platform reports no issues for the script"
+        ],
+        "derivedFrom": [
+          "c3",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_live_script.py: the live script runs without the resource module"
+          }
+        ]
+      },
+      {
+        "id": "t9",
+        "title": "Run the real models and record the Qwen3 prefix check",
+        "summary": "Run tests/live/check_models.py with the pinned files on the GPU default and with gpu_layers 0, and write a document in docs naming the query prefix the embedder adds, what was checked with it, the results of that run and what was not checked.",
+        "size": "S",
+        "order": 9,
+        "dependsOn": [
+          "t4",
+          "t6",
+          "t8"
+        ],
+        "acceptanceChecks": [
+          "Both live runs pass all checks",
+          "The record gives the prefix exactly as the embedder adds it, the texts used, the similarity figures measured and what was not checked"
+        ],
+        "derivedFrom": [
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_live_script.py: the Qwen3 prefix record names the prefix"
+          },
+          {
+            "level": "live",
+            "name": "tests/live/check_models.py with the pinned models, on the GPU and with gpu_layers 0"
+          },
+          {
+            "level": "integration",
+            "name": "the whole suite, mypy and the architecture test"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "ComputeSettings accepts its range and refuses the rest, and the settings file reads threads and gpu_layers for each model alone",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "The llama.cpp options give half the cores and at least one when threads is unset, and pass gpu_layers, and both loaders pass them on",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "ensure returns the path, the pinned SHA-256 and the identity, and hashes a present file once",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "Each loader refuses and closes a model whose file changed during the load, and the embedder takes its digest from the store without reading the file",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "A context overflow is invalid_input, both a refused prompt and a cut answer, and other model errors stay backend_failed",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "The header probe is closed whether the context is allowed or refused",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "The live script loads and measures nothing but memory without the Unix-only resource module",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      },
+      {
+        "lldStrategyItem": "The Qwen3 prefix record names the prefix the embedder adds",
+        "coveredByTaskIds": [
+          "t9"
+        ]
+      },
+      {
+        "lldStrategyItem": "Every argument the loaders pass and every method the fakes stand in for is a named parameter of the installed llama_cpp, and its overflow message is still there",
+        "coveredByTaskIds": [
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/live/check_models.py passes with the pinned files on the GPU default and with gpu_layers 0, and gives the figures of the Qwen3 prefix record",
+        "coveredByTaskIds": [
+          "t9"
+        ]
+      },
+      {
+        "lldStrategyItem": "The whole test suite passes, mypy reports no issues, and the architecture test holds",
+        "coveredByTaskIds": [
+          "t9"
+        ]
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 contract details"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 data model changes"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 error paths"
+    },
+    {
+      "id": "c4",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 test strategy"
+    },
+    {
+      "id": "c5",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migration"
+    }
+  ]
+}
