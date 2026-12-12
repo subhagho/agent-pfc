@@ -174,7 +174,15 @@ def touched(path: Path) -> None:
     os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns + 1_000_000_000))
 
 
-@pytest.mark.parametrize("change", [rewritten, replaced, touched])
+def grown(path: Path) -> None:
+    """In place and with its modification time put back: only the size differs."""
+    before = path.stat()
+    with path.open("ab") as stream:
+        stream.write(b"!")
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+
+
+@pytest.mark.parametrize("change", [rewritten, replaced, touched, grown])
 def test_a_change_after_ensure_gives_a_different_identity(
     change: Callable[[Path], None], store: LocalModelStore, tmp_path: Path
 ) -> None:
