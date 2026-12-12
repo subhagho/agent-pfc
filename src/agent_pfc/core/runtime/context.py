@@ -44,4 +44,7 @@ def require_loadable_context(
     the backend modules import it. Its errors are for the caller to turn.
     """
     probe = llama_cpp.Llama(model_path=str(path), vocab_only=True, verbose=False)
-    require_trained_context(model_name, probe.metadata, requested)
+    try:
+        require_trained_context(model_name, probe.metadata, requested)
+    finally:
+        probe.close()

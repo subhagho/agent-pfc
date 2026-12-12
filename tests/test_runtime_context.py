@@ -1,9 +1,16 @@
 """The check of a context against what the model was trained for."""
 
+from pathlib import PurePath
+from types import SimpleNamespace
+
 import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.runtime.context import require_trained_context, trained_context
+from agent_pfc.core.runtime.context import (
+    require_loadable_context,
+    require_trained_context,
+    trained_context,
+)
 
 NAME = "huggingface/owner/model"
 
@@ -37,3 +44,28 @@ def test_a_context_beyond_the_trained_one_is_refused_naming_both() -> None:
     assert raised.value.kind is FailureKind.INVALID_CONFIGURATION
     assert NAME in raised.value.message
     assert "4096" in raised.value.message and "4097" in raised.value.message
+
+
+@pytest.mark.parametrize("requested", [4096, 4097])
+def test_the_probe_is_closed(requested: int) -> None:
+    built: list[dict[str, object]] = []
+    closed: list[bool] = []
+
+    class Probe:
+        metadata = _metadata(4096)
+
+        def __init__(self, **options: object) -> None:
+            built.append(options)
+
+        def close(self) -> None:
+            closed.append(True)
+
+    library = SimpleNamespace(Llama=Probe)
+    path = PurePath("model.gguf")
+    if requested > 4096:
+        with pytest.raises(Failure):
+            require_loadable_context(library, NAME, path, requested)
+    else:
+        require_loadable_context(library, NAME, path, requested)
+    assert [options["vocab_only"] for options in built] == [True]
+    assert closed == [True]
