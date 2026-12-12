@@ -165,3 +165,16 @@ In is_portable_name_part, fold the part with Unicode compatibility normalisation
 - ts1 partial: the Story has no acceptance criteria; ac1 to ac3 are the three fixes of the issue.
 - alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; s3 scored against the three fixes.
 - Should CONIN$ and CONOUT$ be refused whenever the part before the first dot equals them (as the design says, the cautious choice), or only as a whole name?
+
+## Resolved questions
+
+- `q3a14f945` — dm1 partial: call sites come from my own reading of the files; no insrc_analyze_step bundle was run.
+  - **resolved**: Complete analysis at plan start — User chose to run the analyzer. It ran (insrc_analyze_step, index of 2026-12-07): it located all six names and the tests; its caller graph listed no callers of require_identifier or is_portable_name_part, which grep contradicts, so the call sites rest on grep. _(2026-12-12T05:38:41.788Z)_
+
+## Citations
+
+- **[[c1]]** `code` `src/agent_pfc/core/utils/validation.py:14` — "_RESERVED_NAMES = frozenset("
+- **[[c2]]** `code` `src/agent_pfc/core/utils/validation.py:68` — "def require_identifier(field: str, value: object) -> str:"
+- **[[c3]]** `code` `src/agent_pfc/core/utils/validation.py:146` — "def is_portable_name_part(part: str) -> bool:"
+- **[[c4]]** `code` `src/agent_pfc/core/common/checkpoints.py:15` — "`position` is the offset in `file` where the next read of the session starts,"
+- **[[c5]]** `code` `src/agent_pfc/core/common/storage.py:114` — "session; their positions are not compared."

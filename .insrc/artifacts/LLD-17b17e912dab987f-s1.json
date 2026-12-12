@@ -56,7 +56,16 @@
       "references": [],
       "attachments": []
     },
-    "rangeBase": "8c5458a19bd5ccf04996ad65aad3bd39dde74e45"
+    "rangeBase": "8c5458a19bd5ccf04996ad65aad3bd39dde74e45",
+    "questionResolutions": {
+      "q3a14f945": {
+        "question": "dm1 partial: call sites come from my own reading of the files; no insrc_analyze_step bundle was run.",
+        "status": "resolved",
+        "choice": "Complete analysis at plan start",
+        "rationale": "User chose to run the analyzer. It ran (insrc_analyze_step, index of 2026-12-07): it located all six names and the tests; its caller graph listed no callers of require_identifier or is_portable_name_part, which grep contradicts, so the call sites rest on grep.",
+        "resolvedAt": "2026-12-12T05:38:41.788Z"
+      }
+    }
   },
   "body": {
     "summary": {
