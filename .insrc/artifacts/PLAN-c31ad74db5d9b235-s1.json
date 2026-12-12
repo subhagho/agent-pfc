@@ -1,0 +1,429 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1797057644303-732rbg",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T06:42:52.224Z",
+    "epicCreatedAt": "2026-12-11T05:13:24.386Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 127715,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "c31ad74db5d9b235",
+    "epicSlug": "fix-module-2-defects-found-critical",
+    "storyId": "s1",
+    "lldRunId": "wf-1797055408208-zxsklc",
+    "lldEffectiveHash": "6ddf11e15c53f1a299d9349260d00a0643b1c2d6a2f0a57093cb3ef1c0859a09",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "8ecce7aa127f63be5c2fe0d33f6b6785278d2bc15d8ddadefe99e50f9a0892f6",
+        "at": "2026-12-12T06:42:52.287Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T08:35:50.715Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "176b3dd5b15aae10afce0000da3fa0692cc128e7"
+  },
+  "body": {
+    "summary": {
+      "prose": "The build changes five source files in small steps: the manifest revision rule, the lock, the fetcher's retry, then its resume, then the store that ties them together. After that it adds a local HTTPS server for the tests, the redirect rule in the code and its tests, and a built-wheel check, and ends with the whole suite. Each step ends with its own named tests, and the last one proves nothing was dropped.",
+      "audience": "technical"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Accept only a full commit hash as a revision",
+        "summary": "Make ManifestEntry refuse any revision that is not 40 lowercase hexadecimal characters, naming the field and never the value, and move the tests that used another revision to a hash.",
+        "size": "S",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "A revision of a branch name, a short hash, 'refs/pr/1', '..' or 40 uppercase hexadecimal characters is refused with invalid_input naming revision, and the message never repeats the value",
+          "Both packaged revisions still load, and the manifest loader reports a bad revision under its entry",
+          "The existing tests that used revision 'abc123' and 'refs/pr/1' use a 40 character hash and still test what they tested"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "ManifestEntry accepts only a 40 lowercase hexadecimal revision, and the error never repeats it"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Let try_lock wait, and report only contention as held",
+        "summary": "Give try_lock the wait and poll parameters, defaulting to one try, and make the Windows lock treat only contention errors as held by another; the classifier is a function that can be tested on any system.",
+        "size": "M",
+        "order": 2,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "try_lock(path) with no wait tries once, as before, and yields False when another holder has the lock",
+          "try_lock with a wait keeps trying every poll seconds, yields True when the holder lets go within the wait, and yields False when the wait runs out",
+          "A negative wait or poll is refused",
+          "The Windows classifier counts errno EACCES, EDEADLK and winerror 33 as contention and every other OSError as an error that is raised",
+          "The lock is released when the block ends"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "try_lock waits for a holder up to its wait and then yields False; wait 0 tries once"
+          },
+          {
+            "level": "unit",
+            "name": "The Windows lock classifier counts EACCES, EDEADLK and winerror 33 as contention and nothing else"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Retry a range after 429 and 5xx answers",
+        "summary": "Make HttpxFetcher ask again for a range answered 429 or a 5xx status, a bounded number of times, waiting the Retry-After seconds up to a cap and the plain retry wait otherwise, and add the max_retry_after parameter; update the test that pinned a 503 failing at once.",
+        "size": "M",
+        "order": 3,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "A range answered 429 or 503 is asked for again up to retries times, then the fetch fails with backend_failed naming the status",
+          "A Retry-After of whole seconds is waited, cut to max_retry_after, and any other value falls back to the plain retry wait; 0 asks again at once and still counts",
+          "A status that is no answer to a range, such as 404, is still not asked for again",
+          "max_retry_after is refused when negative; the constructor's other parameters and defaults are unchanged"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "The Retry-After reader accepts whole seconds, caps them, and falls back to the plain wait"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Continue a download from the bytes already on disk",
+        "summary": "Make HttpxFetcher open a destination that holds a prefix of the file for append, ask for the range from its size, and start again from byte 0 when the host answers 416 or 200; state the continue rule in the ModelFetcher docstring in common.",
+        "size": "M",
+        "order": 4,
+        "dependsOn": [
+          "t3"
+        ],
+        "acceptanceChecks": [
+          "A destination of N bytes makes the first request ask for bytes=N- and the bytes written after it make the whole file",
+          "A destination of 0 bytes behaves as an absent one",
+          "A 416 to the continuing range, or a 200 to a range, truncates the destination and takes the file from byte 0",
+          "The ModelFetcher docstring says a fetcher continues after the bytes it finds or starts again from zero, and the protocol's signature is unchanged"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "ModelFetcher docstring states the continue rule"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "Keep the part file, wait for the lock, and refetch once on a failed check",
+        "summary": "Make LocalModelStore keep a .part instead of deleting it, wait for the lock with a bounded wait before it looks at the file again, and, when a continued part fails the SHA-256 check, remove it and fetch once from byte 0; rewrite the two store tests whose behaviour the LLD reverses.",
+        "size": "M",
+        "order": 5,
+        "dependsOn": [
+          "t2",
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "A .part left by an interrupted download is handed to the fetcher with its bytes, not deleted",
+          "A second ensure that runs in a second thread while the first holds the lock waits, hashes the file again, and returns it, and the fetcher is called once; when the wait runs out it raises backend_failed 'has a download in progress'",
+          "A continued part that fails the check is removed and fetched once from zero; a file that fails after a fetch from zero is refused with 'was downloaded with the wrong checksum' and not fetched a third time",
+          "The final name is taken only through os.replace after the check, and a failed download leaves what was at the path"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3",
+          "c4"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "LocalModelStore keeps a .part, hands it to the fetcher, refetches once from zero when a continued part fails the check, and fails when a fetch from zero fails it"
+          },
+          {
+            "level": "integration",
+            "name": "Two processes call ensure for an absent model and the second waits and gets the file"
+          }
+        ]
+      },
+      {
+        "id": "t6",
+        "title": "Add the host parameter and test resume, retry and bad bodies against a local HTTPS server",
+        "summary": "Give HttpxFetcher the host parameter and add a test fixture of a local HTTPS server with a certificate made by openssl, then prove resume, retry, a short body and a body compressed against Accept-Encoding identity against it.",
+        "size": "M",
+        "order": 6,
+        "dependsOn": [
+          "t3",
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "HttpxFetcher(host=...) sends its requests to that host, and the default is the Hugging Face URL",
+          "Against the local server a fetch resumes from the size of a partial file, and retries a 429 and a 503 honouring Retry-After",
+          "Against the local server a short body and a body compressed against Accept-Encoding identity each end in a backend failure or a whole file, as the fetcher's rules say, and never a silent partial file",
+          "The tests are skipped, and say why, when openssl is not on the path"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "HttpxFetcher resumes a partial file from its size against a local server that honours ranges"
+          },
+          {
+            "level": "integration",
+            "name": "HttpxFetcher retries 429 and 503 and honours Retry-After against a local server"
+          },
+          {
+            "level": "integration",
+            "name": "HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range"
+          }
+        ]
+      },
+      {
+        "id": "t7",
+        "title": "State and test the redirect rule against a local HTTPS server",
+        "summary": "Reword the httpx_fetcher.py module docstring to state the redirect rule (HTTPS only, only Range and Accept-Encoding are sent, the SHA-256 is the safeguard), and add the redirect-with-Range, header and cookie tests; the cookie test must fail when the cookie-stripping line is replaced with pass.",
+        "size": "M",
+        "order": 7,
+        "dependsOn": [
+          "t6"
+        ],
+        "acceptanceChecks": [
+          "A redirect to another HTTPS host carries the Range header and only the Range and Accept-Encoding headers, with no cookie and no credential",
+          "Replacing the cookie-stripping line in the redirect guard with pass makes the cookie test fail",
+          "A redirect to a URL that is not HTTPS is refused and not requested",
+          "The module docstring states the redirect rule and says the SHA-256 is the safeguard for where the bytes come from"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c2",
+          "c3",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "A cookie set while redirecting is not sent back: the test fails when the cookie line is replaced with pass"
+          },
+          {
+            "level": "integration",
+            "name": "HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range"
+          }
+        ]
+      },
+      {
+        "id": "t8",
+        "title": "Check the built wheel, then the whole suite",
+        "summary": "Add a test that builds the wheel with uv build and checks manifest.toml is in it and that the manifest loads from it, skipped with a stated reason when the build cannot run, and run the whole suite, mypy and the line limit.",
+        "size": "S",
+        "order": 8,
+        "dependsOn": [
+          "t1",
+          "t2",
+          "t3",
+          "t4",
+          "t5",
+          "t6",
+          "t7"
+        ],
+        "acceptanceChecks": [
+          "A wheel built into a tmp_path holds agent_pfc/core/models/manifest.toml and the manifest read from it equals the packaged manifest",
+          "The test is skipped, and says why, when uv build cannot run",
+          "The new test modules (test_models_lock.py, test_models_packaging.py and the local-server tests) are collected by pytest, and the run on this machine reports how many of them were skipped",
+          "The whole test suite passes, mypy reports no issues, and no line is longer than 88 characters",
+          "The architecture test still holds: only the fetcher module imports httpx and the models package depends on common and utils only"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "integration",
+            "name": "A built wheel holds manifest.toml and load_packaged_manifest reads it"
+          },
+          {
+            "level": "integration",
+            "name": "tests/: the whole test suite passes"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "ManifestEntry accepts only a 40 lowercase hexadecimal revision, and the error never repeats it",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "try_lock waits for a holder up to its wait and then yields False; wait 0 tries once",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "The Windows lock classifier counts EACCES, EDEADLK and winerror 33 as contention and nothing else",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "The Retry-After reader accepts whole seconds, caps them, and falls back to the plain wait",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "LocalModelStore keeps a .part, hands it to the fetcher, refetches once from zero when a continued part fails the check, and fails when a fetch from zero fails it",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "ModelFetcher docstring states the continue rule",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher resumes a partial file from its size against a local server that honours ranges",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher retries 429 and 503 and honours Retry-After against a local server",
+        "coveredByTaskIds": [
+          "t6"
+        ]
+      },
+      {
+        "lldStrategyItem": "HttpxFetcher with a short body, a body compressed against Accept-Encoding identity, and a redirect that carries a Range",
+        "coveredByTaskIds": [
+          "t6",
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "A cookie set while redirecting is not sent back: the test fails when the cookie line is replaced with pass",
+        "coveredByTaskIds": [
+          "t7"
+        ]
+      },
+      {
+        "lldStrategyItem": "Two processes call ensure for an absent model and the second waits and gets the file",
+        "coveredByTaskIds": [
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "A built wheel holds manifest.toml and load_packaged_manifest reads it",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/: the whole test suite passes",
+        "coveredByTaskIds": [
+          "t8"
+        ]
+      }
+    ],
+    "epicImpact": {
+      "applies": false,
+      "reason": "Standalone Story; no other Story of this Epic has an approved BUILD.",
+      "storiesCovered": [],
+      "findings": "",
+      "sources": []
+    }
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 contractDetails: the API of ManifestEntry, try_lock, HttpxFetcher.fetch, LocalModelStore.ensure and ModelFetcher"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 dataModelChanges: the revision rule, the part file rule and the HttpxFetcher parameters"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 errorPaths: the error cases, edge cases and invariants to preserve"
+    },
+    {
+      "id": "c4",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 migration: the five migration steps and the backward compatibility note"
+    },
+    {
+      "id": "c5",
+      "kind": "prior-artifact",
+      "ref": "LLD s1 testStrategy: the test levels and the acceptance mapping ac1 to ac8"
+    }
+  ]
+}
