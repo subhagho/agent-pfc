@@ -56,7 +56,16 @@
       "references": [],
       "attachments": []
     },
-    "rangeBase": "ed8de0d30e68b8a5609380292a32b20f29ea293a"
+    "rangeBase": "ed8de0d30e68b8a5609380292a32b20f29ea293a",
+    "questionResolutions": {
+      "q043cf9d6": {
+        "question": "dm1 partial: the call sites come from my own reading and grep; the analyzer's call graph listed no callers of LocalModelStore or try_lock, which grep contradicts.",
+        "status": "resolved",
+        "choice": "Verify callers manually",
+        "rationale": "User approved the LLD on grep evidence: store.py calls try_lock, tests/live/check_models.py builds LocalModelStore with HttpxFetcher and load_packaged_manifest. The analyzer listed no callers after a re-index attempt; the daemon log shows 236 unresolved calls (no-candidate) in the cross-file resolver.",
+        "resolvedAt": "2026-12-12T06:38:13.159Z"
+      }
+    }
   },
   "body": {
     "summary": {

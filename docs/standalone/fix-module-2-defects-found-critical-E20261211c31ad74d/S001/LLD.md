@@ -318,3 +318,15 @@ A retry-after parser and bounded retry policy go into a utils module, and the lo
 - alt2 partial: no Story criteria, Epic constraints or shared contracts exist to score against; the alternatives were scored against five criteria taken from the issue's fix groups and the protocol-compatibility rule.
 - Should HttpxFetcher take a host parameter so tests can aim it at a local HTTPS server, or should the tests use the mock transport only? The design adds the parameter (default the Hugging Face URL), which widens the constructor by one keyword.
 - The built-wheel and local-server tests need `uv build` and `openssl` on the path. When either is missing the test is skipped with a stated reason and the whole-suite test still passes: is a skip acceptable, or must the test fail when the tool is missing?
+
+## Resolved questions
+
+- `q043cf9d6` — dm1 partial: the call sites come from my own reading and grep; the analyzer's call graph listed no callers of LocalModelStore or try_lock, which grep contradicts.
+  - **resolved**: Verify callers manually — User approved the LLD on grep evidence: store.py calls try_lock, tests/live/check_models.py builds LocalModelStore with HttpxFetcher and load_packaged_manifest. The analyzer listed no callers after a re-index attempt; the daemon log shows 236 unresolved calls (no-candidate) in the cross-file resolver. _(2026-12-12T06:38:13.159Z)_
+
+## Citations
+
+- **[[c1]]** `code` `src/agent_pfc/core/models/store.py:21-73` — "s1 symbol.locate: LocalModelStore, HttpxFetcher, try_lock and ManifestEntry located; the graph lists no callers, grep finds the store used in tests/live/check_models.py"
+- **[[c2]]** `code` `src/agent_pfc/core/models/store.py:46-69` — "_download unlinks any .part, takes the lock, checks the digest and replaces the file"
+- **[[c3]]** `code` `tests/test_architecture.py:801` — "s1 test.locate: only the transport and fetcher modules import httpx; the models package depends on common and utils only"
+- **[[c4]]** `step-output` `s3` — "a2 wins on five criteria"
