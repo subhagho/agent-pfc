@@ -20,8 +20,14 @@ from agent_pfc.core.runtime.loading import accepting
 
 # Of the context, a quarter is left for the answer, which is also the most the
 # model may write; a fixed amount is left for the chat template around the input.
+# That amount is an estimate, as each model has its own template: an input that
+# passes the limit and still does not fit is refused when llama.cpp says so.
 ANSWER_SHARE = 4
 TEMPLATE_TOKENS = 64
+
+_TOO_LONG = "the instructions and text are too long"
+# What llama.cpp's ValueError says of a prompt that does not fit the context.
+_OVERFLOW = "exceed context window"
 
 
 def max_input_tokens(context_tokens: int) -> int:
@@ -128,7 +134,7 @@ class LlamaInferenceModel:
         except Exception as error:
             raise _failed(self._model_name, "gave no answer", error) from None
         if size > self._max_input_tokens:
-            raise _invalid("the instructions and text are too long")
+            raise _invalid(_TOO_LONG)
         try:
             with self._lock:
                 response = self._model.create_chat_completion(
@@ -143,12 +149,32 @@ class LlamaInferenceModel:
                         "schema": dict(answer_shape),
                     },
                 )
+        except Exception as error:
+            if isinstance(error, ValueError) and _OVERFLOW in str(error):
+                raise _invalid(_TOO_LONG) from None
+            raise _failed(self._model_name, "gave no answer", error) from None
+        try:
             answer = json.loads(response["choices"][0]["message"]["content"])
         except Exception as error:
-            raise _failed(self._model_name, "gave no answer", error) from None
-        if not isinstance(answer, dict):
-            raise _failed(self._model_name, "gave an answer that is no object")
-        return answer
+            failure = _failed(self._model_name, "gave no answer", error)
+        else:
+            if isinstance(answer, dict):
+                return answer
+            failure = _failed(self._model_name, "gave an answer that is no object")
+        if _cut_short(response, self._answer_tokens):
+            failure = _invalid(_TOO_LONG)
+        raise failure from None
+
+
+def _cut_short(response: Any, max_tokens: int) -> bool:
+    """Whether the answer stopped before its own limit for want of room."""
+    try:
+        return bool(
+            response["choices"][0]["finish_reason"] == "length"
+            and response["usage"]["completion_tokens"] < max_tokens
+        )
+    except (KeyError, IndexError, TypeError):
+        return False
 
 
 def _require_text(name: str, value: object) -> None:

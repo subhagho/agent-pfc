@@ -120,6 +120,75 @@ def test_a_model_error_or_a_bad_answer_gives_backend_failed_without_the_answer(
     assert raised.value.__cause__ is None
 
 
+def _ended(
+    content: str, tokens: int, reason: str = "length"
+) -> Callable[[], dict[str, Any]]:
+    """A reply that says why the model stopped and how much it had written."""
+    return lambda: {
+        "choices": [{"message": {"content": content}, "finish_reason": reason}],
+        "usage": {"completion_tokens": tokens},
+    }
+
+
+def _refuse(error: Exception) -> Callable[[], Any]:
+    def reply() -> Any:
+        raise error
+
+    return reply
+
+
+_OVERFLOW = f"Requested tokens (9000) exceed context window of 8192 {SECRET}"
+# For a limit of 100 input tokens, the most the model is asked to write.
+_ASKED = 33
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _refuse(ValueError(_OVERFLOW)),
+        _ended(f'{{"count": "{SECRET}', _ASKED - 1),
+        _ended(json.dumps([SECRET]), 1),
+        _ended("", 0),
+    ],
+)
+def test_a_context_overflow_is_invalid_input(reply: Callable[[], Any]) -> None:
+    chat = FakeChat(reply)
+    with pytest.raises(Failure) as raised:
+        _model(chat).complete("Count.", "text", SHAPE)
+    assert chat.requests[0]["max_tokens"] == _ASKED
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert raised.value.message == "the instructions and text are too long"
+    assert raised.value.__cause__ is None
+    assert raised.value.__suppress_context__
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _ended('{"count": ', _ASKED),
+        _ended('{"count": ', _ASKED + 1),
+        _ended('{"count": ', 5, reason="stop"),
+        _ended("3", _ASKED),
+        _refuse(ValueError(SECRET)),
+        _refuse(RuntimeError(_OVERFLOW)),
+        lambda: {"choices": [{"message": {"content": "{"}, "finish_reason": "length"}]},
+    ],
+)
+def test_other_errors_and_an_answer_at_its_own_limit_stay_backend_failed(
+    reply: Callable[[], Any],
+) -> None:
+    with pytest.raises(Failure) as raised:
+        _model(FakeChat(reply)).complete("Count.", "text", SHAPE)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert SECRET not in raised.value.message
+    assert raised.value.__cause__ is None
+
+
+def test_a_whole_object_is_returned_however_the_model_stopped() -> None:
+    chat = FakeChat(_ended('{"count": 2}', 1))
+    assert _model(chat).complete("Count.", "text", SHAPE) == {"count": 2}
+
+
 @pytest.mark.parametrize(
     "error", [RuntimeError(SECRET), Failure(FailureKind.INVALID_INPUT, SECRET)]
 )
