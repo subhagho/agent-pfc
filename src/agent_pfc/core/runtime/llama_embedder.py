@@ -89,7 +89,8 @@ class LlamaEmbedder:
         text, when llama.cpp is missing, cannot load the file, the file changed
         while it was loaded, or the model has no embedding size; an
         invalid_configuration Failure when the model was
-        trained for fewer tokens than `context_tokens`.
+        trained for fewer tokens than `context_tokens`; an invalid_input Failure
+        when `compute` asks for more threads than the machine has cores.
         """
         try:
             # mypy may run where llama_cpp is not installed; it ships its own types.
@@ -107,7 +108,7 @@ class LlamaEmbedder:
                 n_batch=context_tokens,
                 n_ubatch=context_tokens,
                 verbose=False,
-                **llama_options(compute, os.cpu_count()),
+                **llama_options(model_name, compute, os.cpu_count()),
             )
         except (ValueError, RuntimeError, OSError) as error:
             raise _failed(model_name, "could not be loaded", error) from None

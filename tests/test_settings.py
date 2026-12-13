@@ -361,19 +361,19 @@ def test_compute_settings() -> None:
     assert ComputeSettings() == ComputeSettings(threads=None, gpu_layers=-1)
     assert SETTINGS.inference_compute == ComputeSettings()
     assert SETTINGS.embedding_compute == ComputeSettings()
-    for threads in (None, 1, 64):
+    for threads in (None, 1, 64, 2**31 - 1):
         assert ComputeSettings(threads=threads).threads == threads
-    for layers in (-1, 0, 100):
+    for layers in (-1, 0, 100, 2**31 - 1):
         assert ComputeSettings(gpu_layers=layers).gpu_layers == layers
 
 
-@pytest.mark.parametrize("value", [0, -1, True, 2.0, "4"])
+@pytest.mark.parametrize("value", [0, -1, True, 2.0, "4", 2**31, 2**32])
 def test_a_bad_thread_count_is_refused_naming_it(value: object) -> None:
     arguments: dict[str, Any] = {"threads": value}
     assert_invalid("threads", lambda: ComputeSettings(**arguments))
 
 
-@pytest.mark.parametrize("value", [-2, True, 1.0, "0", None])
+@pytest.mark.parametrize("value", [-2, True, 1.0, "0", None, 2**31, 2**32])
 def test_a_bad_gpu_layer_count_is_refused_naming_it(value: object) -> None:
     arguments: dict[str, Any] = {"gpu_layers": value}
     assert_invalid("gpu_layers", lambda: ComputeSettings(**arguments))

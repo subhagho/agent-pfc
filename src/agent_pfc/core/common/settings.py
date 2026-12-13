@@ -57,11 +57,14 @@ class ComputeSettings:
 
     def __post_init__(self) -> None:
         if self.threads is not None:
-            _require_count("threads", self.threads)
+            if _require_count("threads", self.threads) > MAX_COMPUTE_VALUE:
+                raise _invalid(f"threads must be at most {MAX_COMPUTE_VALUE}")
         layers = self.gpu_layers
         # bool is a subclass of int.
         if not isinstance(layers, int) or isinstance(layers, bool) or layers < -1:
             raise _invalid("gpu_layers must be a whole number, -1 or more")
+        if layers > MAX_COMPUTE_VALUE:
+            raise _invalid(f"gpu_layers must be at most {MAX_COMPUTE_VALUE}")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -147,6 +150,9 @@ class LoggingSettings:
 
 # The longest a time limit may be: an hour.
 MAX_TIME_LIMIT_SECONDS = 3600
+# The largest signed 32-bit number: a larger compute setting would wrap around
+# where a model is run.
+MAX_COMPUTE_VALUE = 2**31 - 1
 
 
 @dataclass(frozen=True, kw_only=True)

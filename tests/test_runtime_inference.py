@@ -453,3 +453,17 @@ def test_the_options_passed_to_llama_cpp(
         (load["n_threads"], load["n_threads_batch"], load["n_gpu_layers"])
         for load in loads
     ] == [(threads, threads, layers)]
+
+
+def test_more_threads_than_cores_load_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loads = _install_fake_llama(monkeypatch)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    file = tmp_path / "chat.gguf"
+    file.write_bytes(b"x")
+    with pytest.raises(Failure) as raised:
+        LlamaInferenceModel.load(NAME, verified(file), 4096, ComputeSettings(threads=9))
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert raised.value.message.startswith(f"{NAME}: threads must be at most 8")
+    assert loads == []

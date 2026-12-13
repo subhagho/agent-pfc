@@ -47,9 +47,11 @@ gpu_layers = -1
   for each model alone, with or without choosing a model. `threads` is 1 or more.
   `gpu_layers` is how many of the model's layers run on the GPU: -1, the default,
   is all of them and 0 is none. A llama.cpp built without GPU support ignores it.
-- On the CPU, more `threads` than the default can be much slower, and a very large
-  number can leave a model looking stuck. With `gpu_layers = 0`, a 12-core Mac
-  took about five times as long to embed a text with 12 threads as with 6.
+- `threads` may not be above the number of cores of the machine: the model is
+  then not loaded. Neither setting may be above 2147483647.
+- On the CPU, more `threads` than the default can be much slower, even within the
+  cores of the machine. With `gpu_layers = 0`, a 12-core Mac took about five
+  times as long to embed a text with 12 threads as with 6.
 - If a model cannot be loaded because the GPU cannot hold it, set its
   `gpu_layers` to a smaller number, or to 0 to run it on the CPU. Some GPU
   drivers end the process instead of reporting the error.
