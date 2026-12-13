@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "202b43a0cc2ca92d5f7278917aa7bab17d85d14f96a8652dc05a923cf6baa3e3",
+        "at": "2026-12-13T08:17:42.417Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "e4e9999c963fc362",
+    "storyId": "s1",
+    "createdAt": "2026-12-13T08:17:42.408Z",
+    "updatedAt": "2026-12-13T08:17:42.408Z",
+    "standalone": true,
+    "epicCreatedAt": "2026-12-13T05:05:58.627Z",
+    "epicSlug": "refuse-thread-gpu-layer-settings-stall",
+    "revision": 1
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "s1",
+        "commit": "c6a1ecc",
+        "ranAt": "2026-12-13T08:17:42.408Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_config.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_config.py"
+            ]
+          },
+          {
+            "name": "tests/test_runtime_compute.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_runtime_compute.py"
+            ]
+          },
+          {
+            "name": "tests/test_runtime_embedder.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_runtime_embedder.py"
+            ]
+          },
+          {
+            "name": "tests/test_runtime_inference.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_runtime_inference.py"
+            ]
+          },
+          {
+            "name": "tests/test_settings.py",
+            "source": "touched",
+            "cases": [],
+            "files": [
+              "tests/test_settings.py"
+            ]
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 420,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_compute.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 187,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_embedder.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 529,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 618,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 230,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_compute.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_embedder.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}

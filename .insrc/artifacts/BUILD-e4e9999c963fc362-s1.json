@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "a0bea4518c8960b3156970710602489591bb8c09d603965fe4359c49a66d3045",
+        "at": "2026-12-13T08:18:29.554Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 2,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-13T08:20:50.620Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-55c7b026-e42a-4864-89f2-23142e371c12",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-13T08:16:04.509Z",
+    "epicCreatedAt": "2026-12-13T05:05:58.627Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "e4e9999c963fc362",
+    "storyId": "s1",
+    "revision": 2,
+    "standalone": true,
+    "sizeClass": "trivial",
+    "authoredBy": "controller",
+    "epicSlug": "refuse-thread-gpu-layer-settings-stall",
+    "updatedAt": "2026-12-13T08:17:42.408Z"
+  },
+  "body": {
+    "focus": "Fix ISSUE-e4e9999c963fc362 (Refuse thread and GPU layer settings that stall or wrap a local model). Refuse, never silently change, a value that cannot work, as invalid input that names the setting and the limit: threads above the number of cores the machine reports is refused when the model is loaded; threads or gpu_layers above 2147483647 is refused when the settings are read. Defaults do not change. The README states the limits and keeps the advice that more threads than the default can be much slower.",
+    "producesLld": false,
+    "commit": "c6a1ecc",
+    "tasks": [
+      {
+        "id": "s1",
+        "passed": true
+      }
+    ],
+    "summary": "A threads setting above the cores the machine reports is now refused when the model is loaded, naming the model and the limit; threads or gpu_layers above 2147483647 is refused when the settings are read. Defaults are unchanged and nothing is silently lowered. llama_options takes the model's name so the refusal can name it. The README states the limits. Checked with the real embedding model on a 12-core Mac: 12 threads ran, 13 and 600 were refused. Threads within the cores can still be much slower than the default. Not tested on Linux or Windows.",
+    "testRecord": {
+      "md": "docs/standalone/refuse-thread-gpu-layer-settings-stall-E20261213e4e9999c/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "README.md"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/compute.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/llama_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/llama_inference.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_config.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_compute.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_inference.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T08:17:42.408Z"
+      }
+    ]
+  },
+  "citations": []
+}

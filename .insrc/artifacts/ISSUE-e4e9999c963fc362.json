@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "workflow": "issue",
+    "runId": "wf-1797138324105-bmf5ps",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-13T05:05:58.627Z",
+    "epicCreatedAt": "2026-12-13T05:05:58.627Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 34522,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "issueHash": "e4e9999c963fc362",
+    "epicSlug": "refuse-thread-gpu-layer-settings-stall",
+    "standalone": true,
+    "magnitude": "small",
+    "kind": "defect",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "d9877881388a5f73d9592f26703f5f306f810dcc11cb30fa2a2b1baeab5e3e49",
+        "at": "2026-12-13T05:05:58.631Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-13T08:15:57.969Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "parentRef": {
+      "epicHash": "e4e9999c963fc362",
+      "slug": "EPIC-e4e9999c963fc362"
+    }
+  },
+  "body": {
+    "title": "Refuse thread and GPU layer settings that stall or wrap a local model",
+    "reproduction": "In the model settings of a local model, set `gpu_layers = 0` and a large `threads`, then embed one short text. Measured once each on a 12-core Mac with a small embedding model: 6 threads (the default) took 0.22 s, 12 took 1.02 s, 13 took 1.84 s, 16 took 5.71 s, 24 took 7.70 s, 64 took 25.0 s, and 600 had not finished after 90 s. Expected: a setting that would leave the model looking stuck is refused with a clear message.\n\nValues too large for llama.cpp wrap around without any error: `threads = 4294967296` reaches it as 0 and `threads = 4294967302` as 6; `gpu_layers = 4294967296` reaches it as 0, so a model meant to run on the GPU silently runs on the CPU. Expected: such a value is refused.\n\nNot measured on Linux, Windows or a machine with hyper-threading.",
+    "rootCause": "The compute settings check only the lower bound: `threads` must be 1 or more and `gpu_layers` -1 or more (`src/agent_pfc/core/common/settings.py:49-64`). The values are then passed to llama.cpp unchanged, together with no comparison against the machine's core count, which is used only when `threads` is left out (`src/agent_pfc/core/runtime/compute.py:16-30`). From the wrapped values and the timings, llama.cpp appears to keep these numbers in 32 bits and to lose its time waiting between threads when there are more than the machine can run well; its source was not read.",
+    "fixIntent": "Refuse, never silently change, a value that cannot work, reporting it as invalid input that names the setting and the limit:\n\n- `threads` above the number of cores the machine reports is refused when the model is loaded.\n- `threads` or `gpu_layers` above 2147483647, the largest number llama.cpp can hold, is refused when the settings are read. This also covers a machine that does not report its core count.\n\nDefaults do not change. The README states the limits and keeps the advice that more threads than the default can be much slower, because 12 threads on 12 cores was still about five times slower than 6 in the measurement above.\n\nThis narrows one acceptance check of the approved module 3 plan, \"a set value is passed as it is\": that now holds only for values within the limits."
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/settings.py:49-64"
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/runtime/compute.py:16-30"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/runtime/llama_embedder.py:110"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/runtime/llama_inference.py:103"
+    },
+    {
+      "id": "c5",
+      "kind": "doc",
+      "ref": "README.md:50-52"
+    },
+    {
+      "id": "c6",
+      "kind": "prior-artifact",
+      "ref": ".insrc/artifacts/PLAN-de057c1fc695d768-s1.json",
+      "quotedText": "a set value is passed as it is"
+    }
+  ]
+}
