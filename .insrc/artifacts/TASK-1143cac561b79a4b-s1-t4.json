@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-83b6f69b-61ad-4e3d-ab1a-bbaf248ef205",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.262Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Make stored vectors and entries immutable and the store-side change as strict as the request",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "8ea1af6bcedc42d0034b0b4ca635ed2900c9e8d24e180e2a6751bbeedf19d39e",
+        "at": "2026-12-11T11:13:40.262Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.268Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Make stored vectors and entries immutable and the store-side change as strict as the request",
+    "summary": "StoredVector keeps a read-only copy; Entry.retire becomes with_retirement and its seven test calls change; Addition refuses repeated terms; add Checkpoint.is_at_or_after and document position; Change refuses repeated retirements and a checkpoint behind (ac6, ac7, ac8, ac17).",
+    "size": "M",
+    "order": 4,
+    "acceptanceChecks": [
+      "a write to the source array does not change a StoredVector",
+      "Entry is hashable and retiring returns a new entry",
+      "Addition and Change refuse the repeated and backward cases",
+      "an equal checkpoint is accepted"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_storage_definitions.py: writing to the source array leaves a StoredVector unchanged and read-only"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: with_retirement returns a new Entry and leaves the receiver active"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: an Entry can be hashed and put in a set"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: a retired entry cannot be retired again"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_storage_definitions.py: Addition refuses repeated term texts"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_storage_definitions.py: Change refuses repeated retirements and a to_checkpoint behind"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_checkpoints.py: is_at_or_after in one file and across files"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_checkpoints.py: the docstring states the unit of position"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

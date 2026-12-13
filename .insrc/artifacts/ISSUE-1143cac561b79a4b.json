@@ -1,0 +1,152 @@
+{
+  "meta": {
+    "workflow": "issue",
+    "runId": "wf-1796906465517-d1h8iy",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-10T12:41:46.581Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 41062,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "issueHash": "1143cac561b79a4b",
+    "epicSlug": "fix-module-1-defects-found-critical",
+    "standalone": true,
+    "magnitude": "sized",
+    "kind": "defect",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "0502c0acfce03ef31a9c9c62f08e43c9119d7f9d5084ea7d33d1332d53b840ae",
+        "at": "2026-12-10T12:41:46.585Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T05:12:24.821Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "parentRef": {
+      "epicHash": "1143cac561b79a4b",
+      "slug": "EPIC-1143cac561b79a4b"
+    },
+    "tracker": {
+      "adapter": "github",
+      "epicStatus": "open",
+      "storyStatus": {
+        "s1": "open"
+      },
+      "lastSyncedAt": "2026-12-12T15:06:01.382Z"
+    }
+  },
+  "body": {
+    "title": "Fix the module 1 defects found by the critical review",
+    "reproduction": "Found by a read-only review of module 1 on 2026-12-10, with these reproduced in Python: Comparison(outcome=DUPLICATE, duplicate_of='a', replaces=('a',)) is accepted, so a duplicate can retire the entry it duplicates; CachedEmbedder.encode raises a raw PermissionError when the cache directory is read-only, after the vectors were computed; start_activity fails with 'no writable temporary folder was found' when logging.directory is explicit and no temp folder is writable; CachedEmbedder.encode('ab') returns two vectors, one per character; require_text('x', '../../etc') returns the value although its docstring says it is for paths; a StoredVector built from a unit vector holds a non-unit vector after the caller writes to the source array; ContractVersion(1,0).compatible_with(ContractVersion(1,1)) is False although the class docstring says a minor bump is ignorable. The other items were found by reading the code and are each described below.",
+    "rootCause": "Most are checks that were left out or written one-sided. (1) Comparison._check_outcome allows replaces on a DUPLICATE and require_fits never rejects a repeated id or a duplicate_of that is also in replaces. (2) CachedEmbedder._write runs after the encode succeeded and nothing catches OSError. (3) start_activity always calls current_locations() to decide is_default. (4) require_texts iterates a str as a sequence of characters. (5) The ContractVersion docstring and compatible_with state different rules, and the codec refuses unknown fields. (6) StoredVector is a frozen dataclass that keeps the caller's writable array. (7) Entry is frozen but retire() mutates it, so entries already inside validated results can change. (8) storage.Addition and Change do not repeat the checks of the contract's NewAddition and UpdateRequest (repeated term texts, repeated retirement ids, a to_checkpoint that is not ahead). (9) UpdateRequest accepts additions of module and personal scope but only retires project-scope entries, although C18 and E8 allow replacing entries in a module scope. (10) require_text does not check what its docstring says. (11) PhraseQueryRequest.paths uses require_relative_path, which rejects the empty text that identity treats as the project folder. (12) identity.paths lists a directory for every path component. (13) Provenance checks model names as text only, while EncoderFingerprint requires provider/model. (14) Candidate repeats Entry's checks; contract_update comments carry process history; encode_value tests str before Enum, so a StrEnum is returned as a member; failure_for_status does not bound a message. (15) The log writer returns a symlinked file name without moving on, lets a record from an earlier day move the day backwards, and keeps a file keep_days + 1 days; Activity restores the root level without regard to nesting. (16) retry.py waits a fixed 0.2 s for 3 attempts. (17) Checkpoint documents no unit for position. (18) require_relative_path does not know Windows reserved names or whitespace-only parts. (19) utils.validation and utils.vectors import from common, and the architecture test allows both directions between common and utils and does not confine httpx. (20) Some tests assert nothing (assert on a dataclass instance), the interface tests check only fakes written in the test file, and test_client_httpx busy-waits against tight wall-clock bounds.",
+    "fixIntent": "Refuse in Comparison a duplicate that also replaces anything, a duplicate_of that appears in replaces, and any repeated id or position. Make the embedding cache ignore a failed write and return the computed vectors, and change the test that pins the old behaviour. Compare the log directory to the default lazily so an explicit directory needs no temp folder. Refuse a bare str in require_texts. Make ContractVersion's documented rule match compatible_with (an older peer does not accept a newer minor, since the codec refuses unknown fields), and state in the docstring what a minor bump may do. Copy the array into StoredVector and make it read-only. Make Entry.retire return a new Entry and change its callers. Give storage.Addition and Change the checks their contract counterparts have. Let UpdateRequest retire module and personal entries whose scope the request may write, matching C18 and E8. Correct require_text's docstring and add an opaque-identifier check where an identifier becomes a path or a table name. Let PhraseQueryRequest.paths accept the project root. List a directory in identity.paths only when the stored name is not found. Require provider/model in Provenance model names. Remove the duplication in Candidate, the process history in contract_update comments, the dead enum branch (encode enums by value) and bound failure_for_status messages. In logging, move on past a symlinked file, never move the day backwards, keep exactly keep_days days (documented), and let Activity nest. Give the client retry an exponential wait with a cap and document connect timeout times attempts. Document Checkpoint.position's unit (as chosen by the requirement C10; stated in the design). Reject Windows reserved names, trailing dot or space, and whitespace-only parts in require_relative_path. Move utils.vectors into common, make utils depend on nothing in the project, make the architecture test enforce the package-level direction and confine httpx to its two modules, and drop or enforce the hand-checked name-search comment. Replace the tests that assert nothing, add tests that exercise the real code for each fix, and replace the busy-wait in test_client_httpx with a bounded wait. Out of scope: external models, Windows and Linux runtime verification, and requirement V5."
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/extraction.py:150-164"
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/cache/embedding/cache.py:96-105"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/activity/recorder.py:90"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/vectors.py:13"
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_version.py:38-44"
+    },
+    {
+      "id": "c6",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py:32-49"
+    },
+    {
+      "id": "c7",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py:208-216"
+    },
+    {
+      "id": "c8",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_update.py:117-118"
+    },
+    {
+      "id": "c9",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:13-27"
+    },
+    {
+      "id": "c10",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/identity/paths.py:55-84"
+    },
+    {
+      "id": "c11",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_codec.py:21-24"
+    },
+    {
+      "id": "c12",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/activity/files.py:93-112"
+    },
+    {
+      "id": "c13",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/client/retry.py:20-21"
+    },
+    {
+      "id": "c14",
+      "kind": "code",
+      "ref": "tests/test_architecture.py:18-19"
+    },
+    {
+      "id": "c15",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#13-modules-to-design"
+    }
+  ]
+}

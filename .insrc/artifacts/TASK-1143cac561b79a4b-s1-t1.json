@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-36cc4d63-a3d2-44d8-9f7f-d077c0e18ebc",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.244Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Move the failure type to utils and the vector checks to common, and enforce the layering",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "85def7da7211f73239ae22c356f9da3ac0b371918d0d0d3372a95c04d405065e",
+        "at": "2026-12-11T11:13:40.244Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.246Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Move the failure type to utils and the vector checks to common, and enforce the layering",
+    "summary": "Define Failure and FailureKind in core/utils/failures.py with a re-export in core/common/failures.py; move the vector checks to core/common/vector_checks.py and change the five importers; make the architecture test require that utils imports nothing of the project, common imports only utils, and httpx is imported only by the transport and the fetcher (ac19).",
+    "size": "M",
+    "order": 1,
+    "acceptanceChecks": [
+      "utils imports nothing of the project and the architecture test fails if it does",
+      "common/failures re-exports Failure and FailureKind and its importers are unchanged",
+      "httpx imports are confined to the two named files",
+      "no module imports core.utils.vectors any more",
+      "suite and mypy pass"
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "tests/test_architecture.py: utils imports nothing of the project"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_architecture.py: common imports only utils"
+      },
+      {
+        "level": "integration",
+        "name": "tests/test_architecture.py: httpx is imported only by the transport and the fetcher"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

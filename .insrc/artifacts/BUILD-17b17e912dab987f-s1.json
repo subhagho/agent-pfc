@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "e89395bb807e646fdb9657a551f2fdc6a15fec2ac7653f617be1aaf492014dd0",
+        "at": "2026-12-12T05:45:45.981Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 2,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T05:52:29.484Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-8f613f43-ee73-422b-9402-436cbb274796",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T05:43:16.324Z",
+    "epicCreatedAt": "2026-12-12T05:29:23.930Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "17b17e912dab987f",
+    "storyId": "s1",
+    "revision": 2,
+    "updatedAt": "2026-12-12T05:45:07.383Z",
+    "authoredBy": "controller",
+    "standalone": true,
+    "epicSlug": "close-gaps-found-self-review-module"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      }
+    ],
+    "testRecord": {
+      "md": "docs/standalone/close-gaps-found-self-review-module-E2026121217b17e91/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:45:07.383Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:45:07.383Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:45:07.383Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_storage_definitions.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:45:07.383Z"
+      }
+    ],
+    "commit": "ed8de0d"
+  },
+  "citations": []
+}

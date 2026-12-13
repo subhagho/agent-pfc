@@ -1,0 +1,445 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 13,
+        "contentHash": "8f5623bf203c89f88f37ab7605e14bfb703a262a99aa2d07cc70becf1693147c",
+        "at": "2026-12-11T15:00:55.264Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 13,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T17:40:38.528Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-24726662-4487-4ed3-a011-7d4990444d1a",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:15:15.779Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "revision": 13,
+    "updatedAt": "2026-12-11T15:00:22.801Z",
+    "authoredBy": "controller",
+    "standalone": true,
+    "epicSlug": "fix-module-1-defects-found-critical"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      },
+      {
+        "id": "t5",
+        "passed": true
+      },
+      {
+        "id": "t6",
+        "passed": true
+      },
+      {
+        "id": "t7",
+        "passed": true
+      },
+      {
+        "id": "t8",
+        "passed": true
+      },
+      {
+        "id": "t9",
+        "passed": true
+      }
+    ],
+    "summary": "Commits 41640f3 and 058eacb. The constructed Comparisons' fields are asserted; tests/protocol_checks.py holds each fake to its protocol's members and signatures, with one test showing a differing signature is caught; the client test waits on an event set when the call's thread ends; the polling barrier of the two-process logging test is a handshake over stdin; the process history is gone from the contract_update comments and the hand-checked name-search comment from tests/test_architecture.py; every line in src and tests is at most 88 characters (checked with awk, since ruff cannot run here).",
+    "testRecord": {
+      "md": "docs/standalone/fix-module-1-defects-found-critical-E202612101143cac5/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/cache/embedding/cache.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/failures.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/storage.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/vector_checks.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/llama_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/failures.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/fake_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_architecture.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_embedding.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_query.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/entries.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/extraction.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/projects.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_embedding_cache.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_identifier_sites.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_codec.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_error.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_failures.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_error.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_failures.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_extraction_definitions.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_wire.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_requests.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_wire.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_entries.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_storage_definitions.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_update.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/embedding.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_version.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_version.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/activity/files.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/activity/recorder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_activity.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_log_files.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/client.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/client/retry.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/identity/paths.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_client.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_client_httpx.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_client_parts.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_identity_paths.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/protocol_checks.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_model_interfaces.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_scopes.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_storage_interfaces.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-11T15:00:22.801Z"
+      }
+    ],
+    "commit": "058eacb"
+  },
+  "citations": []
+}

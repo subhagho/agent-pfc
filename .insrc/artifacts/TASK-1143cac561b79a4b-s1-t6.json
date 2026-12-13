@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-5cbbe88a-dacf-4cfe-85d7-b63daea56b83",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.282Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Align the update and query contracts with the requirements",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "6c64ab980ce12089fc2fc794ac8feb8d33dac1fb2d7bfd74fd51ab7132be8ecc",
+        "at": "2026-12-11T11:13:40.282Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.288Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Align the update and query contracts with the requirements",
+    "summary": "ScopedRetirement accepts any scope and UpdateRequest holds retirements to the additions' rule and checks checkpoint order; PhraseQueryRequest.paths accepts the project folder; the ContractVersion docstring states that receivers upgrade first (ac5, ac9, ac11).",
+    "size": "M",
+    "order": 6,
+    "acceptanceChecks": [
+      "module and personal retirements of the project round-trip through the codec",
+      "a retirement of another project and a checkpoint behind are refused",
+      "the empty path is accepted in a query and still refused in Candidate.module_paths",
+      "the docstring states the upgrade order"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a module and a personal retirement of the project are accepted"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a retirement of another project is refused"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: a to_checkpoint behind from_checkpoint is refused"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: an update with a module retirement round-trips"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: PhraseQueryRequest.paths accepts the project folder"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_extraction_definitions.py: Candidate.module_paths still refuses the project folder"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_version.py: an older receiver refuses a newer minor and a newer receiver accepts an older one"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_version.py: the class docstring states that receivers are upgraded first"
+      }
+    ],
+    "planTaskId": "t6"
+  },
+  "citations": []
+}

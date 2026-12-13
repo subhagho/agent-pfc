@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-611fa4f8-9e68-4f80-93ad-522c7253b379",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T04:40:08.205Z",
+    "epicCreatedAt": "2026-12-11T17:41:19.456Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "6c62b823426eff6e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Keep a stored vector read-only after copy and pickle",
+      "parent": {
+        "entityId": "STORY-6c62b823426eff6e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-6c62b823426eff6e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "4bebc3113970c74b8a1ce265b198b457be1732629228222eed61afa1cc7bc17c",
+        "at": "2026-12-12T04:40:08.205Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T04:40:08.207Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Keep a stored vector read-only after copy and pickle",
+    "summary": "Make copy.deepcopy and a pickle round trip of a StoredVector rebuild it through its constructor, so the values array stays read-only and still fits its fingerprint.",
+    "size": "S",
+    "order": 4,
+    "acceptanceChecks": [
+      "After copy.deepcopy and after a pickle round trip the vector equals the original in fingerprint and values and its values array cannot be written",
+      "A StoredVector that does not fit its fingerprint is still refused on construction"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "A StoredVector stays read-only after copy.deepcopy and a pickle round trip"
+      },
+      {
+        "level": "integration",
+        "name": "tests/: the whole test suite passes"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

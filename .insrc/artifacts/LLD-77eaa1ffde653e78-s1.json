@@ -1,0 +1,580 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1796625450665-hou5qa",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-07T06:57:51.250Z",
+    "epicCreatedAt": "2026-12-07T06:57:51.250Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 1220292,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "77eaa1ffde653e78",
+    "epicSlug": "model-management-download-pin-verify-local",
+    "storyId": "s1",
+    "hldBaseRunId": "wf-1796625450665-hou5qa",
+    "hldEffectiveHash": "77eaa1ffde653e783b5001d5739777cf9b11224ab070d5886ec5c3ff7318172b",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Model management: download, pin and verify local models",
+    "standalone": true,
+    "sizeClass": "feature",
+    "triageRationale": "Re-sized by the owner from epic to feature: one cohesive story under a single design. Selection by configuration already exists. The new work is a model store that downloads a local model if absent, a pinned revision and a checksum (M9), with a failure that never substitutes another model, plus revision and checksum fields on ModelChoice and the loader.",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "ec1a81348ed42464335476630607834ad45665393cac9194748d10c4810710dd",
+        "at": "2026-12-07T06:57:51.338Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "summary": {
+      "audience": "technical",
+      "prose": "A local model is chosen by name, and now also by a pinned revision and a SHA-256 checksum, both carried on ModelChoice. A new models package makes sure the file is present and correct: it returns the path when the file's checksum matches, and otherwise downloads the pinned revision into a temporary file, checks it, and moves it into place. A wrong checksum, a failed download or a missing pin is raised as a Failure. No other model is ever tried in its place. Selection by configuration, the defaults and model_dir already exist in the core and are reused; running the model is a later module."
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Standalone feature — no parent HLD. Design directly against the repo, grounded on the s1 analyze passes. There are no HLD shared contracts to honour.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s1",
+        "owns": [],
+        "depends": [],
+        "internal": "Model management: download, pin and verify local models"
+      },
+      "adjacentBoundaries": [],
+      "rolloutPhase": "standalone",
+      "nonFunctional": {}
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "ModelChoice",
+          "signature": "ModelChoice(*, mode: ModelMode, provider: str, model: str, file: str | None = None, revision: str | None = None, sha256: str | None = None)",
+          "parameters": [
+            {
+              "name": "revision",
+              "type": "str | None",
+              "purpose": "The pinned revision of a local model: a commit id at the model host.",
+              "optional": true
+            },
+            {
+              "name": "sha256",
+              "type": "str | None",
+              "purpose": "The checksum of the model file: 64 lowercase hexadecimal characters.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "ModelChoice",
+            "meaning": "A checked choice. A local choice has file, revision and sha256; an external one has none of the three."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "A local choice lacks revision or sha256, revision is blank or holds whitespace, sha256 is not 64 lowercase hexadecimal characters, or an external choice has any of file, revision or sha256."
+            }
+          ],
+          "preconditions": [
+            "mode, provider and model are valid as today"
+          ],
+          "postconditions": [
+            "A ModelChoice that exists names exactly one file at exactly one revision with exactly one checksum if it is local"
+          ]
+        },
+        {
+          "name": "ModelFetcher",
+          "signature": "class ModelFetcher(Protocol): def fetch(self, choice: ModelChoice, destination: PurePath) -> None",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "ModelChoice",
+              "purpose": "A local choice, naming provider, model, file and revision.",
+              "optional": false
+            },
+            {
+              "name": "destination",
+              "type": "PurePath",
+              "purpose": "Where to write the bytes: a new temporary file the store owns.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "None",
+            "meaning": "The whole file at the pinned revision has been written to destination."
+          },
+          "errors": [
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The host cannot be reached, answers with an error, or the transfer breaks off."
+            },
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The provider is not one the fetcher supports."
+            }
+          ],
+          "preconditions": [
+            "choice.mode is local"
+          ],
+          "postconditions": [
+            "Nothing is read from any other revision or model"
+          ]
+        },
+        {
+          "name": "ModelStore",
+          "signature": "class ModelStore(Protocol): def ensure(self, choice: ModelChoice) -> PurePath",
+          "parameters": [
+            {
+              "name": "choice",
+              "type": "ModelChoice",
+              "purpose": "The local model to make ready.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "PurePath",
+            "meaning": "The path of the model file, under model_dir/provider/model/file, whose SHA-256 equals choice.sha256."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_configuration)",
+              "condition": "The choice is external."
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The download fails, the downloaded file's checksum differs from the pin, or the folder cannot be written. The message names the model and never holds a path outside model_dir."
+            }
+          ],
+          "preconditions": [
+            "choice is local and valid"
+          ],
+          "postconditions": [
+            "The returned file has been checked against the pin in this call",
+            "A file that failed the check is not left in place under its final name",
+            "No other model or revision is used on any failure"
+          ]
+        },
+        {
+          "name": "LocalModelStore",
+          "signature": "class LocalModelStore: def __init__(self, model_dir: PurePath, fetcher: ModelFetcher) -> None",
+          "parameters": [
+            {
+              "name": "model_dir",
+              "type": "PurePath",
+              "purpose": "Locations.model_dir.",
+              "optional": false
+            },
+            {
+              "name": "fetcher",
+              "type": "ModelFetcher",
+              "purpose": "How bytes are obtained; faked in tests.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "LocalModelStore",
+            "meaning": "The ModelStore for one model folder."
+          },
+          "errors": [],
+          "preconditions": [
+            "model_dir is absolute"
+          ],
+          "postconditions": [
+            "Nothing is read or written until ensure is called"
+          ]
+        },
+        {
+          "name": "HttpxFetcher",
+          "signature": "class HttpxFetcher: def __init__(self, timeout: float = 30.0, chunk_bytes: int = 1_048_576) -> None",
+          "parameters": [
+            {
+              "name": "timeout",
+              "type": "float",
+              "purpose": "Seconds without a byte before the transfer fails.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "HttpxFetcher",
+            "meaning": "A ModelFetcher for the huggingface provider, built on httpx."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Streams to destination in chunks, so a model never has to fit in memory",
+            "Requests the URL of the pinned revision only"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "ModelChoice",
+        "change": "field-add",
+        "details": "Adds revision and sha256, both None by default. Required for a local choice and absent for an external one, so a choice that exists is either fully pinned or not downloaded at all.",
+        "schemaDiff": "+ revision: str | None = None\n+ sha256: str | None = None",
+        "callSites": [
+          "src/agent_pfc/core/common/settings.py:26-46",
+          "src/agent_pfc/core/config/loader.py:23-34",
+          "src/agent_pfc/core/config/loader.py:126-140"
+        ]
+      },
+      {
+        "entity": "DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL",
+        "change": "field-modify",
+        "details": "Each carries the pinned revision and checksum of its file, fetched from the model host. Without them a default local choice no longer validates.",
+        "callSites": [
+          "src/agent_pfc/core/config/loader.py:23-34"
+        ]
+      },
+      {
+        "entity": "models package",
+        "change": "new",
+        "details": "New package src/agent_pfc/core/models with the path rule, LocalModelStore and HttpxFetcher; the two protocols sit in src/agent_pfc/core/common/models.py. The package depends on common and utils only; httpx stays inside the fetcher module.",
+        "callSites": [
+          "src/agent_pfc/core/locations/layout.py:26"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "The downloaded file's checksum differs from the pin",
+          "detection": "LocalModelStore hashes the temporary file with SHA-256 after fetch and compares the hex digest with choice.sha256.",
+          "response": "Delete the temporary file, raise Failure(backend_failed) naming the model and saying the checksum did not match. Nothing is moved into place and no other model or revision is tried.",
+          "userImpact": "The model is not available; the message says why, and the pin or the host must be corrected.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The host cannot be reached or the transfer breaks off",
+          "detection": "The fetcher catches httpx transport errors, a non-success status and a timeout, and the store sees the Failure.",
+          "response": "Delete the temporary file and raise Failure(backend_failed) with the model name. There is no retry in this story.",
+          "userImpact": "The model is not available until the network is back; a later ensure starts again from nothing.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A file is present under the final name but its checksum differs (damaged or edited)",
+          "detection": "ensure hashes the present file before returning it.",
+          "response": "Do not use it. Download the pinned revision to a temporary file, verify it, and replace the present file only after it verifies. If that fails the present file is left untouched and the Failure is raised.",
+          "userImpact": "A damaged model is repaired without the user's help, or reported.",
+          "recoverable": true
+        },
+        {
+          "scenario": "ensure is given an external choice",
+          "detection": "choice.mode is checked first.",
+          "response": "Raise Failure(invalid_configuration) saying an external model is not downloaded.",
+          "userImpact": "A mistake in the calling code is named at once.",
+          "recoverable": false
+        },
+        {
+          "scenario": "The folder cannot be written (no space, no permission, read-only)",
+          "detection": "OSError on creating the folder, writing or moving the temporary file.",
+          "response": "Delete the temporary file if it exists and raise Failure(backend_failed) naming the model, never the OS error text or a path outside model_dir.",
+          "userImpact": "The model is not available; the user frees space or fixes permissions.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The provider is not supported by the fetcher",
+          "detection": "HttpxFetcher checks choice.provider before any request.",
+          "response": "Raise Failure(invalid_configuration) naming the provider, with no request made.",
+          "userImpact": "A config naming another host fails at start, not mid-download.",
+          "recoverable": false
+        },
+        {
+          "scenario": "A temporary file from an earlier interrupted download is present",
+          "detection": "The temporary name is fixed per model (file plus a .part suffix); ensure finds it.",
+          "response": "Discard it and start a fresh download, since its bytes cannot be trusted.",
+          "userImpact": "None beyond a restart of the download.",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "Two ensure calls for the same model at once (two processes)",
+          "expected": "The temporary file is created exclusively; the second call fails with backend_failed saying a download is in progress, and does not touch the first's file."
+        },
+        {
+          "input": "A sha256 with capital letters or surrounding spaces",
+          "expected": "ModelChoice refuses it as invalid_configuration; the pin is compared as exact lowercase hex."
+        },
+        {
+          "input": "A revision that is a branch name such as main",
+          "expected": "It is accepted as text, since the story cannot tell a commit from a branch; the build and the LLD recommend a commit id, and the checksum still guards the bytes."
+        },
+        {
+          "input": "A file of the right checksum that is already present",
+          "expected": "ensure returns its path after hashing it and makes no request."
+        },
+        {
+          "input": "A model of several gigabytes",
+          "expected": "Fetch and hash stream in chunks, so memory use does not grow with the file."
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "A local ModelChoice names its download place by relative names alone: provider is one folder, no ':' in any name, nothing leads out of the model folder. The store joins model_dir/provider/model/file and must not accept a path that escapes it.",
+          "source": "c2"
+        },
+        {
+          "text": "A failed model is never answered by another model: the InferenceModel contract raises backend_failed and tries no other model; the store keeps to the same rule for downloads.",
+          "source": "c2"
+        },
+        {
+          "text": "model_dir is the one folder for model files, set by locations/layout.py as root/models; the store writes nowhere else.",
+          "source": "c1"
+        },
+        {
+          "text": "The defaults remain Qwen3 Embedding 0.6B for embeddings and Gemma 4 E2B for inference, both from huggingface, chosen by configuration.",
+          "source": "c1"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testFramework": "pytest, as in tests/ (test_settings.py, test_config.py, test_locations.py, test_model_interfaces.py); mypy over the whole tree. The fetcher is faked behind the ModelFetcher protocol, and HttpxFetcher is tested with httpx.MockTransport, as the HTTP client was in the core epic.",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Prove the choice rules and the store's decisions with no network.",
+          "subjects": [
+            "ModelChoice accepts a fully pinned local choice and an external choice with no pin",
+            "ModelChoice refuses a local choice without revision or sha256, a bad sha256 and an external choice with a pin",
+            "The config loader reads revision and sha256 and refuses a local table without them",
+            "LocalModelStore.ensure returns the path without a fetch when the file's checksum matches",
+            "LocalModelStore.ensure downloads, verifies and moves into place when the file is absent",
+            "LocalModelStore.ensure replaces a present file with a wrong checksum only after a verified download",
+            "A checksum mismatch, a failed fetch and an unwritable folder each raise backend_failed and leave no temporary file and no file under the final name",
+            "An external choice raises invalid_configuration",
+            "A second ensure while a temporary file is held fails and leaves it alone"
+          ],
+          "fixturesNeeded": [
+            "A fake ModelFetcher that writes given bytes or raises",
+            "tmp_path as model_dir",
+            "A pinned ModelChoice built from the SHA-256 of the fake bytes"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "Prove the HTTP adapter against a mocked host.",
+          "subjects": [
+            "HttpxFetcher requests only the URL of the pinned revision",
+            "HttpxFetcher streams a body larger than one chunk to the destination",
+            "HttpxFetcher turns a connection error, a timeout and a non-success status into backend_failed",
+            "HttpxFetcher refuses a provider other than huggingface with invalid_configuration and makes no request"
+          ],
+          "fixturesNeeded": [
+            "httpx.MockTransport"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "Keep the architecture rules: the models package depends on common and utils only, and httpx stays in one module.",
+          "subjects": [
+            "tests/test_architecture.py covers the new package"
+          ]
+        },
+        {
+          "level": "live",
+          "purpose": "Prove the real pins of the two defaults against the real host. Not run by the gate.",
+          "subjects": [
+            "Each default model's file at its pinned revision hashes to its pinned sha256"
+          ],
+          "fixturesNeeded": [
+            "Network access and a large download; reported by the builder, not run by the gate"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_settings.py: a local ModelChoice needs file, revision and sha256, and an external one none of them",
+            "tests/test_config.py: the loader reads and checks revision and sha256"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_models_store.py: a model that is absent is downloaded, verified and kept at model_dir/provider/model/file",
+            "tests/test_models_store.py: a present file with the right checksum is returned with no fetch"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_models_store.py: a checksum mismatch raises backend_failed and leaves nothing in place",
+            "tests/test_models_store.py: a present file with a wrong checksum is replaced only after a verified download"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_models_store.py: a failed fetch raises backend_failed and no other model or revision is requested",
+            "tests/test_models_fetcher.py: only the URL of the pinned revision is requested"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_models_fetcher.py: a body larger than one chunk is streamed to the destination",
+            "tests/test_models_fetcher.py: connection error, timeout and error status become backend_failed"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "tests/test_config.py: the defaults are Qwen3 Embedding 0.6B and Gemma 4 E2B, pinned",
+            "tests/test_architecture.py: the models package depends on common and utils only"
+          ]
+        }
+      ]
+    },
+    "migration": {
+      "stateBefore": "A local ModelChoice has mode, provider, model and file, and is valid without a pin (src/agent_pfc/core/common/settings.py:26-46). The loader supplies defaults for Qwen3 Embedding 0.6B and Gemma 4 E2B without a revision or checksum (src/agent_pfc/core/config/loader.py:23-34), and model_dir is root/models (src/agent_pfc/core/locations/layout.py:26). Nothing downloads, verifies or keeps a model file; the existing tests build local choices without a pin (tests/test_settings.py, tests/test_config.py).",
+      "stateAfter": "A local ModelChoice also carries revision and sha256, both required; an external one carries neither. The two defaults are pinned. A models package, with LocalModelStore and HttpxFetcher behind the ModelFetcher and ModelStore protocols, makes a local model present and checked, or raises a Failure. Existing tests that build a local choice supply a pin.",
+      "migrationSteps": [
+        {
+          "order": 1,
+          "action": "Fetch the real revision and SHA-256 of the two default files from the model host, and record them in the LLD's build notes. A person with network access does this; nothing is guessed.",
+          "rollbackable": true
+        },
+        {
+          "order": 2,
+          "action": "Add the nullable fields revision and sha256 to ModelChoice with their checks, and update the tests that build a local choice to carry a pin.",
+          "rollbackable": true
+        },
+        {
+          "order": 3,
+          "action": "Let the config loader accept the two keys in a model table, and set the pinned values on the two defaults.",
+          "rollbackable": true
+        },
+        {
+          "order": 4,
+          "action": "Add the ModelFetcher and ModelStore protocols to common, and the models package with the path rule, LocalModelStore and HttpxFetcher, with their tests.",
+          "rollbackable": true
+        },
+        {
+          "order": 5,
+          "action": "Extend the architecture test to the new package. The live check of the two pins is reported by the builder, not run by the gate.",
+          "rollbackable": true
+        }
+      ],
+      "backwardCompat": "A config file that names a local model without revision and sha256 stops validating: loading it raises invalid_configuration naming the missing field. A config that names no model, or only the defaults, keeps working because the defaults are pinned. No release or installer has shipped, so no deployed config is known to be affected; the change is recorded as an amendment to the core epic 48baae126251975e.",
+      "zeroDowntime": true,
+      "dataRewriteRequired": false
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Pin fields on ModelChoice",
+        "oneLineSummary": "ModelChoice gains revision and sha256; the defaults carry real pins; a new package downloads, verifies and keeps the file.",
+        "approach": "Add two fields to ModelChoice, revision and sha256, both required for a local model and absent for an external one, and read them in the config loader. DEFAULT_EMBEDDING_MODEL and DEFAULT_INFERENCE_MODEL carry the pinned values. A new core package, models, holds a ModelStore that takes a ModelChoice and the model_dir, returns the path of the file when it is present and its checksum matches, and otherwise downloads it through a Fetcher protocol into a temporary file, checks the checksum, and moves it into model_dir/provider/model/file. The HTTP download sits in one adapter behind the protocol. A mismatch, a failed download or a missing pin raises a Failure and removes the temporary file; no other model is tried.",
+        "pros": [
+          "The pin sits beside the name it pins, so one place says which model and which bytes",
+          "A user who changes the model must give a revision and checksum, which keeps M9 true for every local model",
+          "Smallest change to existing definitions: two fields and one new package"
+        ],
+        "cons": [
+          "Changes ModelChoice and the loader from the core epic, which needs an amendment",
+          "A user must find a checksum for any model they choose",
+          "Real pins for the two defaults must be fetched from the host before the build"
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a2",
+        "name": "Pins in a bundled manifest",
+        "oneLineSummary": "ModelChoice stays as it is; a manifest in the package maps known models to pins, and an unknown model is refused.",
+        "approach": "Leave ModelChoice and the loader unchanged. A new models package holds a manifest, a table in code that maps (provider, model, file) to a revision and a checksum for each supported model, starting with the two defaults. The ModelStore looks the choice up in the manifest, downloads through the Fetcher protocol, verifies and keeps the file as in a1. A choice not in the manifest fails with an invalid_configuration Failure that names it.",
+        "pros": [
+          "No change to the core definitions or the config file format",
+          "Users never handle checksums for the models that are supported",
+          "Pins are reviewed in the repo together with the code"
+        ],
+        "cons": [
+          "A user can only choose a listed model, which narrows M4 (models chosen by configuration)",
+          "Adding a model means a code change and a release",
+          "Pins live apart from the choice, so a changed default needs two edits"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Smaller, but it narrows M4 and splits the pin from the choice."
+      },
+      {
+        "id": "a3",
+        "name": "Manifest with config override",
+        "oneLineSummary": "A bundled manifest pins the known models, and optional revision and sha256 fields in config pin any other model.",
+        "approach": "Combine a1 and a2. ModelChoice gains optional revision and sha256; when both are absent the ModelStore takes the pin from the bundled manifest for the known defaults, and when the model is unknown and no pin is given it fails. When one is given without the other it fails. Download, verification and keeping are as in a1.",
+        "pros": [
+          "Supported models need no checksum from the user, and any other model can still be used with a pin",
+          "M4 stays fully met"
+        ],
+        "cons": [
+          "Two sources of a pin, so the store needs a rule for which wins and tests for each case",
+          "Largest change: new fields, a manifest and the lookup between them",
+          "More than the story asks for, since M9 says only that downloads are pinned and verified"
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Meets both but adds two sources of a pin and the most code, beyond what the story asks."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "openQuestions": [
+      "The story has no acceptance criteria; ac1 to ac6 in the test strategy were derived from M1 to M4 and M9 and need the owner's confirmation.",
+      "The real revision and SHA-256 of the two default files are not known and must be fetched from the model host before the build; the owner or a person with network access supplies them.",
+      "Some default models at the host may be gated and need an access token. Keys from the environment are M15, still Proposed, so this story designs no token handling; a gated default would fail to download with backend_failed.",
+      "ensure hashes the present file on every call, which costs seconds for a multi-gigabyte model at each start. Whether to cache a verified result is left to the model runtime module.",
+      "The cited default pins and the dm2 invariant (the defaults stay Qwen3 Embedding 0.6B and Gemma 4 E2B) should be cited at the amendment to the core epic."
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "analyze-bundle",
+      "ref": "s1 capability-discovery bundle",
+      "quotedText": "No clear match for download, pinning or checksum. Reusable: ModelChoice, the defaults, model_dir, and the Embedder and InferenceModel protocols."
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/settings.py:26-46",
+      "quotedText": "ModelChoice is frozen with mode, provider, model and file; a local choice requires file and names its download place by relative names alone."
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "tests/test_settings.py",
+      "quotedText": "Existing tests of ModelChoice, to be extended with the pin fields."
+    },
+    {
+      "id": "c4",
+      "kind": "step-output",
+      "ref": "s3 winner a1",
+      "quotedText": "Chosen by the owner on 2026-12-07."
+    },
+    {
+      "id": "c5",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#8-models-and-installation",
+      "quotedText": "M1 to M4 and M9."
+    }
+  ]
+}

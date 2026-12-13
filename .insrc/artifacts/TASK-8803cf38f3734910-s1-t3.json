@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-8b0c7372-f354-4230-9cd3-327406467b09",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-10T04:25:04.904Z",
+    "epicCreatedAt": "2026-12-10T04:03:16.639Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "8803cf38f3734910",
+    "storyId": "s1",
+    "envelope": {
+      "description": "LlamaEmbedder with a query-prefix profile table",
+      "parent": {
+        "entityId": "STORY-8803cf38f3734910-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-8803cf38f3734910-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-8803cf38f3734910-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "a69c1025ed65c583ed872656902025fc17264046d8d5fd7bfab85c37dbb7a03f",
+        "at": "2026-12-10T04:25:04.904Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-10T04:25:04.906Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "LlamaEmbedder with a query-prefix profile table",
+    "summary": "Create src/agent_pfc/core/runtime with llama_embedder.py: LlamaEmbedder implementing Embedder (unit float32 rows in order, all or none, blank text is invalid_input naming its position, encode_query adds the prefix and encode adds none, calls serialised by a lock, fingerprint with backend llama.cpp, model SHA-256 digest and text_convention naming the prefix) and load(model_name, path, context_tokens), which imports llama_cpp, loads for embedding with that context size (a change from the LLD, which gave embedding load no context size), hashes the file and reads the embedding size. A small profile table in this module maps provider/model to its query prefix (empty for an unlisted model; Qwen3 Embedding gets an 'Instruct: <task>\\nQuery: ' wrapper). The same Task adds the runtime package row and the llama_cpp import allowance for this module to tests/test_architecture.py, so the suite stays green. Tests use a fake embedding model.",
+    "size": "L",
+    "order": 3,
+    "acceptanceChecks": [
+      "Rows are unit, float32, in order, and none for no texts",
+      "A blank text is invalid_input naming its position before the model is called",
+      "encode_query adds the prefix, encode does not, and text_convention names it; a different prefix gives a different fingerprint",
+      "A model error or a bad row gives backend_failed and no rows; a missing llama_cpp, an unloadable file or no embedding size gives backend_failed naming the model with no path",
+      "The profile table gives Qwen3 its prefix and an unlisted model none",
+      "tests/test_architecture.py has the runtime row and the llama_cpp allowance, and passes",
+      "Only the backend modules may import llama_cpp and the runtime depends on common and utils only"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: LlamaEmbedder returns one unit row per text in order"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: a blank text is invalid_input naming its position before the model is called"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: encode_query adds the query prefix, encode does not, and the fingerprint names the prefix"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: a model error or a bad row gives backend_failed and no rows"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: two threads reach the model one at a time"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: the profile table gives Qwen3 its prefix and an unlisted model none"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: load turns a missing llama_cpp, an unloadable file and no embedding size into backend_failed without a path"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py: the runtime package depends on common and utils only, and only the backend modules import llama_cpp"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

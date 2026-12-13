@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-f41959ce-5589-4cd7-964d-e5270b9b2045",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.272Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Require provider/model names in Provenance and NewEntry",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "69ba3907589b614aaf3d5aab886caa5fc89b3b44a21531453295f42cfe12fc1f",
+        "at": "2026-12-11T11:13:40.272Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.278Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Require provider/model names in Provenance and NewEntry",
+    "summary": "Both model names must be provider/model, the placeholder embedding model of NewEntry takes that form, and the fixtures that use bare names change (ac13).",
+    "size": "S",
+    "order": 5,
+    "acceptanceChecks": [
+      "a bare model name is refused in Provenance and NewEntry",
+      "NewEntry still builds with its placeholder",
+      "no fixture uses a bare model name for a case meant to be valid"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py: Provenance refuses a bare model name and accepts provider/model"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py: NewEntry refuses a bare extraction_model and builds with the placeholder embedding model"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py: the wire fixtures use provider/model and a bare name is refused"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}

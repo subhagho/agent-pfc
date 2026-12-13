@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-b1a3efdf-7ae6-4563-b08e-6e0b236f496f",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T05:42:19.990Z",
+    "epicCreatedAt": "2026-12-12T05:29:23.930Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "17b17e912dab987f",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Refuse the missing Windows device names",
+      "parent": {
+        "entityId": "STORY-17b17e912dab987f-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-17b17e912dab987f-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "976fa8137e244a28bda470e116f9b431716683e0bb6788e7139547585968700e",
+        "at": "2026-12-12T05:42:19.990Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T05:42:19.991Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Refuse the missing Windows device names",
+    "summary": "Add CONIN$, CONOUT$ and COM and LPT with a superscript 1, 2 and 3 to the reserved-name set that is_portable_name_part reads, so require_identifier and require_relative_path both refuse them. Nothing else about either check changes.",
+    "size": "S",
+    "order": 1,
+    "acceptanceChecks": [
+      "require_identifier and require_relative_path refuse CONIN$, CONOUT$, COM¹, COM², COM³, LPT¹, LPT² and LPT³, in any case and with an extension such as conin$.log",
+      "A name that only holds one of them inside it, such as xCONIN$ or COM²x, is still accepted",
+      "COM1 to COM9 and LPT1 to LPT9 with ASCII digits are still refused, and every other name is judged as before",
+      "The error message still never repeats the value"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "require_identifier and require_relative_path refuse the added device names and still accept names that merely contain them"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

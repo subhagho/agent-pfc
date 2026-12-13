@@ -1,0 +1,692 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 22,
+        "contentHash": "94b4cb2b0883347048092e58b3ee4c4d8a18d37e51816d1e56671c8ccd35a3d2",
+        "at": "2026-12-10T08:26:49.884Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "8803cf38f3734910",
+    "storyId": "s1",
+    "createdAt": "2026-12-10T04:26:36.241Z",
+    "updatedAt": "2026-12-10T08:26:49.869Z",
+    "standalone": true,
+    "epicCreatedAt": "2026-12-10T04:03:16.639Z",
+    "epicSlug": "model-runtime-run-local-external-models",
+    "revision": 22
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "t1",
+        "commit": "c4b7961",
+        "ranAt": "2026-12-10T08:22:13.093Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_settings.py: the context sizes default to 8192 and 2048 and a bad value is refused naming its setting",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_the_context_sizes_default_to_8192_and_2048",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_a_bad_context_size_is_refused_naming_its_setting",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: a config file sets either context size alone or with a model, and a bad one names the file and the setting",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_config_file_sets_either_context_size_alone_or_with_a_model",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_bad_context_size_in_the_file_names_the_setting_and_not_the_value",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 769,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 535,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t2",
+        "commit": "058296a",
+        "ranAt": "2026-12-10T04:32:22.792Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_dependencies.py: pyproject.toml declares llama-cpp-python as a required dependency",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_dependencies.py",
+                "title": "test_pyproject_declares_llama_cpp_python_as_a_required_dependency",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_dependencies.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 552,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_dependencies.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t3",
+        "commit": "09dbb60",
+        "ranAt": "2026-12-10T08:24:38.529Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_embedder.py: LlamaEmbedder returns one unit row per text in order",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_llama_embedder_returns_one_unit_row_per_text_in_order",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_row_of_extreme_but_finite_values_is_still_a_unit_row",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_no_texts_give_no_rows_and_the_model_is_not_called",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: a blank text is invalid_input naming its position before the model is called",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_blank_text_is_invalid_input_naming_its_position_before_the_model_is_called",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_text_over_the_limit_is_refused_not_cut_short",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_the_model_is_told_not_to_cut_a_text_short",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_limit_that_is_not_a_whole_number_is_refused",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: encode_query adds the query prefix, encode does not, and the fingerprint names the prefix",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_encode_query_adds_the_prefix_and_the_fingerprint_names_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_model_without_a_prefix_gives_the_same_row_for_a_query",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: a model error or a bad row gives backend_failed and no rows",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_model_error_or_a_bad_row_gives_backend_failed_and_no_rows",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_tokenizer_error_gives_backend_failed_without_its_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_the_class_of_a_backend_error_is_logged_and_its_text_is_not",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: two threads reach the model one at a time",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_two_threads_reach_the_model_one_at_a_time",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: the profile table gives Qwen3 its prefix and an unlisted model none",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_the_profile_table_gives_qwen3_its_prefix_and_an_unlisted_model_none",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: load turns a missing llama_cpp, an unloadable file and no embedding size into backend_failed without a path",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_gives_a_fingerprint_of_the_file_and_loads_it_for_embedding",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_turns_no_embedding_size_into_backend_failed",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_turns_a_file_llama_cpp_cannot_load_into_backend_failed_without_a_path",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_turns_an_unreadable_file_into_backend_failed_without_a_path",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_refuses_a_context_beyond_what_the_model_was_trained_for",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_goes_on_when_the_model_does_not_state_its_trained_context",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_context.py",
+                "title": "test_the_trained_context_is_read_from_the_architectures_key",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_context.py",
+                "title": "test_a_model_that_does_not_say_what_it_was_trained_for_is_taken_as_it_is",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_context.py",
+                "title": "test_a_context_beyond_the_trained_one_is_refused_naming_both",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py: the runtime package depends on common and utils only, and only the backend modules import llama_cpp",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_the_runtime_package_depends_on_common_and_utils_only",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_only_the_backend_modules_import_llama_cpp",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1060,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_context.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 431,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_embedder.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 818,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_context.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_embedder.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t4",
+        "commit": "09dbb60",
+        "ranAt": "2026-12-10T08:25:42.797Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_inference.py: LlamaInferenceModel returns the parsed object under the answer_shape",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_llama_inference_model_returns_the_parsed_object_under_the_answer_shape",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: blank input and input over the limit are invalid_input without repeating the input",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_blank_input_is_invalid_input_without_repeating_it_or_calling_the_model",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_input_over_the_limit_is_invalid_input_without_repeating_it",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: a model error, a non-JSON answer and a non-object answer give backend_failed without the answer",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_model_error_or_a_bad_answer_gives_backend_failed_without_the_answer",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_tokenizer_error_gives_backend_failed",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_failure_raised_by_the_model_is_replaced_not_passed_on",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_the_class_of_a_backend_error_is_logged_and_its_text_is_not",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: model_name is provider/model",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_model_name_is_provider_and_model",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: calls reach the model one at a time",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_calls_reach_the_model_one_at_a_time",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: load turns a missing llama_cpp and an unloadable file into backend_failed without a path and sets max_input_tokens from the context size",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_load_sets_max_input_tokens_from_the_context_size",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_load_turns_a_file_llama_cpp_cannot_load_into_backend_failed_without_a_path",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_load_turns_a_missing_llama_cpp_into_backend_failed_without_a_path",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_load_refuses_a_context_beyond_what_the_model_was_trained_for",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_load_goes_on_when_the_model_does_not_state_its_trained_context",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_the_runtime_package_depends_on_common_and_utils_only",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_only_the_backend_modules_import_llama_cpp",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 1199,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 750,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t5",
+        "commit": "567ce71",
+        "ranAt": "2026-12-10T04:45:28.450Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_factory.py: an external inference choice is refused naming it, with send_history false and with it true, before the store is called",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_an_external_inference_choice_is_refused_naming_it_before_the_store_is_called",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_factory.py: an external embedding choice is refused naming it",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_an_external_embedding_choice_is_refused_naming_it",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_factory.py: a local choice is built from the path the store returned, and the embedding and inference choices are built independently",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_a_local_choice_is_built_from_the_path_the_store_returned",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_the_two_choices_are_built_independently",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_two_builds_of_one_choice_load_two_models_and_keep_none",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_factory.py: a failed store or load is raised as it is and no other model is tried",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_a_failed_store_is_raised_as_it_is_and_no_other_model_is_tried",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_a_failed_load_is_raised_as_it_is_and_no_other_model_is_tried",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_factory.py: send_history true with local models changes nothing",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_send_history_true_with_local_models_changes_nothing",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_factory.py: each model is loaded with the context size of its setting",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_each_model_is_loaded_with_the_context_size_of_its_setting",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_runtime_factory.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 612,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_runtime_factory.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t6",
+        "commit": "09dbb60",
+        "ranAt": "2026-12-10T08:26:49.869Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "live: the default Qwen3 embedding file gives unit vectors and a query prefix that changes the query vector",
+            "level": "live",
+            "source": "mapping",
+            "cases": [],
+            "files": [],
+            "reported": {
+              "result": "pass",
+              "evidence": "tests/live/check_models.py HOME embed, run on the real Qwen3-Embedding-0.6B-Q8_0.gguf at context 2048 after the fixes (commit a922f47 and later): 'ok one row each, one size', 'ok unit rows', 'ok the prefix changes the query vector', 'ok related is nearest', 'ok model_digest equals the manifest', texts of about 256/1024/1536/1948 tokens each 'read to the end' and 'a text over the limit is refused', 'all checks passed'; build 1.0 s, encode of 4 texts 0.16 s, peak memory 1971 MB."
+            }
+          },
+          {
+            "name": "live: the default Gemma file answers under an answer_shape with a JSON object, and the embedder's model_digest equals the manifest sha256",
+            "level": "live",
+            "source": "mapping",
+            "cases": [],
+            "files": [],
+            "reported": {
+              "result": "pass",
+              "evidence": "tests/live/check_models.py HOME all on the real files: 'ok model_digest equals the manifest' (06507c7b...e439); Gemma gemma-4-E2B_q4_0-it.gguf (SHA-256 fa401b55...6634 equal to its pin) at context 8192: max_input_tokens 6080, 'ok a JSON object under the answer_shape' ({'count': 3}, 0.8 s), 'ok an answer near the limit' (17,390 characters, 18.5 s), 'ok input over the limit is refused', peak 5237 MB, 'all checks passed'. Also a context of 10,000,000 refused from the file header in 0.23 s at 270 MB."
+            }
+          }
+        ],
+        "files": [],
+        "note": "the gate ran no test: every named test of this Task was reported by the builder"
+      }
+    ]
+  },
+  "citations": []
+}

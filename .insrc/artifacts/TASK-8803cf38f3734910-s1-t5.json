@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-360938d6-d857-4806-b61b-cc2ba91edaad",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-10T04:25:04.912Z",
+    "epicCreatedAt": "2026-12-10T04:03:16.639Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "8803cf38f3734910",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Factories build_embedder and build_inference_model",
+      "parent": {
+        "entityId": "STORY-8803cf38f3734910-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-8803cf38f3734910-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-8803cf38f3734910-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-8803cf38f3734910-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "368015cdd01b6779ea3b31c15ac5215a1b317d2295d9416627662b6ae693945f",
+        "at": "2026-12-10T04:25:04.912Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-10T04:25:04.914Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Factories build_embedder and build_inference_model",
+    "summary": "Add factory.py: each factory checks the choice first, refuses an external choice with invalid_configuration naming provider/model (for inference saying send_history is false, or with it true that no external provider is supported; for embedding that no external provider is supported), before the store is called; otherwise calls store.ensure(choice) and loads the returned file with the setting's context_tokens. Store failures pass through, no cache, no fallback model.",
+    "size": "M",
+    "order": 5,
+    "acceptanceChecks": [
+      "An external choice is refused naming it before the store is called, with send_history false and true for inference and whatever it is for embedding",
+      "A local choice is built from the path the store returned and the context size of its setting",
+      "The two choices are built independently",
+      "A store or load failure is raised as it is and no other model is tried",
+      "send_history true with local models changes nothing"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_factory.py: an external inference choice is refused naming it, with send_history false and with it true, before the store is called"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_factory.py: an external embedding choice is refused naming it"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_factory.py: a local choice is built from the path the store returned, and the embedding and inference choices are built independently"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_factory.py: a failed store or load is raised as it is and no other model is tried"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_factory.py: send_history true with local models changes nothing"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_factory.py: each model is loaded with the context size of its setting"
+      }
+    ],
+    "planTaskId": "t5"
+  },
+  "citations": []
+}

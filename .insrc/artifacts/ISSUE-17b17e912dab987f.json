@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "workflow": "issue",
+    "runId": "wf-1797053341556-5vi8tf",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T05:29:23.930Z",
+    "epicCreatedAt": "2026-12-12T05:29:23.930Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 22373,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "issueHash": "17b17e912dab987f",
+    "epicSlug": "close-gaps-found-self-review-module",
+    "standalone": true,
+    "magnitude": "sized",
+    "kind": "defect",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "bd535e6bcf6e4cd52bec6659ab7c03ca76003967d12e432da059468c8bad9cba",
+        "at": "2026-12-12T05:29:23.932Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T05:30:19.585Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "parentRef": {
+      "epicHash": "17b17e912dab987f",
+      "slug": "EPIC-17b17e912dab987f"
+    },
+    "tracker": {
+      "adapter": "github",
+      "epicStatus": "open",
+      "storyStatus": {
+        "s1": "open"
+      },
+      "lastSyncedAt": "2026-12-12T15:06:03.295Z"
+    }
+  },
+  "body": {
+    "title": "Close the gaps found in the self-review of the module 1 fixes",
+    "reproduction": "(1) require_identifier('agent', 'CONIN$'), 'CONOUT$', 'COM¹' and 'LPT²' are accepted, and so are the same names as a part of a relative path, although Windows treats them as devices. (2) The Checkpoint docstring says a position 'may be lower than an earlier one, as when the file was rewritten'; no design decision gives that reason. No test shows that a change whose from_checkpoint is of another session is still refused by Change (UpdateRequest has such a test). (3) require_identifier refuses ids holding a colon and other characters Windows refuses; its docstring lists the rule but not why, nor that no agent's id format has been checked against it.",
+    "rootCause": "(1) The reserved-name set holds only CON, PRN, AUX, NUL, COM1-9 and LPT1-9. (2) The docstring added with the checkpoint fix explained the change with a reason I supposed, not one that was decided. (3) The identifier rule was made stricter for Windows without recording the decision or its open risk where a reader of the code would find it.",
+    "fixIntent": "(1) Add CONIN$, CONOUT$ and the superscript-digit COM and LPT names to the shared reserved-name rule, so require_identifier and require_relative_path both refuse them, with tests. (2) Reword the Checkpoint docstring to say only that nothing compares positions, and add a test that Change refuses a from_checkpoint of another session. (3) Do not change which ids are accepted; state in the require_identifier docstring that the rule is for names that are one file name on every platform, and that agents' own id formats are not yet checked against it."
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:14",
+      "quotedText": "_RESERVED_NAMES = frozenset("
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:68",
+      "quotedText": "def require_identifier(field: str, value: object) -> str:"
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/utils/validation.py:146",
+      "quotedText": "def is_portable_name_part(part: str) -> bool:"
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/checkpoints.py:19",
+      "quotedText": "a position may be lower than an earlier one, as when the file was rewritten."
+    },
+    {
+      "id": "c5",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py:117",
+      "quotedText": "session; their positions are not compared."
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 7,
+        "contentHash": "7b55c1b471c6636a3036f11a0b0de3ebdd9db2f197f0ff4901aefb7ab06650dc",
+        "at": "2026-12-12T05:15:35.883Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 7,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T05:23:08.300Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-844f64f0-f3f6-49a6-918c-645486778904",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T04:41:43.821Z",
+    "epicCreatedAt": "2026-12-11T17:41:19.456Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "6c62b823426eff6e",
+    "storyId": "s1",
+    "revision": 7,
+    "updatedAt": "2026-12-12T05:15:15.001Z",
+    "authoredBy": "controller",
+    "standalone": true,
+    "epicSlug": "fix-four-defects-found-module-1"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      }
+    ],
+    "testRecord": {
+      "md": "docs/standalone/fix-four-defects-found-module-1-E202612116c62b823/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_validation.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_query.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_contract_requests.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/contract_update.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/storage.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_checkpoints.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_storage_definitions.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-12T05:15:15.001Z"
+      }
+    ],
+    "commit": "8c5458a",
+    "summary": "Four small corrections to existing checks: require_identifier refuses what Windows cannot hold as a name and shares one name rule with the path check; a search request accepts reserved-name paths and the module lookup leaves them out; a checkpoint behind the stored one is accepted; a StoredVector stays read-only after copy and pickle."
+  },
+  "citations": []
+}

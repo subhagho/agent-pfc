@@ -30,7 +30,7 @@
     "triageRationale": "One cohesive story with real design choices and several build tasks, under a single design, and no Epic framing, as module 2 was. Nothing runs a model today, so the runtime is new code behind the existing Embedder and InferenceModel protocols: a llama.cpp backend for each, a router from ModelChoice, and the M14 check against the send_history setting that already exists. Design choices to settle in the LLD: which llama.cpp library and how it is imported, whether external providers are in this module, and M15 (Proposed) for keys and substitution; the owner decides those.",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "completed",
       "revision": {
         "number": 1,
         "contentHash": "5f4c7a1628d3ea302ec661181600641d437caaf410c95133d9c65004f635db26",

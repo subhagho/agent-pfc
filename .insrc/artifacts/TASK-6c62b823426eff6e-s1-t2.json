@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-492bab12-83fd-4ef0-915d-fb831a0a7961",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T04:40:08.199Z",
+    "epicCreatedAt": "2026-12-11T17:41:19.456Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "6c62b823426eff6e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Accept reserved-name paths in a search request",
+      "parent": {
+        "entityId": "STORY-6c62b823426eff6e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-6c62b823426eff6e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-6c62b823426eff6e-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "005d831af066818f4dd5a1cf596e6c5601dadc0e67c6a72775a021cfcc94ad71",
+        "at": "2026-12-12T04:40:08.199Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T04:40:08.201Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Accept reserved-name paths in a search request",
+    "summary": "A function in validation checks a path's shape only (relative, '/' separated, no backslash or drive, no blank, '.' or '..' part); require_relative_path also uses it, so both share one definition of shape. PhraseQueryRequest uses the shape check, so one reserved-name path no longer refuses the request; modules_containing keeps leaving such names out, and stored module paths keep the strict rule.",
+    "size": "S",
+    "order": 2,
+    "acceptanceChecks": [
+      "A request with paths src/a.py and drivers/aux.c is accepted and modules_containing gives drivers, src and src/a.py",
+      "A request with an absolute path, a backslash, a drive or a blank, '.' or '..' part is still refused",
+      "A module-scope entry for a folder named aux is still refused"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "A query with a reserved-name path is accepted and the module lookup leaves the name out"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

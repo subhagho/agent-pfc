@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-2c75b359-6316-4906-94c5-5ce262f576be",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.303Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Fix the embedding cache, the client retry and the path listing",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t2",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "38cc7d900e836b5784e43fc2d5239d399903df5efd6371ea54405df6f78b2249",
+        "at": "2026-12-11T11:13:40.303Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.309Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Fix the embedding cache, the client retry and the path listing",
+    "summary": "A cache read or write failure never fails a call; the client tries 5 times with doubling waits and the old pin changes; canonical_path lists an unchanged parent once (ac2, ac12, ac16).",
+    "size": "M",
+    "order": 8,
+    "acceptanceChecks": [
+      "computed vectors are returned when the cache cannot be written",
+      "waits double up to the cap and the defaults are 5 attempts",
+      "a rename in the parent is still seen"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_embedding_cache.py: a write that fails still returns the computed vectors"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_embedding_cache.py: a read that fails still computes"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identity_paths.py: the parent listing is read once while the parent is unchanged and again after a rename"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client.py: waits double up to the cap and the call fails after the last attempt"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client_parts.py: the defaults are 5 attempts, with their bounds"
+      }
+    ],
+    "planTaskId": "t8"
+  },
+  "citations": []
+}

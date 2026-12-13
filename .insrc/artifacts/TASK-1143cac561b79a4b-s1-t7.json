@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-b65dec1f-9970-4469-b92f-7bf6d5925dee",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.294Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Fix logging start-up, activity nesting, the dated log handler and keep_days",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "4f828b0f4615f0a329bbf27bd81237991ae2829a556e234d721be44f85096517",
+        "at": "2026-12-11T11:13:40.294Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.299Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Fix logging start-up, activity nesting, the dated log handler and keep_days",
+    "summary": "start_activity works with no temporary folder when a directory is given; activities close in any order; a planted link moves the handler to the next number; the day never moves back; keep_days counts today and is documented (ac3, ac15).",
+    "size": "M",
+    "order": 7,
+    "acceptanceChecks": [
+      "each of the logging cases has a test that fails on the old code",
+      "the root level is restored in either closing order"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_activity.py: an explicit directory starts when no temporary folder is found"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_activity.py: closing in the opposite order restores the root level"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_log_files.py: a symlink at today's file name moves to the next number"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_log_files.py: an older record does not move the day back"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_log_files.py: keep_days 1 keeps only today"
+      }
+    ],
+    "planTaskId": "t7"
+  },
+  "citations": []
+}

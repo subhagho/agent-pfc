@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-4a2fc532-0c38-40d7-bbbf-20afcc405113",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T04:40:08.202Z",
+    "epicCreatedAt": "2026-12-11T17:41:19.456Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "6c62b823426eff6e",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Stop refusing a checkpoint that is behind the stored one",
+      "parent": {
+        "entityId": "STORY-6c62b823426eff6e-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-6c62b823426eff6e-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "bf5c3ecd871bc17bdb3450d235f93f8461b51df821bac110d5af4c98c0dff291",
+        "at": "2026-12-12T04:40:08.203Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T04:40:08.204Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Stop refusing a checkpoint that is behind the stored one",
+    "summary": "Remove Checkpoint.is_at_or_after and the refusal that UpdateRequest and Change base on it, so a to_checkpoint of the same file with a smaller position is accepted and order is left to the history reader; correct the Checkpoint docstring.",
+    "size": "S",
+    "order": 3,
+    "acceptanceChecks": [
+      "UpdateRequest and Change accept a to_checkpoint of the same file whose position is below the from_checkpoint's",
+      "Every checkpoint field is still validated on construction",
+      "The Checkpoint docstring no longer says positions are compared elsewhere than by the history reader, and no code compares them"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "A backward checkpoint of the same file is accepted by UpdateRequest and Change"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}

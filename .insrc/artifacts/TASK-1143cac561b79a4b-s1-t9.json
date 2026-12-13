@@ -1,0 +1,107 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-db7e6d11-2aba-4242-a5ca-9d7f086d2d88",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-11T11:13:40.315Z",
+    "epicCreatedAt": "2026-12-10T12:41:46.581Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "1143cac561b79a4b",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Replace the tests that assert nothing and drop the leftover comments",
+      "parent": {
+        "entityId": "STORY-1143cac561b79a4b-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-1143cac561b79a4b-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 2"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t7",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-1143cac561b79a4b-s1-t8",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 2,
+        "contentHash": "c206eb041e578f9c39ac41d1b821a6d94961e601774a85cb558bf9634ed49a6c",
+        "at": "2026-12-11T14:59:08.190Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-11T11:13:40.322Z"
+      }
+    },
+    "revision": 2
+  },
+  "body": {
+    "title": "Replace the tests that assert nothing and drop the leftover comments",
+    "summary": "Assert the fields of the constructed Comparison, read protocol members and parameters from the protocols, and replace the busy wait with an event and a time-out (ac20); remove the process history from the contract_update comments (ac14) and the hand-checked name-search comment from tests/test_architecture.py (ac19), both comment-only; finish with the whole suite, mypy and the line-length check.",
+    "size": "S",
+    "order": 9,
+    "acceptanceChecks": [
+      "a changed protocol signature fails a test",
+      "no busy wait remains",
+      "contract_update comments name no Story, plan or decision date",
+      "tests/test_architecture.py claims no name search done by hand",
+      "whole suite and mypy pass and no line is over 88 characters"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_extraction_definitions.py: the constructed Comparison's fields are asserted"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_storage_interfaces.py: protocol members and parameters are read from the protocol"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_model_interfaces.py: protocol members and parameters are read from the protocol"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_client_httpx.py: the wait for calls to end uses an event with a time-out"
+      },
+      {
+        "level": "integration",
+        "name": "tests/: the whole test suite passes"
+      }
+    ],
+    "planTaskId": "t9"
+  },
+  "citations": []
+}
