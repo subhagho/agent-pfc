@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-dfc89126-5650-41b5-a1b2-506d0e774eaf",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T15:05:50.497Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "envelope": {
+      "description": "The store returns the verified file",
+      "parent": {
+        "entityId": "STORY-de057c1fc695d768-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-de057c1fc695d768-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "35fd862d3f3e2160cf527b2e324c73772885bc52db98522e302d6368faf8009b",
+        "at": "2026-12-12T15:05:50.497Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T15:05:50.499Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "The store returns the verified file",
+    "summary": "Add the file identity value and its reader in core/utils and VerifiedModel in core/common. ModelStore.ensure and LocalModelStore return a VerifiedModel: path, pinned SHA-256 and the identity taken before the hash that passed began. The factories pass its path to the loaders for now, and the one fake store changes with the protocol.",
+    "size": "M",
+    "order": 1,
+    "acceptanceChecks": [
+      "ensure returns the path, the pinned SHA-256 and the identity the file has under its final name, after a download and for a file already present",
+      "A file already present and right is hashed once",
+      "A change of the file made after ensure returns gives a different identity",
+      "The whole suite passes and mypy reports no issues"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: ensure returns the verified file and hashes it once"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_models_store.py: a change after ensure gives a different identity"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-a9e9dbfd-478a-4770-bdd3-8f8fd5623f85",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T15:05:50.518Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Hold the stand-ins to the installed llama_cpp",
+      "parent": {
+        "entityId": "STORY-de057c1fc695d768-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-de057c1fc695d768-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t5",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "3a9de7c7e4b476723c3eab331045bc17a21a41c84d5c614df330c31196415ab5",
+        "at": "2026-12-12T15:05:50.518Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T15:05:50.520Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Hold the stand-ins to the installed llama_cpp",
+    "summary": "A test that reads the installed library. It records, through the stand-in module, what the loaders pass to Llama and requires each to be a named parameter of the installed Llama.__init__, not one taken by its catch-all; it checks the parameters of the methods the fakes stand in for, the finish_reason and completion_tokens of the library's declared response types, and that the overflow message the code looks for is in the library's source. Skipped with a stated reason when llama_cpp cannot be imported.",
+    "size": "M",
+    "order": 7,
+    "acceptanceChecks": [
+      "The argument names come from what the loaders pass, not from a list in the test",
+      "The test fails when a loader passes an argument the installed Llama does not name",
+      "The test runs, and is not skipped, with the installed library on this machine"
+    ],
+    "tests": [
+      {
+        "level": "integration",
+        "name": "tests/test_runtime_library.py: the calls match the installed llama_cpp"
+      }
+    ],
+    "planTaskId": "t7"
+  },
+  "citations": []
+}

@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-4c49cb3d-04bc-412c-b40e-361476e301ff",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T15:05:50.527Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Run the real models and record the Qwen3 prefix check",
+      "parent": {
+        "entityId": "STORY-de057c1fc695d768-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-de057c1fc695d768-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t4",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t6",
+          "type": "TASK",
+          "relation": "depends-on"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t8",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "d126f83a5b161199a343495531257b147599c683e058672a5935db98a13d547d",
+        "at": "2026-12-12T15:05:50.527Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T15:05:50.532Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Run the real models and record the Qwen3 prefix check",
+    "summary": "Run tests/live/check_models.py with the pinned files on the GPU default and with gpu_layers 0, and write a document in docs naming the query prefix the embedder adds, what was checked with it, the results of that run and what was not checked.",
+    "size": "S",
+    "order": 9,
+    "acceptanceChecks": [
+      "Both live runs pass all checks",
+      "The record gives the prefix exactly as the embedder adds it, the texts used, the similarity figures measured and what was not checked"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_live_script.py: the Qwen3 prefix record names the prefix"
+      },
+      {
+        "level": "live",
+        "name": "tests/live/check_models.py with the pinned models, on the GPU and with gpu_layers 0"
+      },
+      {
+        "level": "integration",
+        "name": "the whole suite, mypy and the architecture test"
+      }
+    ],
+    "planTaskId": "t9"
+  },
+  "citations": []
+}

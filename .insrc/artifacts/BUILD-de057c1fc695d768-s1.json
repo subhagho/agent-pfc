@@ -1,0 +1,284 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 16,
+        "contentHash": "7287165e6c831c7ef5ed8d5ab02b8cd969be9a3d2dc7588e84b2213bbf7bae7f",
+        "at": "2026-12-13T05:02:45.260Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 16,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-13T05:04:28.737Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-055fd058-e10a-4ee3-9cfb-d84b2f1c32cf",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T15:07:47.835Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "revision": 16,
+    "updatedAt": "2026-12-13T05:02:16.030Z",
+    "authoredBy": "controller",
+    "standalone": true,
+    "epicSlug": "fix-module-3-defects-found-critical"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "t1",
+        "passed": true
+      },
+      {
+        "id": "t2",
+        "passed": true
+      },
+      {
+        "id": "t3",
+        "passed": true
+      },
+      {
+        "id": "t4",
+        "passed": true
+      },
+      {
+        "id": "t5",
+        "passed": true
+      },
+      {
+        "id": "t6",
+        "passed": true
+      },
+      {
+        "id": "t8",
+        "passed": true
+      },
+      {
+        "id": "t7",
+        "passed": true
+      },
+      {
+        "id": "t9",
+        "passed": true
+      }
+    ],
+    "testRecord": {
+      "md": "docs/standalone/fix-module-3-defects-found-critical-E20261211de057c1f/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/models.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/models/store.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/factory.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/utils/files.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_models_store.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_factory.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/llama_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/llama_inference.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/loading.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_embedder.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_inference.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/verified_files.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "README.md"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/config/loader.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_config.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_settings.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/compute.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_compute.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/runtime/context.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_context.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_runtime_library.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/live/check_models.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_live_script.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "docs/qwen3-query-prefix.md"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "pyproject.toml"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      },
+      {
+        "target": {
+          "file": "uv.lock"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-13T05:02:16.030Z"
+      }
+    ],
+    "commit": "c89ad22",
+    "summary": "Module 3 defects fixed: the loaders use the store's verified file and refuse one that changed; threads and gpu_layers settings, defaulting to half the cores and every layer on the GPU; the header probe is closed; a context overflow is invalid_input; the calls are held to the installed llama_cpp; the live check runs without the resource module; the Qwen3 prefix check is written in docs/qwen3-query-prefix.md. A self-review then added a test for a change of file size alone, fixed 16 type errors in the llama.cpp calls that only a mypy which sees llama_cpp reports, added mypy to the development dependencies so the win32 check of the live script runs, and documented that many CPU threads are slow. Open: the thread count has no upper limit, and very large threads or gpu_layers values wrap around in llama.cpp. The gate's commands were changed on the user's approval to the project environment: tests run with .venv/bin/python -m pytest and the type check with .venv/bin/mypy ., which sees llama_cpp's types; tasks validated before the type check change were checked by the system mypy at the gate. Not tested on Linux or Windows."
+  },
+  "citations": []
+}

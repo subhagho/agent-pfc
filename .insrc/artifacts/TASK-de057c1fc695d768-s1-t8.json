@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-84783d25-76a7-4f13-a788-675c60b1f833",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T15:05:50.522Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "envelope": {
+      "description": "The live check runs without the Unix-only module",
+      "parent": {
+        "entityId": "STORY-de057c1fc695d768-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-de057c1fc695d768-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "64a2995edb93080c678917180bd9dc406f79f6d8ca9fd4032b44bb3a3962cdfe",
+        "at": "2026-12-12T15:05:50.522Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T15:05:50.524Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "The live check runs without the Unix-only module",
+    "summary": "tests/live/check_models.py imports resource only where it exists and prints that peak memory was not measured elsewhere. Its docstring says how to run it, including with gpu_layers 0 through the home folder's settings file.",
+    "size": "S",
+    "order": 8,
+    "acceptanceChecks": [
+      "The script imports and reports memory as not measured when resource cannot be imported",
+      "mypy with the win32 platform reports no issues for the script"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_live_script.py: the live script runs without the resource module"
+      }
+    ],
+    "planTaskId": "t8"
+  },
+  "citations": []
+}

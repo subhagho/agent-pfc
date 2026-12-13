@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-4c2783a3-5eaa-4ba3-9972-8ba59a3068fc",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-12T15:05:50.500Z",
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "envelope": {
+      "description": "The loaders take the verified file and refuse a changed one",
+      "parent": {
+        "entityId": "STORY-de057c1fc695d768-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-de057c1fc695d768-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-de057c1fc695d768-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "3e04243c4a0c01002ef9d000e540c6826b9d37acf259d41b44da2d578960fbc9",
+        "at": "2026-12-12T15:05:50.500Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-12T15:05:50.502Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "The loaders take the verified file and refuse a changed one",
+    "summary": "LlamaEmbedder.load and LlamaInferenceModel.load take a VerifiedModel. The embedder uses its sha256 as the fingerprint digest without reading the file. After llama_cpp.Llama each loader reads the identity again and, when it differs or cannot be read, closes the model and raises backend_failed. A model refused after it was loaded is closed.",
+    "size": "M",
+    "order": 2,
+    "acceptanceChecks": [
+      "The embedder's model_digest is the store's sha256 and no loader code reads the model file's bytes",
+      "A file rewritten or removed during the load gives backend_failed saying the file changed, with the model closed and no path in the message",
+      "An embedder refused for having no embedding size is closed"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: a file changed during the load is refused"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_embedder.py: the digest is the store's and the file is not read"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_runtime_inference.py: a file changed during the load is refused"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

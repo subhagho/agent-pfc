@@ -1,0 +1,1794 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 16,
+        "contentHash": "56a653cbddd98a03f5adb57763c6e698e3c15e47abb60a4bea8be266aaa4e502",
+        "at": "2026-12-13T05:02:16.050Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "de057c1fc695d768",
+    "storyId": "s1",
+    "createdAt": "2026-12-12T15:07:47.835Z",
+    "updatedAt": "2026-12-13T05:02:16.030Z",
+    "standalone": true,
+    "epicCreatedAt": "2026-12-11T05:14:22.042Z",
+    "epicSlug": "fix-module-3-defects-found-critical",
+    "revision": 16
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "t1",
+        "commit": "0c4657f",
+        "ranAt": "2026-12-12T18:30:01.431Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_models_store.py: ensure returns the verified file and hashes it once",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_ensure_returns_the_verified_file_and_hashes_it_once",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_models_store.py: a change after ensure gives a different identity",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_change_after_ensure_gives_a_different_identity",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_a_change_made_while_the_file_is_hashed_gives_a_different_identity",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_activity.py",
+                "title": "test_an_own_record_has_exactly_the_contracts_fields",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_client.py",
+                "title": "test_every_operation_sends_its_request_to_its_path_and_returns_its_answer",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_client_httpx.py",
+                "title": "test_pyproject_toml_and_uv_lock_both_name_httpx",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_client_parts.py",
+                "title": "test_transport_answer_refuses_a_bad_status",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_missing_file_gives_every_default_and_writes_nothing",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_error.py",
+                "title": "test_error_answer_rejects_a_bad_version_a_bad_kind_and_a_blank_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_keeps_a_named_kind_and_maps_the_rest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_register_remove_and_overwrite_requests_carry_the_path_and_repo_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_version.py",
+                "title": "test_different_majors_are_incompatible_whichever_side_is_newer",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_every_registry_message_encodes_and_decodes_to_an_equal_value",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_dependencies.py",
+                "title": "test_pyproject_declares_llama_cpp_python_as_a_required_dependency",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding.py",
+                "title": "test_identity_is_valid_with_and_without_digest_and_quantization",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_extraction_definitions.py",
+                "title": "test_valid_messages_contexts_candidates_and_comparisons_are_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identifier_sites.py",
+                "title": "test_an_id_that_could_become_a_path_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_definitions.py",
+                "title": "test_outcomes_are_the_agreed_ones",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_modules.py",
+                "title": "test_parents_and_the_path_itself_are_listed_shallowest_first",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_paths.py",
+                "title": "test_a_stored_spelling_is_returned_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_rules.py",
+                "title": "test_an_unmatched_registration_creates_a_project",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_locations.py",
+                "title": "test_locations_are_under_the_home_and_temporary_folders",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_log_files.py",
+                "title": "test_a_file_is_named_by_process_date_and_process_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_model_interfaces.py",
+                "title": "test_fakes_are_accepted_as_the_four_model_protocols_and_work",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_only_the_url_of_the_pinned_revision_is_requested_without_credentials",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_lock.py",
+                "title": "test_with_no_wait_a_held_lock_is_tried_once",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_valid_manifest_entry_is_accepted_and_frozen",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_packaging.py",
+                "title": "test_a_built_wheel_holds_manifest_toml_and_the_manifest_loads_from_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_resume.py",
+                "title": "test_a_download_killed_part_way_is_continued_by_the_next_run",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_registration_and_project_keep_valid_values",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_context.py",
+                "title": "test_the_trained_context_is_read_from_the_architectures_key",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_llama_embedder_returns_one_unit_row_per_text_in_order",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_an_external_inference_choice_is_refused_naming_it_before_the_store_is_called",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_llama_inference_model_returns_the_parsed_object_under_the_answer_shape",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_key_with_the_parts_its_reach_needs_is_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_declared_defaults_match_the_design",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_storage_definitions.py",
+                "title": "test_a_stored_vector_accepts_a_vector_that_fits_its_identity",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_storage_interfaces.py",
+                "title": "test_fakes_are_accepted_as_the_two_storage_protocols_and_work",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_each_check_returns_an_accepted_value_unchanged",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_activity.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 602,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 872,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 177,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_client.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 269,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_client_httpx.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 16070,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_client_parts.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 262,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 322,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_error.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 202,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 269,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_requests.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 271,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_version.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 172,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_wire.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 230,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_dependencies.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 175,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 242,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 388,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 204,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_extraction_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 209,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 186,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identifier_sites.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 252,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 196,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_modules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 192,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_paths.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 236,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_rules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 464,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 179,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_locations.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 245,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_log_files.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 227,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_model_interfaces.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 187,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_fetcher.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 895,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_lock.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 250,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_manifest.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 206,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_packaging.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 360,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_resume.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 438,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_store.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 541,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_projects.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 185,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_context.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 173,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_embedder.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 485,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_factory.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 221,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 437,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_scopes.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 238,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 366,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_storage_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 329,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_storage_interfaces.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 259,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 239,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_activity.py: judged by its exit code alone: its test cases are not checked individually; tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_client.py: judged by its exit code alone: its test cases are not checked individually; tests/test_client_httpx.py: judged by its exit code alone: its test cases are not checked individually; tests/test_client_parts.py: judged by its exit code alone: its test cases are not checked individually; tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_error.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_requests.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_version.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_wire.py: judged by its exit code alone: its test cases are not checked individually; tests/test_dependencies.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_extraction_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identifier_sites.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_modules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_paths.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_rules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_locations.py: judged by its exit code alone: its test cases are not checked individually; tests/test_log_files.py: judged by its exit code alone: its test cases are not checked individually; tests/test_model_interfaces.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_fetcher.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_lock.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_manifest.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_packaging.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_resume.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_store.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_context.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_embedder.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_factory.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually; tests/test_storage_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_storage_interfaces.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t2",
+        "commit": "91b26af",
+        "ranAt": "2026-12-12T15:11:46.069Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_embedder.py: a file changed during the load is refused",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_a_file_changed_during_the_load_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_load_turns_no_embedding_size_into_backend_failed",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: the digest is the store's and the file is not read",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_the_digest_is_the_stores_and_the_file_is_not_read",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: a file changed during the load is refused",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_file_changed_during_the_load_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_model_refused_after_it_was_loaded_is_closed",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_runtime_embedder.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 982,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 917,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_runtime_embedder.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t3",
+        "commit": "c89ad22",
+        "ranAt": "2026-12-12T18:33:18.411Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_settings.py: compute settings",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_compute_settings",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_a_bad_thread_count_is_refused_naming_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_a_bad_gpu_layer_count_is_refused_naming_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_settings_refuse_compute_settings_of_another_type",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_config.py: threads and gpu_layers of each model",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_config.py",
+                "title": "test_threads_and_gpu_layers_of_each_model",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_bad_compute_setting_in_the_file_names_the_key_and_not_the_value",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_the_readme_describes_threads_and_gpu_layers",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 580,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 225,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t4",
+        "commit": "c89ad22",
+        "ranAt": "2026-12-13T05:02:16.030Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_compute.py: the llama.cpp options for threads and GPU layers",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_compute.py",
+                "title": "test_the_llama_cpp_options_for_threads_and_gpu_layers",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_embedder.py: the options passed to llama.cpp",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_the_options_passed_to_llama_cpp",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_inference.py: the options passed to llama.cpp",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_the_options_passed_to_llama_cpp",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_runtime_factory.py: each loader gets its own compute settings",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_each_loader_gets_its_own_compute_settings",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_runtime_compute.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 300,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_embedder.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 568,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_factory.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 248,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 462,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_runtime_compute.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_embedder.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_factory.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t5",
+        "commit": "fdc9f76",
+        "ranAt": "2026-12-12T15:17:02.608Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_context.py: the probe is closed",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_context.py",
+                "title": "test_the_probe_is_closed",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_runtime_context.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 560,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_runtime_context.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t6",
+        "commit": "24c0a1f",
+        "ranAt": "2026-12-12T15:18:24.503Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_inference.py: a context overflow is invalid_input",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_context_overflow_is_invalid_input",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_other_errors_and_an_answer_at_its_own_limit_stay_backend_failed",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_a_whole_object_is_returned_however_the_model_stopped",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 809,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t8",
+        "commit": "c89ad22",
+        "ranAt": "2026-12-12T18:32:52.768Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_live_script.py: the live script runs without the resource module",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_live_script.py",
+                "title": "test_the_live_script_runs_without_the_resource_module",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_live_script.py",
+                "title": "test_the_live_script_measures_memory_where_it_can",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_live_script.py",
+                "title": "test_mypy_reports_nothing_for_the_live_script_as_on_windows",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_live_script.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 463,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_live_script.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t7",
+        "commit": "ccef55a",
+        "ranAt": "2026-12-12T15:55:19.880Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_runtime_library.py: the calls match the installed llama_cpp",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_runtime_library.py",
+                "title": "test_the_calls_match_the_installed_llama_cpp",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_library.py",
+                "title": "test_an_argument_the_installed_library_does_not_name_is_found",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_runtime_library.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 442,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_runtime_library.py: judged by its exit code alone: its test cases are not checked individually"
+      },
+      {
+        "taskId": "t9",
+        "commit": "ccef55a",
+        "ranAt": "2026-12-12T15:57:07.780Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_live_script.py: the Qwen3 prefix record names the prefix",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_live_script.py",
+                "title": "test_the_qwen3_prefix_record_names_the_prefix",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/live/check_models.py with the pinned models, on the GPU and with gpu_layers 0",
+            "level": "live",
+            "source": "mapping",
+            "cases": [],
+            "files": [],
+            "reported": {
+              "result": "pass",
+              "evidence": "Run by the builder on 2026-12-12 on an Apple M3 Pro with llama_cpp 0.3.38 and the pinned files: once on the GPU default and once with gpu_layers = 0 for both models; both runs ended 'all checks passed'. The similarity figures of both runs are in docs/qwen3-query-prefix.md."
+            }
+          },
+          {
+            "name": "the whole suite, mypy and the architecture test",
+            "level": "integration",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_activity.py",
+                "title": "test_an_own_record_has_exactly_the_contracts_fields",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_checkpoints.py",
+                "title": "test_checkpoint_accepts_position_zero",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_client.py",
+                "title": "test_every_operation_sends_its_request_to_its_path_and_returns_its_answer",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_client_httpx.py",
+                "title": "test_pyproject_toml_and_uv_lock_both_name_httpx",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_client_parts.py",
+                "title": "test_transport_answer_refuses_a_bad_status",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_config.py",
+                "title": "test_a_missing_file_gives_every_default_and_writes_nothing",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_error.py",
+                "title": "test_error_answer_rejects_a_bad_version_a_bad_kind_and_a_blank_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_failures.py",
+                "title": "test_failure_for_status_keeps_a_named_kind_and_maps_the_rest",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_requests.py",
+                "title": "test_register_remove_and_overwrite_requests_carry_the_path_and_repo_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_version.py",
+                "title": "test_different_majors_are_incompatible_whichever_side_is_newer",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_contract_wire.py",
+                "title": "test_every_registry_message_encodes_and_decodes_to_an_equal_value",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_dependencies.py",
+                "title": "test_pyproject_declares_llama_cpp_python_as_a_required_dependency",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding.py",
+                "title": "test_identity_is_valid_with_and_without_digest_and_quantization",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_embedding_cache.py",
+                "title": "test_cache_key_changes_with_fingerprint_and_text",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_entries.py",
+                "title": "test_entry_kind_and_status_values_equal_the_contract",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_extraction_definitions.py",
+                "title": "test_valid_messages_contexts_candidates_and_comparisons_are_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_failures.py",
+                "title": "test_failure_kind_values_equal_contract_and_failure_reads_as_message",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identifier_sites.py",
+                "title": "test_an_id_that_could_become_a_path_is_refused",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_definitions.py",
+                "title": "test_outcomes_are_the_agreed_ones",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_modules.py",
+                "title": "test_parents_and_the_path_itself_are_listed_shallowest_first",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_paths.py",
+                "title": "test_a_stored_spelling_is_returned_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_identity_rules.py",
+                "title": "test_an_unmatched_registration_creates_a_project",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_import.py",
+                "title": "test_import",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_locations.py",
+                "title": "test_locations_are_under_the_home_and_temporary_folders",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_log_files.py",
+                "title": "test_a_file_is_named_by_process_date_and_process_id",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_model_interfaces.py",
+                "title": "test_fakes_are_accepted_as_the_four_model_protocols_and_work",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_fetcher.py",
+                "title": "test_only_the_url_of_the_pinned_revision_is_requested_without_credentials",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_lock.py",
+                "title": "test_with_no_wait_a_held_lock_is_tried_once",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_manifest.py",
+                "title": "test_a_valid_manifest_entry_is_accepted_and_frozen",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_packaging.py",
+                "title": "test_a_built_wheel_holds_manifest_toml_and_the_manifest_loads_from_it",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_resume.py",
+                "title": "test_a_download_killed_part_way_is_continued_by_the_next_run",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_models_store.py",
+                "title": "test_an_external_or_unlisted_choice_is_refused_before_any_request",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_projects.py",
+                "title": "test_registration_and_project_keep_valid_values",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_compute.py",
+                "title": "test_the_llama_cpp_options_for_threads_and_gpu_layers",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_context.py",
+                "title": "test_the_trained_context_is_read_from_the_architectures_key",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_embedder.py",
+                "title": "test_llama_embedder_returns_one_unit_row_per_text_in_order",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_factory.py",
+                "title": "test_an_external_inference_choice_is_refused_naming_it_before_the_store_is_called",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_inference.py",
+                "title": "test_llama_inference_model_returns_the_parsed_object_under_the_answer_shape",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_runtime_library.py",
+                "title": "test_the_calls_match_the_installed_llama_cpp",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_scopes.py",
+                "title": "test_key_with_the_parts_its_reach_needs_is_accepted",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_settings.py",
+                "title": "test_declared_defaults_match_the_design",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_storage_definitions.py",
+                "title": "test_a_stored_vector_accepts_a_vector_that_fits_its_identity",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_storage_interfaces.py",
+                "title": "test_fakes_are_accepted_as_the_two_storage_protocols_and_work",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_validation.py",
+                "title": "test_each_check_returns_an_accepted_value_unchanged",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_live_script.py",
+                "title": "test_the_live_script_runs_without_the_resource_module",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_activity.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 417,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 803,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_checkpoints.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 184,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_client.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 283,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_client_httpx.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 16020,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_client_parts.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 211,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_config.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 314,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_error.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 195,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 263,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_requests.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 245,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_version.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 169,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_contract_wire.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 236,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_dependencies.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 167,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 243,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_embedding_cache.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 256,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_entries.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 195,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_extraction_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 197,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_failures.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 165,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identifier_sites.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 219,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 186,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_modules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 172,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_paths.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 213,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_identity_rules.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 453,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_import.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 166,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_live_script.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 242,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_locations.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 250,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_log_files.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 223,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_model_interfaces.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 180,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_fetcher.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 688,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_lock.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 236,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_manifest.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 223,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_packaging.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 405,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_resume.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 485,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_models_store.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 557,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_projects.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 199,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_compute.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 185,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_context.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 184,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_embedder.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 476,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_factory.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 232,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_inference.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 424,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_runtime_library.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 297,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_scopes.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 187,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_settings.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 208,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_storage_definitions.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 239,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_storage_interfaces.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 210,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_validation.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 206,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_activity.py: judged by its exit code alone: its test cases are not checked individually; tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_checkpoints.py: judged by its exit code alone: its test cases are not checked individually; tests/test_client.py: judged by its exit code alone: its test cases are not checked individually; tests/test_client_httpx.py: judged by its exit code alone: its test cases are not checked individually; tests/test_client_parts.py: judged by its exit code alone: its test cases are not checked individually; tests/test_config.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_error.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_requests.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_version.py: judged by its exit code alone: its test cases are not checked individually; tests/test_contract_wire.py: judged by its exit code alone: its test cases are not checked individually; tests/test_dependencies.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding.py: judged by its exit code alone: its test cases are not checked individually; tests/test_embedding_cache.py: judged by its exit code alone: its test cases are not checked individually; tests/test_entries.py: judged by its exit code alone: its test cases are not checked individually; tests/test_extraction_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_failures.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identifier_sites.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_modules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_paths.py: judged by its exit code alone: its test cases are not checked individually; tests/test_identity_rules.py: judged by its exit code alone: its test cases are not checked individually; tests/test_import.py: judged by its exit code alone: its test cases are not checked individually; tests/test_live_script.py: judged by its exit code alone: its test cases are not checked individually; tests/test_locations.py: judged by its exit code alone: its test cases are not checked individually; tests/test_log_files.py: judged by its exit code alone: its test cases are not checked individually; tests/test_model_interfaces.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_fetcher.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_lock.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_manifest.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_packaging.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_resume.py: judged by its exit code alone: its test cases are not checked individually; tests/test_models_store.py: judged by its exit code alone: its test cases are not checked individually; tests/test_projects.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_compute.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_context.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_embedder.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_factory.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_inference.py: judged by its exit code alone: its test cases are not checked individually; tests/test_runtime_library.py: judged by its exit code alone: its test cases are not checked individually; tests/test_scopes.py: judged by its exit code alone: its test cases are not checked individually; tests/test_settings.py: judged by its exit code alone: its test cases are not checked individually; tests/test_storage_definitions.py: judged by its exit code alone: its test cases are not checked individually; tests/test_storage_interfaces.py: judged by its exit code alone: its test cases are not checked individually; tests/test_validation.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}
