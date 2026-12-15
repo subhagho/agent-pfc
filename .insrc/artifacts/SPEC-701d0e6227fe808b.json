@@ -1,0 +1,190 @@
+{
+  "meta": {
+    "workflow": "brainstorm",
+    "runId": "wf-1797312994980-lidnsg",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-15T05:59:00.318Z",
+    "epicCreatedAt": "2026-12-15T05:59:00.318Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 1345336,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "specHash": "701d0e6227fe808b",
+    "epicSlug": "link-memory-rules-through-phrase-graph",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "0b4938151c858c1f5175fe4dc09606944c87b64a4b83e291d659bf795390824d",
+        "at": "2026-12-15T05:59:00.322Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-15T13:36:42.023Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "title": "Link memory rules through a phrase graph",
+    "category": "requirements",
+    "intent": "Linking a new rule to the related rules already stored is a core feature of agent-pfc memory. One rebuildable global graph of phrases, names and rule texts is the search index for both adding and querying rules. The rules are the record; the graph only indexes them.\n\n**Graph and search**\n\n- At indexing time the local model writes search phrases and labels stated relationships. At query time the calling agent is instructed to expand its own search phrases.\n- Phrase edges are shared across projects. Ordinary queries match active rules within the applicable global, project, module and personal scopes.\n- Adding a rule searches a wider set than querying: every scope that overlaps the new rule's, so that a broader rule also finds the narrower rules under it.\n\n**Relationships**\n\n- Each edge stores one bitmap word: 8 group flag bits and 24 type flag bits, types globally unique, widening to 8 group bits and 56 type bits if needed.\n- Initial groups and types: index (indexes), meaning (specializes, generalizes, same, overlaps, negates), history (replaces). Coverage plus negation gives the reading: specializes with negates is an exception, specializes alone a refinement, same with negates a competing rule.\n- A common library builds and reads the word and returns group and type enums. Validity rules are expected to change and are kept separate from it.\n\n**Rule lifecycle**\n\n- Within one scope, the local model drops a new rule only when it is fully equivalent to an active rule, and retires an earlier rule only on a clear change of decision. When in doubt the rule is stored. Neither needs approval; the user corrects afterwards.\n- The latest statement takes effect. A retired rule is kept in history with its replacement link and is no longer searched.\n- Unclear contradictions stay active and linked as competing. Retrieval returns only the preferred rule: the asking user's own rule first, then the latest. The other stays stored, is not returned and takes no result slot, and the conflict is logged for offline review. When only the losing rule matches a query, the preferred rule is returned in its place.\n- Each dropped duplicate, each replacement and each conflict is recorded in a decision log, a file outside the database that the user can review offline.\n\n**Reindex**\n\n- Basic: from the stored normalized rules, generating phrases and relationship labels again.\n- Complete: from stored chat histories. With insrc, the histories insrc keeps; with a command-line agent and archiving off, whatever the agent still has; with archiving on, the archive plus anything on disk not yet archived.\n\n**Conversation archive**\n\n- Archiving is off by default. When on, conversations are compressed and stored in a configured location through a delegate storage handler (save, list, fetch), with a local folder and S3 behind it.\n- Raw conversations may be archived to a configured location inside the user's or organisation's own storage boundary. There is no default remote location. Sending history to an external model stays governed by its own setting (M13).\n\n**First step:** an experiment on labelled rule pairs, to measure how accurately the local model judges relationships and to set traversal depth and path ranking.",
+    "scopeBoundary": "This spec settles what linking, search, reindex and archiving must do. It does not design the modules, fix traversal depth or path ranking, or approve any build.\n\n**Requirements to update in docs/REQUIREMENTS.md:** Q16, Q19, C26, E15 and E16 (the graph replaces flat search over text and related terms); E10 (history is never purged; explicit deletion such as overwriting a project still deletes); C15 (history may go to a configured archive location); C17 (remote archiving); Q11 (memory now returns only the preferred rule of a conflict, so it does decide); open question 1 is answered. Module 1's store interface has to be reopened before module 4 is built.\n\n**Proposed by the assistant and not separately confirmed:**\n\n- Phrases that mean the same become one node, confirmed by the model; opposites are never merged; a phrase edge states what words mean, never what must be done.\n- Each edge can be traced to the rules it came from and is removed when none of them is active.\n- \"Latest\" means when the user said it, not when it was processed; a repeated statement updates a last-said date.\n- The user's corrections are recorded in the decision log and reapplied by a complete reindex, and rules whose history is gone are carried over unchanged.\n- Archive access keys come from the environment. The organisation is responsible for the configured location being inside its boundary.\n\n**Decided since:** whether a reindex of a shared archive reads only the user's own conversations or everyone's is configurable. Agent-pfc is to run in local mode (one user's memory), server mode (an organisation's memory) or server plus local mode (local caches the organisation's memory and keeps the user's own memories). That is a separate spec, SPEC-343f1be645c2facd, which also settles user identity, what stays local, contradictions between users, writing and syncing, and server security.",
+    "nonGoals": [
+      "Create phrase edges from co-occurrence alone.",
+      "Make the graph the authoritative rule store.",
+      "Discard superseded rules or unresolved contradictions.",
+      "Drop duplicates or retire superseded rules across scope boundaries.",
+      "Replay the original model-generated phrases and relationship labels during a rebuild.",
+      "Return superseded rules or use their matches to surface replacements in ordinary queries.",
+      "Fix traversal depth or path ranking before the labelled rule-pair experiment.",
+      "Treat partial overlap or one-way implication as duplication.",
+      "Require case-by-case human approval for the model's same-scope duplicate and clear supersession judgments.",
+      "Prefer the narrower scope",
+      "Use explicit overrides",
+      "Allow explicit transfers across scopes",
+      "Replay stored phrases and labels",
+      "Current replacement only",
+      "Current replacement with the matched history",
+      "Store retirement status only",
+      "Require identical normalized text",
+      "Require user confirmation",
+      "Require an explicit user instruction",
+      "Return only rules that match independently",
+      "Return both with scope and conflict",
+      "Return both and flag the conflict"
+    ],
+    "decisions": [
+      {
+        "chosen": "Return only the preferred rule and log the conflict",
+        "ruledOut": [
+          "Return both with scope and conflict",
+          "Prefer the narrower scope",
+          "Use explicit overrides"
+        ],
+        "reason": "The asking user's own rule is preferred, then the latest. The losing rule stays stored and linked as competing; it is not returned, so it takes no result slot and cannot confuse the agent, and the conflict is logged for offline review. Scope does not decide the preference. The user chose this over returning both rules."
+      },
+      {
+        "chosen": "Keep both lifecycle operations within the same scope",
+        "ruledOut": [
+          "Allow explicit transfers across scopes"
+        ],
+        "reason": "Retrieval returns the preferred rule of a conflict and keeps the other stored and linked. This decision determines when a write can remove a rule from active retrieval."
+      },
+      {
+        "chosen": "Regenerate phrases and labels",
+        "ruledOut": [
+          "Replay stored phrases and labels"
+        ],
+        "reason": "Both options rebuild from the authoritative rule store and preserve recorded lifecycle decisions. The choice determines whether ordinary rebuilds can change model-generated links."
+      },
+      {
+        "chosen": "Match current rules only",
+        "ruledOut": [
+          "Current replacement only",
+          "Current replacement with the matched history"
+        ],
+        "reason": "Same-scope supersession already makes the latest rule current and keeps the older rule in history. This decision sets how a match on the older rule appears in ordinary retrieval."
+      },
+      {
+        "chosen": "Store the replacement link",
+        "ruledOut": [
+          "Store retirement status only"
+        ],
+        "reason": "Retirement determines which rules ordinary queries can match. The open question is whether the identity of the replacement is also an authoritative lifecycle fact."
+      },
+      {
+        "chosen": "Require full equivalence in meaning",
+        "ruledOut": [
+          "Require identical normalized text"
+        ],
+        "reason": "The scope boundary and treatment of supersession and contradictions are settled. This decision defines what counts as a duplicate. The labelled rule-pair experiment will measure whether the local model can apply that criterion reliably."
+      },
+      {
+        "chosen": "Apply model judgments automatically",
+        "ruledOut": [
+          "Require user confirmation",
+          "Require an explicit user instruction"
+        ],
+        "reason": "The same-scope and full-equivalence criteria determine which rules qualify. This decision determines who may act on a model inference, with the model's accuracy still to be measured."
+      },
+      {
+        "chosen": "Return the preferred rule when either rule of a competing pair matches",
+        "ruledOut": [
+          "Return only rules that match independently",
+          "Return both and flag the conflict"
+        ],
+        "reason": "Same-scope contradictions remain active and linked when supersession is unclear. When only the losing rule matches a query, the preferred rule is returned in its place, found through the link."
+      }
+    ],
+    "openItems": []
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "step-output",
+      "ref": "s1"
+    },
+    {
+      "id": "c2",
+      "kind": "stakeholder",
+      "ref": "User in chat: the rules are never lost and edges only index them; only detected duplicates are ignored"
+    },
+    {
+      "id": "c3",
+      "kind": "stakeholder",
+      "ref": "User in chat: bitmap relationship word of 8 group and 24 type bits, globally unique types, read through a common library with rules kept apart"
+    },
+    {
+      "id": "c4",
+      "kind": "stakeholder",
+      "ref": "User in chat: two reindex types, from the normalized rules and from stored chat histories"
+    },
+    {
+      "id": "c5",
+      "kind": "stakeholder",
+      "ref": "User in chat: no manual approval during indexing, retrospective corrections only, decisions logged outside the database"
+    },
+    {
+      "id": "c6",
+      "kind": "stakeholder",
+      "ref": "User in chat: insrc keeps histories; archiving compresses conversations to a configured location, possibly shared such as S3, through a delegate handler"
+    },
+    {
+      "id": "c7",
+      "kind": "stakeholder",
+      "ref": "User in chat: enterprises keep conversations inside their own storage boundary, never arbitrary locations"
+    },
+    {
+      "id": "c8",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md"
+    }
+  ]
+}

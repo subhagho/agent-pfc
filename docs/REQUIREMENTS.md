@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.13. 1 December 2026.
+Version 0.14. 15 December 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -23,13 +23,13 @@ General memory is served adequately by reading files or by ordinary vector looku
 | S2 | Run as a standalone system, not embedded in insrc. | Agreed |
 | S3 | Be written in Python. | Agreed |
 | S4 | Install and run on a local machine. | Agreed |
-| S5 | Do not rule out later use as shared organization memory for a project. | Agreed |
+| S5 | Support three deployments: local, server, and server plus local (section 16). Which ship first is open (question 9). | Agreed |
 
 Not in scope:
 
 - A general-purpose inference or reasoning engine.
 - Controls on destructive actions, such as deleting data or pushing code. These belong in the agent harness.
-- Organization features (accounts, sharing between people) in the first version.
+- Organization features (accounts, sharing between people) may wait for a later version; open question 9.
 
 ## 3. Memory entries
 
@@ -43,13 +43,13 @@ Not in scope:
 | E6 | An entry records its source (agent, session, session file, position and time) and the models that produced it, each named with its provider. The original wording is not stored. | Agreed |
 | E7 | An entry is created only from what the user states or accepts. An agent's unaccepted proposal is not an entry. | Agreed |
 | E8 | A newer decision replaces the outdated entry of the same scope. The old one is retired, and the time is recorded. An entry can also be retired with no replacement. A retired entry is not reactivated. | Agreed |
-| E9 | A rule already stored in the same scope is not stored again. | Agreed |
-| E10 | A retired entry is moved to history without its embeddings, including those of its related terms, or its keyword index. It can be purged after a configured period; purging is off by default. | Agreed |
-| E11 | For now, a global entry applies to all registered repos. | Agreed |
+| E9 | A rule fully equivalent in meaning and conditions to one already stored in the same scope is not stored again. When in doubt it is stored. | Agreed |
+| E10 | A retired entry is moved to history without its embeddings, including those of its related terms, or its keyword index. History is never purged; only an explicit deletion, such as P8, removes it. | Agreed |
+| E11 | A global entry applies to all registered repos. In server mode that means all repos registered with the organisation's server. | Agreed |
 | E12 | A module is any directory of a project, identified as `project:relative/path`. A module entry also covers its subdirectories. | Agreed |
 | E13 | A scope's reasoning is one sentence of at most 200 characters. It does not quote the user and is not searched. | Proposed |
 | E14 | Entries of a module whose directory was renamed or removed are reported. | Proposed |
-| E15 | An instruction has related terms naming decisions it bears on. Each term is embedded in the vector index and points to the instruction. | Agreed |
+| E15 | An instruction has related terms naming decisions it bears on. Each term is a phrase in the search index (L2), embedded, and points to the instruction. | Agreed |
 | E16 | Data points get related terms in the same way. | Agreed |
 | E17 | Normalization states a rule in standard engineering terms and keeps every entity, condition and negation. | Agreed |
 
@@ -73,18 +73,18 @@ E1: that design decisions count as instructions is agreed.
 | C12 | When sessions overlap, the later message wins. | Proposed |
 | C13 | Support Claude Code history first, then Codex. | Proposed |
 | C14 | A history reader reports records it does not recognise instead of skipping them silently. | Proposed |
-| C15 | Raw history leaves the machine only as M13 allows. Only entries, related terms and source references reach the memory server. | Proposed |
+| C15 | Raw history leaves the machine only as M13 allows, or to an archive location the user or organisation configures (A5). Only entries, related terms and source references reach the memory server. | Proposed |
 | C16 | The inference model breaks each turn into simple directives and facts, one per entry, each keeping the condition or scope that applies to it. A turn is not stored whole as one entry. | Agreed |
-| C17 | A setting, off by default, turns on local archiving of Claude sessions, so that an entry's source can be looked up after the agent deletes its history. Remote archiving may follow. | Agreed |
-| C18 | The inference model compares each new entry with similar stored entries of the same scope, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. When the user explicitly moves a rule to another scope, the old entry is retired and replaced at the new one. | Agreed |
+| C17 | A setting, off by default, turns on archiving of conversations (A4), so that an entry's source can be looked up and a complete reindex run after the agent deletes its history. | Agreed |
+| C18 | The inference model compares each new entry with similar stored entries of the same scope, found by vector similarity and names, and with similar ones from the same run, and decides whether it is new, a duplicate or a replacement. When the user explicitly moves a rule to another scope, the old entry is retired and replaced at the new one. Entries of other overlapping scopes are linked, never dropped or replaced (L6). | Agreed |
 | C19 | The inference model generates each entry's scope while classifying it. The reach is project unless stated otherwise, and the model may refine it. Its reasoning is stored with the scope. | Agreed |
 | C20 | Only histories of registered repos are parsed, which narrows C3. A repo registered again resumes from its checkpoints. | Proposed |
 | C21 | Image content in a prompt is not processed. The agent is expected to have processed the image, so what it showed is taken from the agent's later responses. | Agreed |
 | C22 | An image's place in a message is marked. If no response in the window says what the image showed, no entry that depends on it is made. | Proposed |
 | C23 | Whether the user stated or accepted something is judged from the conversation, including the agent's messages. A reply such as "yes" or "no" is read with the question or proposal it answers, and the entry states the resulting rule in full. | Agreed |
 | C24 | An entry is kept only if at least one of its sources is a new turn, one after the checkpoint, so that reading earlier turns again does not bring back an old rule. | Proposed |
-| C25 | The parser worker generates related terms and sends them with the entry. | Agreed |
-| C26 | For the comparison in C18, up to 20 matches on entry text and up to 20 on related terms are fetched by default from the same scope, and all of them are compared. | Agreed |
+| C25 | The parser worker generates the related terms and the relationships (L3) and sends them with the entry. | Agreed |
+| C26 | For the comparison in C18, up to 20 matches on entry text and up to 20 on phrases are fetched by default from the same scope through the search index, and all of them are compared. | Agreed |
 
 ## 5. Querying
 
@@ -99,15 +99,15 @@ E1: that design decisions count as instructions is agreed.
 | Q7 | Results are returned as stored, labelled as instruction or data point, with scope, scope reasoning, source, date and score. | Proposed |
 | Q9 | The agent judges which results apply. Search is not expected to reject every irrelevant result. | Agreed |
 | Q10 | While normalizing an entry, the local model replaces each named entity with its official name, keeping versions, and tags it. Only tagged entities are keyword indexed. The calling agent is steered to use official names and to send with each phrase the names that apply to it. Names are matched loosely: missing a relevant entry is worse than returning an extra one. Exact matches rank first, and loose matches do not crowd out strong vector results. Generic queries rely on vector search. | Agreed |
-| Q11 | Memory retrieves by context and does not decide which of two conflicting rules wins. The consumer decides. | Agreed |
+| Q11 | Memory retrieves by context. When two entries conflict, it returns only the preferred one (L14); the other is not returned. | Agreed |
 | Q12 | Retrieved entries are ranked, and configurable count and score thresholds choose those returned for each phrase. | Agreed |
 | Q13 | By default the count limit is on and the score threshold is off. A result says how many entries the limits cut. | Proposed |
-| Q14 | Scope does not affect ranking. | Proposed |
+| Q14 | Scope does not affect ranking. | Agreed |
 | Q15 | Only registered repos can be queried. | Proposed |
-| Q16 | A query searches entries' text and related terms. An entry is ranked by its best match. | Agreed |
+| Q16 | A query searches the search index (L2): entry texts, names and phrases. An entry is ranked by its best match; how far a search walks the graph and how paths are ranked are set by the experiment (L18). | Agreed |
 | Q17 | A query is a list of short context phrases that the calling agent prepares, such as "transaction scope guidelines" or "PostgreSQL access controls", not a prompt. Each phrase carries the official names that apply to it. | Agreed |
 | Q18 | The memory server merges the matches for all phrases and returns a list for each phrase, at most 5 entries by default. An entry appears once, under the phrase where it ranked highest, and the other lists fill with their next entries. | Agreed |
-| Q19 | For each phrase, up to 20 matches on entry text and up to 20 on related terms are fetched by default. Both this limit and the result limit are configurable, and the fetch limit is not below the result limit. | Agreed |
+| Q19 | For each phrase, up to 20 matches on entry text and up to 20 on phrases are fetched by default. Both this limit and the result limit are configurable, and the fetch limit is not below the result limit. | Agreed |
 
 ## 6. Projects and registration
 
@@ -131,7 +131,7 @@ E1: that design decisions count as instructions is agreed.
 | V2 | There is one store, in LanceDB, owned by agent-pfc and not shared with insrc. | Agreed |
 | V3 | One indexer thread, managed by the memory server, is the only writer. There are no external writes. | Agreed |
 | V4 | The work is split across processes so that parsing does not overload the daemon. | Agreed |
-| V5 | The server listens only on loopback, requires a token and checks request origins. | Proposed |
+| V5 | In local mode the server listens only on loopback, requires a token and checks request origins. Server mode is D7 and D8. | Proposed |
 | V6 | The HTTP API is versioned. | Agreed |
 | V7 | A user can list and retire entries, through the server. | Proposed |
 | V8 | A compaction job runs on a schedule. It moves retired entries to history, purges them when due and removes old table versions. The indexer thread does its writes. Until it runs, search skips retired entries. | Agreed |
@@ -199,14 +199,18 @@ Small, throwaway tests on one Apple M3 Pro. They are indications, not acceptance
 
 ## 12. Open questions
 
-1. Should exceptions be linked to the general rules they limit, or only state their own scope?
+1. Answered in 0.14: exceptions are linked to the rules they limit (L1, L8).
 2. What window size and overlap should parsing use?
 3. How does each agent's history reach the daemon, and which agents come first?
-4. How is a user identified, for personal entries?
+4. Answered in 0.14: see D3.
 5. What score threshold should apply, if one is turned on?
 6. Should trial decisions ("start with X") be stored differently from settled ones?
 7. What are the quality targets in section 10?
 8. How is the daemon, server and MCP side started and kept running on each platform?
+9. Which deployments ship in the first version?
+10. What are the default batch size and interval for synchronising with the server (D6)?
+11. How does the server merge the phrase graphs of different machines (D9)?
+12. How far should a search walk the graph, and how are paths ranked (L18)?
 
 ## 13. Modules to design
 
@@ -214,7 +218,7 @@ Proposed breakdown and order. Each gets its own design.
 
 Module 1 is tracked as insrc Epic `48baae126251975e` (`docs/epics/core-base-infrastructure-scopes-E2026112948baae12/`). It supersedes Epics `690f38931e7d3b57` and `3b5f9aa550b6fe9d`, whose documents are history and must not be designed against.
 
-Module 1 comes first because the others build on it. Its contents are:
+Module 1 comes first because the others build on it. It is reopened, as tracked work, for the link types and relationship library (L7 to L9), and the user identity (D3). It also needs the record of who stated an entry (D10) if that is agreed. Its contents are:
 
 | Part | Responsibility |
 |---|---|
@@ -230,14 +234,71 @@ Module 1 comes first because the others build on it. Its contents are:
 
 | Order | Module | Covers |
 |---|---|---|
-| 1 | Core and base infrastructure | E1 to E9, E11 to E17, P2, P5 to P8, M11, M12, V6, N1 to N6, N9 |
+| 1 | Core and base infrastructure | E1 to E9, E11 to E17, P2, P5 to P8, M11, M12, V6, N1 to N6, N9, L7 to L9, D3 |
 | 2 | Model management | M1 to M4, M9 |
 | 3 | Model runtime | M5, M6, M11 to M15 |
-| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16, Q19 |
+| 4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16, Q19, L2, L5, L12 |
 | 5 | Process lifecycle | N7, N8, C11 |
-| 6 | Memory server | V1, V3 to V7, P1, P3 to P9, Q15, Q18, Q19, C26 |
-| 7 | MCP adapter | Q1 to Q7, Q9, Q17 |
-| 8 | History readers | C3, C8, C9, C13 to C15, C17, C22 |
-| 9 | Parser | C5, C6, C16, C18, C19, C21 to C26, E4, E5, E7 to E9, E13, E15 to E17, M13, M14 |
+| 6 | Memory server | V1, V3 to V7, P1, P3 to P9, Q15, Q18, Q19, C26, L14, D6 to D9 |
+| 7 | MCP adapter | Q1 to Q7, Q9, Q17, L4 |
+| 8 | History readers | C3, C8, C9, C13 to C15, C17, C22, A4 to A7 |
+| 9 | Parser | C5, C6, C16, C18, C19, C21 to C26, E4, E5, E7 to E9, E13, E15 to E17, M13, M14, L3, L6, L13, A1 |
 | 10 | Daemon | C2, C4, C7, C10, C12, C20 |
 | 11 | Installer | M6 to M8, S4 |
+
+Requirements of sections 14 to 16 that the table does not list are allocated when the module that owns them is designed.
+
+## 14. Linking and the search index
+
+Designed in `docs/standalone/link-memory-rules-through-phrase-graph-E20261215701d0e62/SPEC.md`. A phrase is a short piece of text, such as "list views", that points to entries.
+
+| ID | Requirement | Status |
+|---|---|---|
+| L1 | Linking a new entry to the related entries already stored is a core feature. Exceptions are linked to the rules they limit. | Agreed |
+| L2 | One global graph of phrases, names and entry texts is the search index, used both when adding an entry and when querying. The graph only indexes entries and can be rebuilt from them; the entries are the record. | Agreed |
+| L3 | When an entry is indexed, the local inference model writes its search phrases and states the relationships between phrases, between entries, and between a phrase and an entry. | Agreed |
+| L4 | When searching, the calling agent is steered to expand its own phrases. | Agreed |
+| L5 | Phrase edges are shared across projects. Entries are filtered by scope when read: global entries and the caller's own project, module and personal entries. | Agreed |
+| L6 | Adding an entry searches every scope that overlaps its own, so that a broader entry also finds the narrower ones under it. Linking never drops or replaces an entry of another scope. | Agreed |
+| L7 | Each edge holds one 32-bit word: 8 group flag bits and 24 type flag bits, with types unique across groups. A 64-bit word with 8 group bits and 56 type bits may replace it if needed. | Agreed |
+| L8 | The first groups and types are index (indexes), meaning (specializes, generalizes, same, overlaps, negates) and history (replaces). Specializes with negates reads as an exception, specializes alone as a refinement, and same with negates as competing entries. | Agreed |
+| L9 | One common library builds and reads the word and returns group and type enums. The rules for which combinations are valid are kept apart from it, because they will change. | Agreed |
+| L10 | Validity rules are checked when a relationship is created, not when it is read. A word with unknown bits is refused. | Proposed |
+| L11 | A phrase edge states what words mean, never what must be done. Phrases that mean the same become one node, confirmed by the model. Opposites are never merged. | Proposed |
+| L12 | Each edge can be traced to the entries it came from and is removed when none of them is active. | Proposed |
+| L13 | A replacement happens only on a clear change of decision, within one scope (E8, C18). The model applies duplicate and replacement decisions without approval, and the user corrects them afterwards. | Agreed |
+| L14 | Entries that contradict each other stay active and linked as competing. Retrieval returns only the preferred one: the asking user's own entry first, then the latest. The other takes no result slot. When only the losing entry matches a query, the preferred one is returned in its place. | Agreed |
+| L15 | "Latest" means when the user stated it, not when it was processed. A repeated statement updates a last-said date. | Proposed |
+| L16 | Every dropped duplicate, replacement and conflict is recorded in a decision log: a file outside the database that the user can review offline. | Agreed |
+| L17 | The user's corrections are recorded in the decision log too. | Proposed |
+| L18 | A throwaway experiment on labelled pairs of entries comes first. It measures how accurately the local model judges duplicates, replacements and relationships, and sets how far a search walks the graph and how paths are ranked. Neither is fixed before it. | Agreed |
+
+## 15. Reindex and archive
+
+| ID | Requirement | Status |
+|---|---|---|
+| A1 | There are two kinds of reindex. A basic one starts from the stored normalized entries and writes the phrases and relationships again. A complete one starts from the stored chat histories. | Agreed |
+| A2 | With insrc, a complete reindex reads the histories insrc keeps. With a command-line agent and archiving off, it reads whatever the agent still has. With archiving on, it reads the archive and anything on disk not yet archived. | Agreed |
+| A3 | A complete reindex carries over, unchanged, the entries whose history is gone, and applies the user's corrections (L17) again. | Proposed |
+| A4 | When archiving is on (C17), conversations are compressed and stored in a configured location through a delegate storage handler that saves, lists and fetches. A local folder and S3 are separate backends behind it. | Agreed |
+| A5 | Raw conversations are archived only to a location the user or organisation configures, inside the organisation's own storage boundary. There is no default remote location. | Agreed |
+| A6 | Access keys for a remote archive come from the environment, not the configuration file. | Proposed |
+| A7 | A reindex of a shared archive reads either only the requesting user's conversations or everyone's, as configured. | Agreed |
+
+## 16. Deployment
+
+Designed in `docs/standalone/deploy-memory-locally-server-both-E20261215343f1be6/SPEC.md`.
+
+| ID | Requirement | Status |
+|---|---|---|
+| D1 | agent-pfc can be deployed in three modes: local, server, and server plus local. | Agreed |
+| D2 | Local mode holds one user's memory, built from that user's histories. Server mode holds an organisation's memory, built from its users' histories. In server plus local mode the local installation caches the organisation's memory and also keeps the user's own memories. | Agreed |
+| D3 | A user is the machine user locally. In an organisation the machine user is linked to an SSO user. Identity comes from a provider behind an interface that names no product. insrc's IDs and an SSO login are providers, and the machine user is the default when agent-pfc runs standalone. | Agreed |
+| D4 | Personal entries are marked in the same index (E3) and are never sent to the server. | Agreed |
+| D5 | In server plus local mode, shared changes are committed locally first. Parsing, deduplication and keyword expansion run on the local machine. | Agreed |
+| D6 | Changes are synchronised in batches. A batch is sent when a fixed size is reached or a fixed time has passed, whichever comes first, and both are configurable. Server updates reach the cache on the same schedule. | Agreed |
+| D7 | A client takes its server endpoint, TLS settings and credentials from configuration. No network layout is fixed. | Agreed |
+| D8 | The server authenticates clients itself and listens beyond loopback only when explicitly configured. | Proposed |
+| D9 | The server merges batches from many users, because one machine cannot see another user's duplicates or conflicts. All machines use one pinned embedding model (M10). | Proposed |
+| D10 | Shared entries record who stated them, which the preference in L14 needs. | Proposed |
+| D11 | A manual "sync now" works alongside the schedule. | Proposed |

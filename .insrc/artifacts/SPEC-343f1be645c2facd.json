@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "workflow": "brainstorm",
+    "runId": "wf-1797315777914-uus0ur",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-15T13:32:51.459Z",
+    "epicCreatedAt": "2026-12-15T13:32:51.459Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    "elapsedMs": 25793544,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "specHash": "343f1be645c2facd",
+    "epicSlug": "deploy-memory-locally-server-both",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "584f017dcb85ebab7cd0278c609273f2ac544179a477e5c6ee55545c17ee3884",
+        "at": "2026-12-15T13:32:51.463Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-15T13:36:42.039Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "title": "Deploy memory locally, on a server, or both",
+    "category": "requirements",
+    "intent": "agent-pfc memory can be deployed in three modes. It builds on the phrase-graph linking spec SPEC-701d0e6227fe808b.\n\n**Modes**\n\n- Local: the memory belongs to one user and is built only from that user's histories.\n- Server: the memory is an organisation's memory, built from its users' histories.\n- Server plus local: the local installation caches the organisation's memory and also keeps the user's own memories.\n\n**Identity**\n\n- A user is the machine user locally. In an organisation the machine user is linked to an SSO user. insrc already has repo ID and machine user constructs, and the missing piece is the SSO user.\n- agent-pfc stays standalone: its own default is the machine user, and insrc IDs or an SSO login are providers behind one interface that names no product.\n- A reindex of a shared archive reads either only the requesting user's conversations or everyone's, as configured.\n\n**Scope**\n\n- The scope taxonomy is unchanged: reach is global, project or module, and any reach can be marked personal to a user. Personal entries live in the same index and are never sent to the server.\n- A shared global rule applies to all repositories registered with the organisation's server (E11). A global rule marked personal stays on the user's device.\n\n**Writing and syncing in server plus local mode**\n\n- Shared changes are committed locally first. Parsing, deduplication, keyword expansion and the other indexing work run on the local machine.\n- Changes are synchronised to the server in batches. A batch is sent when a fixed size is reached or a fixed time has passed, whichever comes first, and both are configurable. Server updates reach the cache on the same schedule.\n\n**Conflicts between rules**\n\n- Contradicting rules, including those of two users in the same scope, are both kept and linked as competing. Neither is retired.\n- Retrieval returns only the preferred rule. The asking user's own rule comes first, then the latest. The losing rule is not returned and takes no result slot. When only the losing rule matches a query, the preferred rule is returned in its place.\n- Every such conflict is logged for the user to review offline.\n\n**Network**\n\n- The connection is picked from configuration: the server endpoint, TLS settings and credentials. The design fixes no network layout.\n\n**Archive:** as in the linking spec. Raw conversations are archived only to a location the user or organisation configures, inside the organisation's own storage boundary.",
+    "scopeBoundary": "This spec settles what the three deployments must do. It does not design the server, the sync protocol, the module changes or any build.\n\n**Requirements to update in docs/REQUIREMENTS.md:** open question 4 (identity) is answered; E11 (global scope in server mode); Q11 (memory now returns only the preferred rule of a conflict, so it does decide); V5 (loopback only applies to local mode, and the server listens elsewhere only when configured); C15 and C17 (archive location). The conflict filter also contradicts two decisions in the linking spec, SPEC-701d0e6227fe808b, which return both rules; that spec needs a correction before approval.\n\n**Differences from insrc's recorded summary,** which follow what the user said: the network layout is not fixed, so the recorded \"private network endpoint\" choice and its three non-goals (public exposure, gateway, internet-reachable endpoint) do not apply; the sync trigger is size or time, not time alone; and a conflict returns the preferred rule only, not both.\n\n**Proposed by the assistant and not separately confirmed:**\n\n- Shared entries record who stated them, which the own-rule preference needs.\n- The server merges batches from many users, since one machine cannot see another user's duplicates or conflicts, and all machines use one pinned embedding model (M10).\n- The server authenticates clients itself, whatever sits in front of it, and listens beyond loopback only when explicitly configured.\n- A manual sync-now works alongside the schedule.\n\n**Not yet decided:** the default batch size and interval, and how the server merges phrase graphs from different machines.",
+    "nonGoals": [
+      "Archiving raw conversations outside the organisation's storage boundary.",
+      "Uploading personal memory entries to the server or syncing them across devices in server plus local mode.",
+      "Automatically replacing a contradictory shared rule with the most recent rule.",
+      "Requiring users to manually initiate routine reconciliation and cache updates.",
+      "Applying organisation-wide shared rules to repositories that are registered only locally or with another organisation's server.",
+      "Server-managed identity",
+      "Allow users to opt in to private server sync",
+      "Sync all personal entries to private server storage",
+      "Use the latest rule",
+      "Require an organisation reviewer",
+      "Commit shared changes on the server",
+      "Automatically as changes arrive and on reconnect",
+      "Only when the user requests sync",
+      "Only repositories the organisation explicitly includes",
+      "Only repositories the current user is authorised to access"
+    ],
+    "decisions": [
+      {
+        "chosen": "Organisation-issued identity",
+        "ruledOut": [
+          "Server-managed identity"
+        ],
+        "reason": "Both options support local-only use. The identity model determines how an archive reindex selects only one user's conversations and how a personal memory profile is associated with an organisation account."
+      },
+      {
+        "chosen": "Keep personal entries on their originating device",
+        "ruledOut": [
+          "Allow users to opt in to private server sync",
+          "Sync all personal entries to private server storage"
+        ],
+        "reason": "The organisation-issued identity establishes who owns an entry. This decision governs storage for derived personal memory entries, while raw conversation archiving follows the existing archive configuration."
+      },
+      {
+        "chosen": "Keep and link both rules",
+        "ruledOut": [
+          "Use the latest rule",
+          "Require an organisation reviewer"
+        ],
+        "reason": "This decision applies to rules admitted to shared organisational memory. Personal memory entries stay on their originating device in server plus local mode."
+      },
+      {
+        "chosen": "Commit shared changes locally and reconcile with the server",
+        "ruledOut": [
+          "Commit shared changes on the server"
+        ],
+        "reason": "Personal entries already stay on their originating device. This decision applies to shared entries and determines when a local cache can show a shared change as committed."
+      },
+      {
+        "chosen": "Automatically in batches, when a fixed size is reached or a fixed time interval has passed",
+        "ruledOut": [
+          "Automatically as changes arrive and on reconnect",
+          "Only when the user requests sync"
+        ],
+        "reason": "Shared changes are committed locally first. This decision sets when those changes are reconciled and when the cache receives server updates. The user asked for batches because syncing every change causes too much churn in large organisations."
+      },
+      {
+        "chosen": "Connection picked from configuration",
+        "ruledOut": [],
+        "reason": "The user decided the network layout is not fixed by the design. insrc offered only three layouts and recorded the first, so this entry replaces that record; no layout is excluded."
+      },
+      {
+        "chosen": "All repositories registered with the organisation's server",
+        "ruledOut": [
+          "Only repositories the organisation explicitly includes",
+          "Only repositories the current user is authorised to access"
+        ],
+        "reason": "E11 defines global scope as all registered repositories. The deployment spec needs to establish which repositories count when organisational memory is shared through the private server and its local caches."
+      }
+    ],
+    "openItems": []
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "step-output",
+      "ref": "s1"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "SPEC-701d0e6227fe808b"
+    },
+    {
+      "id": "c3",
+      "kind": "stakeholder",
+      "ref": "User in chat: insrc already has repo ID and machine user constructs; the only piece missing is an SSO user"
+    },
+    {
+      "id": "c4",
+      "kind": "stakeholder",
+      "ref": "User in chat: scope already defines global, repo and local; personal entries are in the same index, scoped as local"
+    },
+    {
+      "id": "c5",
+      "kind": "stakeholder",
+      "ref": "User in chat: conflicts are marked for offline attention; the user's own rules take precedence over the latest rule; the memory filters rather than returning both"
+    },
+    {
+      "id": "c6",
+      "kind": "stakeholder",
+      "ref": "User in chat: commit locally first, do deduplication and keyword expansion on the local machine, and sync to the server in batches of fixed size or time"
+    },
+    {
+      "id": "c7",
+      "kind": "stakeholder",
+      "ref": "User in chat: the connection is picked from configuration"
+    },
+    {
+      "id": "c8",
+      "kind": "stakeholder",
+      "ref": "User in chat: a shared global rule applies to all registered repos"
+    },
+    {
+      "id": "c9",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md"
+    }
+  ]
+}
