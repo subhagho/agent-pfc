@@ -24,7 +24,7 @@ Linking a new rule to the related rules already stored is a core feature of agen
 
 - Within one scope, the local model drops a new rule only when it is fully equivalent to an active rule, and retires an earlier rule only on a clear change of decision. When in doubt the rule is stored. Neither needs approval; the user corrects afterwards.
 - The latest statement takes effect. A retired rule is kept in history with its replacement link and is no longer searched.
-- Unclear contradictions stay active and linked as competing. Retrieval returns only the preferred rule: the asking user's own rule first, then the latest. The other stays stored, is not returned and takes no result slot, and the conflict is logged for offline review. When only the losing rule matches a query, the preferred rule is returned in its place.
+- Unclear contradictions between rules at the same level stay active and linked as competing. Retrieval returns only the preferred rule: the asking user's own rule first, then the latest. The other stays stored, is not returned and takes no result slot, and the conflict is logged for offline review. When only the losing rule matches a query, the preferred rule is returned in its place. This filter applies only to competing rules (same level plus negation). An exception, which is narrower than the rule it limits, is never filtered: both are returned.
 - Each dropped duplicate, each replacement and each conflict is recorded in a decision log, a file outside the database that the user can review offline.
 
 **Reindex**
@@ -82,7 +82,7 @@ This spec settles what linking, search, reindex and archiving must do. It does n
 
 ## Decisions
 
-- **Return only the preferred rule and log the conflict** — The asking user's own rule is preferred, then the latest. The losing rule stays stored and linked as competing; it is not returned, so it takes no result slot and cannot confuse the agent, and the conflict is logged for offline review. Scope does not decide the preference. The user chose this over returning both rules.
+- **Return only the preferred rule and log the conflict** — The asking user's own rule is preferred, then the latest. The losing rule stays stored and linked as competing; it is not returned, so it takes no result slot and cannot confuse the agent, and the conflict is logged for offline review. Scope does not decide the preference. The user chose this over returning both rules. The user also decided that the filter fires only on competing rules; an exception is returned together with the rule it limits.
   - Ruled out: _Return both with scope and conflict_, _Prefer the narrower scope_, _Use explicit overrides_
 - **Keep both lifecycle operations within the same scope** — Retrieval returns the preferred rule of a conflict and keeps the other stored and linked. This decision determines when a write can remove a rule from active retrieval.
   - Ruled out: _Allow explicit transfers across scopes_

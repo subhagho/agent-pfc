@@ -267,7 +267,7 @@ Designed in `docs/standalone/link-memory-rules-through-phrase-graph-E20261215701
 | L11 | A phrase edge states what words mean, never what must be done. Phrases that mean the same become one node, confirmed by the model. Opposites are never merged. | Proposed |
 | L12 | Each edge can be traced to the entries it came from and is removed when none of them is active. | Proposed |
 | L13 | A replacement happens only on a clear change of decision, within one scope (E8, C18). The model applies duplicate and replacement decisions without approval, and the user corrects them afterwards. | Agreed |
-| L14 | Entries that contradict each other stay active and linked as competing. Retrieval returns only the preferred one: the asking user's own entry first, then the latest. The other takes no result slot. When only the losing entry matches a query, the preferred one is returned in its place. | Agreed |
+| L14 | Entries that contradict each other at the same level stay active and linked as competing. Retrieval returns only the preferred one: the asking user's own entry first, then the latest. The other takes no result slot. When only the losing entry matches a query, the preferred one is returned in its place. The filter applies only to competing entries (same level plus negation). An exception, which is narrower than the entry it limits, is never filtered: both are returned. | Agreed |
 | L15 | "Latest" means when the user stated it, not when it was processed. A repeated statement updates a last-said date. | Proposed |
 | L16 | Every dropped duplicate, replacement and conflict is recorded in a decision log: a file outside the database that the user can review offline. | Agreed |
 | L17 | The user's corrections are recorded in the decision log too. | Proposed |
