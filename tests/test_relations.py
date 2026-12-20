@@ -164,6 +164,9 @@ def test_read_word_reads_each_part_as_it_stands() -> None:
 def test_the_unknown_bits_of_a_word_are_a_plain_int() -> None:
     assert type(read_word(0x00800000).unknown) is int
     assert type(read_word(0).unknown) is int
+    # Whatever int subclass came in, no flag comes out in the place of a number.
+    assert type(read_word(RelationType.NEGATES).unknown) is int
+    assert type(read_word(RelationGroup.MEANING).unknown) is int
 
 
 def test_the_group_table_cannot_be_changed_after_import() -> None:
@@ -187,8 +190,6 @@ def test_read_word_accepts_the_limits() -> None:
 def test_read_word_failures() -> None:
     reading: Any = read_word
     bad_words: list[object] = [-1, WORD_MAX + 1, 1 << 40, True, False, "2", 2.0, None]
-    # Flags are ints, but a flag is not a word.
-    bad_words += [RelationGroup.MEANING, RelationType.SPECIALIZES, RelationType(0)]
     for bad in bad_words:
         assert_invalid("word", lambda bad=bad: reading(bad))  # type: ignore[misc]
 
