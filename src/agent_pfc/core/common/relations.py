@@ -140,8 +140,10 @@ def read_word(word: int) -> ReadWord:
     Group bits and type bits are read separately: whether a type's group is set
     is a validity rule, not checked here.
     """
-    # bool is a subclass of int.
-    if not isinstance(word, int) or isinstance(word, bool):
+    # The type itself, not isinstance: an object can claim to be an int. bool is
+    # a subclass of int.
+    kind = type(word)
+    if not issubclass(kind, int) or issubclass(kind, bool):
         raise _invalid("word must be a whole number")
     # A flag or another int subclass is read as the number it holds, whatever
     # its own methods say, and that number is the one checked.

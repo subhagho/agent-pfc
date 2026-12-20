@@ -2,6 +2,7 @@
 
 import ast
 import itertools
+from unittest.mock import Mock
 from typing import Any
 from enum import IntFlag
 from pathlib import Path
@@ -188,6 +189,11 @@ def test_an_int_subclass_is_checked_and_read_as_the_number_it_holds() -> None:
     assert_invalid("word", lambda: reading(_Lying(-1)))
     assert_invalid("word", lambda: reading(_Lying(WORD_MAX + 1)))
     assert reading(_Lying(0x22)) == read_word(0x22)
+
+
+def test_an_object_that_claims_to_be_an_int_is_refused() -> None:
+    reading: Any = read_word
+    assert_invalid("word", lambda: reading(Mock(spec=int)))
 
 
 def test_the_unknown_bits_of_a_word_are_a_plain_int() -> None:
