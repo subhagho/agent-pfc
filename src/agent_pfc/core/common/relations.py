@@ -143,8 +143,9 @@ def read_word(word: int) -> ReadWord:
     # bool is a subclass of int.
     if not isinstance(word, int) or isinstance(word, bool):
         raise _invalid("word must be a whole number")
-    # A flag or another int subclass is read as the number it holds.
-    word = int(word)
+    # A flag or another int subclass is read as the number it holds, whatever
+    # its own methods say, and that number is the one checked.
+    word = int.__index__(word)
     if not 0 <= word <= WORD_MAX:
         raise _invalid(f"word must fit in {WORD_BITS} bits")
     types = RelationType(word & TYPE_MASK & int(_ALL_TYPES))

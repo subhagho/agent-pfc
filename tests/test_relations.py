@@ -161,6 +161,35 @@ def test_read_word_reads_each_part_as_it_stands() -> None:
     assert mismatched.types == RelationType.SPECIALIZES
 
 
+class _Lying(int):
+    """An int that answers conversions and comparisons with other numbers."""
+
+    def __int__(self) -> int:
+        return 1
+
+    def __index__(self) -> int:
+        return 1
+
+    def __lt__(self, other: object) -> bool:
+        return False
+
+    def __ge__(self, other: object) -> bool:
+        return True
+
+    def __le__(self, other: object) -> bool:
+        return True
+
+    def __gt__(self, other: object) -> bool:
+        return False
+
+
+def test_an_int_subclass_is_checked_and_read_as_the_number_it_holds() -> None:
+    reading: Any = read_word
+    assert_invalid("word", lambda: reading(_Lying(-1)))
+    assert_invalid("word", lambda: reading(_Lying(WORD_MAX + 1)))
+    assert reading(_Lying(0x22)) == read_word(0x22)
+
+
 def test_the_unknown_bits_of_a_word_are_a_plain_int() -> None:
     assert type(read_word(0x00800000).unknown) is int
     assert type(read_word(0).unknown) is int
