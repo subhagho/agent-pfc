@@ -10,8 +10,10 @@ are valid is not decided here: those rules change, so they live in
 `relation_rules`, which may import this module but is never imported by it.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import IntFlag
+from types import MappingProxyType
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 
@@ -46,7 +48,8 @@ class RelationType(IntFlag):
     REPLACES = 0x40
 
 
-_GROUP_OF: dict[RelationType, RelationGroup] = {
+# Read only: the import check is the only proof the table fits the enums.
+_GROUP_OF: Mapping[RelationType, RelationGroup] = MappingProxyType({
     RelationType.INDEXES: RelationGroup.INDEX,
     RelationType.SPECIALIZES: RelationGroup.MEANING,
     RelationType.GENERALIZES: RelationGroup.MEANING,
@@ -54,7 +57,7 @@ _GROUP_OF: dict[RelationType, RelationGroup] = {
     RelationType.OVERLAPS: RelationGroup.MEANING,
     RelationType.NEGATES: RelationGroup.MEANING,
     RelationType.REPLACES: RelationGroup.HISTORY,
-}
+})
 
 _ALL_TYPES = RelationType(sum(RelationType))
 _ALL_GROUPS = RelationGroup(sum(RelationGroup))
@@ -76,7 +79,7 @@ class ReadWord:
 def _check_layout(
     types: type[IntFlag],
     groups: type[IntFlag],
-    group_of: dict[RelationType, RelationGroup],
+    table: Mapping[RelationType, RelationGroup],
 ) -> None:
     """Fail the import when the types and groups do not fit the layout."""
     if GROUP_BITS + TYPE_BITS != WORD_BITS:
@@ -99,12 +102,12 @@ def _check_layout(
                 )
             seen[member.value] = name
     for name, member in types.__members__.items():
-        if member not in group_of:
+        if member not in table:
             raise ValueError(f"{types.__name__}.{name} has no group")
-    if set(group_of) - set(types.__members__.values()):
+    if set(table) - set(types.__members__.values()):
         raise ValueError("the group table names a type that is not defined")
     defined_groups = set(groups.__members__.values())
-    for member, group in group_of.items():
+    for member, group in table.items():
         if group not in defined_groups:
             raise ValueError(
                 f"{types.__name__}.{member.name} must have exactly one defined group"
@@ -137,8 +140,8 @@ def read_word(word: int) -> ReadWord:
     Group bits and type bits are read separately: whether a type's group is set
     is a validity rule, not checked here.
     """
-    # bool is a subclass of int.
-    if not isinstance(word, int) or isinstance(word, bool):
+    # bool and the flags are subclasses of int, and none of them is a word.
+    if not isinstance(word, int) or isinstance(word, bool | IntFlag):
         raise _invalid("word must be a whole number")
     if not 0 <= word <= WORD_MAX:
         raise _invalid(f"word must fit in {WORD_BITS} bits")
@@ -150,9 +153,9 @@ def read_word(word: int) -> ReadWord:
 
 def group_of(relation_type: RelationType) -> RelationGroup:
     """The one group a single type belongs to."""
-    group = (
-        _GROUP_OF.get(relation_type) if isinstance(relation_type, RelationType) else None
-    )
+    group = None
+    if isinstance(relation_type, RelationType):
+        group = _GROUP_OF.get(relation_type)
     if group is None:
         raise _invalid("relation_type must be exactly one defined relationship type")
     return group

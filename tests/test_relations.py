@@ -161,6 +161,18 @@ def test_read_word_reads_each_part_as_it_stands() -> None:
     assert mismatched.types == RelationType.SPECIALIZES
 
 
+def test_the_unknown_bits_of_a_word_are_a_plain_int() -> None:
+    assert type(read_word(0x00800000).unknown) is int
+    assert type(read_word(0).unknown) is int
+
+
+def test_the_group_table_cannot_be_changed_after_import() -> None:
+    table: Any = relations._GROUP_OF
+    with pytest.raises(TypeError):
+        table[RelationType.SAME] = RelationGroup.HISTORY
+    assert group_of(RelationType.SAME) is RelationGroup.MEANING
+
+
 def test_read_word_accepts_the_limits() -> None:
     assert read_word(0) == ReadWord(RelationGroup(0), RelationType(0), 0)
     everything = read_word(WORD_MAX)
@@ -175,6 +187,8 @@ def test_read_word_accepts_the_limits() -> None:
 def test_read_word_failures() -> None:
     reading: Any = read_word
     bad_words: list[object] = [-1, WORD_MAX + 1, 1 << 40, True, False, "2", 2.0, None]
+    # Flags are ints, but a flag is not a word.
+    bad_words += [RelationGroup.MEANING, RelationType.SPECIALIZES, RelationType(0)]
     for bad in bad_words:
         assert_invalid("word", lambda bad=bad: reading(bad))  # type: ignore[misc]
 
@@ -279,6 +293,33 @@ def test_layout_constants_derive_the_masks() -> None:
     assert TYPE_MASK == (1 << TYPE_BITS) - 1
     assert GROUP_MASK == ((1 << GROUP_BITS) - 1) << TYPE_BITS
     assert WORD_MAX == (1 << WORD_BITS) - 1
+
+
+def test_widening_to_64_bits_changes_the_three_constants_only() -> None:
+    source = (SOURCE / "relations.py").read_text()
+    for old, new in (("WORD_BITS = 32", "WORD_BITS = 64"), ("TYPE_BITS = 24", "TYPE_BITS = 56")):
+        assert source.count(old) == 1
+        source = source.replace(old, new)
+    wide: dict[str, Any] = {"__name__": "relations_64_bits"}
+    exec(compile(source, "relations_64_bits", "exec"), wide)
+
+    assert wide["WORD_MAX"] == 2**64 - 1
+    assert wide["TYPE_MASK"] == 2**56 - 1
+    assert wide["GROUP_MASK"] == 0xFF << 56
+    wide_type, wide_group = wide["RelationType"], wide["RelationGroup"]
+    word = wide["build_word"](wide_type.SPECIALIZES | wide_type.NEGATES)
+    assert word == 0x0200000000000022
+    read = wide["read_word"](word)
+    assert read.types == wide_type.SPECIALIZES | wide_type.NEGATES
+    assert read.groups == wide_group.MEANING
+    assert read.unknown == 0
+    # A word that is too wide for 32 bits is a word here, and still too wide at 65.
+    assert wide["read_word"](1 << 40).unknown == 1 << 40
+    assert_invalid("word", lambda: wide["read_word"](1 << 64))
+    # Every combination still round trips.
+    for types in _combinations():
+        again = wide_type(int(types))
+        assert wide["read_word"](wide["build_word"](again)).types == again
 
 
 def test_word_passes_through_the_wire_codec_as_an_int() -> None:
