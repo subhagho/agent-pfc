@@ -1,0 +1,247 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 7,
+        "contentHash": "61c2dff7d3e16effd50910516a54fc33ac4cfcd52eea7debd45cd56788e27549",
+        "at": "2026-12-20T07:44:06.838Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "workflow": "tests",
+    "epicHash": "52ee6c44d336b8a9",
+    "storyId": "s1",
+    "createdAt": "2026-12-20T06:54:17.846Z",
+    "updatedAt": "2026-12-20T07:44:06.822Z",
+    "standalone": true,
+    "epicCreatedAt": "2026-12-16T05:52:43.801Z",
+    "epicSlug": "encode-decode-relationship-words-through-one",
+    "revision": 7
+  },
+  "body": {
+    "tasks": [
+      {
+        "taskId": "s1",
+        "commit": "e64a5ef",
+        "ranAt": "2026-12-20T07:44:06.822Z",
+        "testsPassed": true,
+        "tests": [
+          {
+            "name": "tests/test_relations.py: build_word, read_word and group_of on the seven types and their combinations",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_read_inverts_build_for_every_combination_of_types",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_build_word_puts_groups_in_top_eight_bits_and_types_in_lower_24",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_same_set_gives_same_word_in_any_order",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_read_word_returns_groups_and_types",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: every RelationType member has exactly one group and no two members share a bit",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_every_type_has_one_group",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_no_two_types_share_a_bit",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_a_table_that_does_not_fit_stops_the_import",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_the_import_runs_the_layout_check",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: the example words 0x02000022, 0x02000028 and 0x06000068",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_exception_refinement_and_competing_words",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: read_word on words with unknown bits, mismatched groups and the limits 0 and 0xFFFFFFFF",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_read_word_keeps_unknown_bits",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_read_word_reads_each_part_as_it_stands",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_read_word_accepts_the_limits",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: build_word and read_word failures, using assert_invalid from tests/failure_checks.py",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_build_word_failures",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_read_word_failures",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_group_of_failures",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: encode and decode a built word through core/common/contract_codec.py and compare",
+            "level": "contract",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_word_passes_through_the_wire_codec_as_an_int",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: the layout constants give a 32-bit word with 8 group bits and 24 type bits, and the masks derive from them",
+            "level": "contract",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_layout_constants_derive_the_masks",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_architecture.py, run unchanged over the new modules",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_real_source_tree_follows_table_and_has_no_module_cycle",
+                "result": "pass"
+              },
+              {
+                "file": "tests/test_architecture.py",
+                "title": "test_common_imports_only_utils",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          },
+          {
+            "name": "tests/test_relations.py: relation_rules imports from relations and relations does not import relation_rules",
+            "level": "unit",
+            "source": "mapping",
+            "cases": [
+              {
+                "file": "tests/test_relations.py",
+                "title": "test_rules_module_is_separate_and_not_imported_by_relations",
+                "result": "pass"
+              }
+            ],
+            "files": [],
+            "note": "Not checked per case: each case below takes the exit code of its file as its result."
+          }
+        ],
+        "files": [
+          {
+            "file": "tests/test_architecture.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 960,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          },
+          {
+            "file": "tests/test_relations.py",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 221,
+            "titles": [],
+            "otherFailures": [],
+            "note": "judged by its exit code alone: its test cases are not checked individually"
+          }
+        ],
+        "note": "tests/test_architecture.py: judged by its exit code alone: its test cases are not checked individually; tests/test_relations.py: judged by its exit code alone: its test cases are not checked individually"
+      }
+    ]
+  },
+  "citations": []
+}

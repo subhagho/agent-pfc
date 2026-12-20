@@ -1,0 +1,85 @@
+{
+  "meta": {
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 7,
+        "contentHash": "4a47eeeafab9e86e46ebe38f15a1b316af128e8e10dc9ab5933eb3fe2816b75c",
+        "at": "2026-12-20T07:44:58.772Z",
+        "by": {
+          "id": "insrc:build",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 7,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-20T08:10:08.727Z"
+      }
+    },
+    "workflow": "build",
+    "runId": "store-079c8116-883d-4a97-bab8-b2b587756335",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-20T06:54:17.846Z",
+    "epicCreatedAt": "2026-12-16T05:52:43.801Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "52ee6c44d336b8a9",
+    "storyId": "s1",
+    "revision": 7,
+    "updatedAt": "2026-12-20T07:44:06.822Z",
+    "authoredBy": "controller",
+    "standalone": true,
+    "sizeClass": "small",
+    "epicSlug": "encode-decode-relationship-words-through-one"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": "s1",
+        "passed": true
+      }
+    ],
+    "summary": "Added core/common/relations.py (RelationGroup and RelationType flag enums, layout constants WORD_BITS/GROUP_BITS/TYPE_BITS and derived masks, build_word, read_word, group_of, frozen ReadWord keeping unknown bits as a plain int) and core/common/relation_rules.py, which holds no rule yet and imports relations, never the reverse. The type-to-group table is a read-only mapping. An import-time layout check reads the defined members and the table's keys and values: a zero-valued, aliased, multi-bit or out-of-range member, a type with no group, and a type mapped to none, several or an undefined group are all refused. read_word decides by the object's own type: anything that is not an int, and a bool, gives Failure(INVALID_INPUT); any other int subclass is read as the number it holds (taken with int.__index__, so a subclass that overrides conversion or comparison cannot change the checked value), which means a flag passed as a word is read as that number (a known limit, reported). 23 tests in tests/test_relations.py, including one that runs the module's real source with a group-table row removed and expects the import to fail, one that runs the source with the layout widened to 64 bits as 8 and 56 and checks masks, example words and every round trip, one with an int subclass that lies about its value, and one with an object that only claims to be an int; mutation checks confirmed the import test, the lying-subclass test and the claims-to-be-int test each fail when the code they guard is reverted. The full suite (2330 passed, 2 skipped) and mypy over 126 files are clean. Not tested: Linux and Windows.",
+    "testRecord": {
+      "md": "docs/standalone/encode-decode-relationship-words-through-one-E2026121652ee6c44/S001/TESTS.md"
+    },
+    "changeLog": [
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/relation_rules.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-20T07:44:06.822Z"
+      },
+      {
+        "target": {
+          "file": "src/agent_pfc/core/common/relations.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-20T07:44:06.822Z"
+      },
+      {
+        "target": {
+          "file": "tests/test_relations.py"
+        },
+        "author": "insrc-build",
+        "timestamp": "2026-12-20T07:44:06.822Z"
+      }
+    ],
+    "commit": "e64a5ef"
+  },
+  "citations": []
+}
