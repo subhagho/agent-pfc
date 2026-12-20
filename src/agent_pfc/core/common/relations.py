@@ -103,6 +103,12 @@ def _check_layout(
             raise ValueError(f"{types.__name__}.{name} has no group")
     if set(group_of) - set(types.__members__.values()):
         raise ValueError("the group table names a type that is not defined")
+    defined_groups = set(groups.__members__.values())
+    for member, group in group_of.items():
+        if group not in defined_groups:
+            raise ValueError(
+                f"{types.__name__}.{member.name} must have exactly one defined group"
+            )
 
 
 _check_layout(RelationType, RelationGroup, _GROUP_OF)

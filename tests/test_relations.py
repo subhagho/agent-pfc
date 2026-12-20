@@ -207,6 +207,7 @@ def test_a_table_that_does_not_fit_stops_the_import() -> None:
 
     class Groups(IntFlag):
         G = 0x01
+        H = 0x02
 
     class Shared(IntFlag):
         A = 0x01
@@ -236,6 +237,12 @@ def test_a_table_that_does_not_fit_stops_the_import() -> None:
         check(Wide, Groups, {})
     with pytest.raises(ValueError, match="Two.A must be one bit"):
         check(Two, Groups, {})
+    with pytest.raises(ValueError, match="Types.A must have exactly one defined group"):
+        check(Types, Groups, {Types.A: Groups.G | Groups.H, Types.B: Groups.G})
+    with pytest.raises(ValueError, match="Types.B must have exactly one defined group"):
+        check(Types, Groups, {Types.A: Groups.G, Types.B: Groups(0)})
+    with pytest.raises(ValueError, match="Types.B must have exactly one defined group"):
+        check(Types, Groups, {Types.A: Groups.G, Types.B: Groups(0x40)})
     with pytest.raises(ValueError, match="not defined"):
         check(Types, Groups, dict(table) | {RelationType.NEGATES: Groups.G})
 
