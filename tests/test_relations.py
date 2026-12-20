@@ -33,6 +33,18 @@ ALL_TYPES = list(RelationType)
 SOURCE = Path(relations.__file__).parent
 
 
+def _imports(module_file: str) -> set[str]:
+    """Dotted names a module of the package imports, as written."""
+    imported: set[str] = set()
+    for node in ast.walk(ast.parse((SOURCE / module_file).read_text())):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(node.module or "")
+            imported.update(f"{node.module}.{alias.name}" for alias in node.names)
+    return imported
+
+
 def _combinations() -> list[RelationType]:
     found: list[RelationType] = []
     for size in range(1, len(ALL_TYPES) + 1):
@@ -207,12 +219,19 @@ def test_a_table_that_does_not_fit_stops_the_import() -> None:
     class Two(IntFlag):
         A = 0x03
 
+    class Nothing(IntFlag):
+        A = 0
+
     table = {Types.A: Groups.G, Types.B: Groups.G}
     check(Types, Groups, table)
     with pytest.raises(ValueError, match="B has no group"):
         check(Types, Groups, {Types.A: Groups.G})
-    with pytest.raises(ValueError, match="share a bit"):
+    with pytest.raises(ValueError, match="Shared.B shares a bit with Shared.A"):
         check(Shared, Groups, {})
+    with pytest.raises(ValueError, match="Nothing.A must be one bit"):
+        check(Nothing, Groups, {})
+    with pytest.raises(ValueError, match="Nothing.A must be one bit"):
+        check(Nothing, Groups, {Types.A: Groups.G})
     with pytest.raises(ValueError, match="Wide.B must be one bit"):
         check(Wide, Groups, {})
     with pytest.raises(ValueError, match="Two.A must be one bit"):
@@ -221,19 +240,24 @@ def test_a_table_that_does_not_fit_stops_the_import() -> None:
         check(Types, Groups, dict(table) | {RelationType.NEGATES: Groups.G})
 
 
+def test_the_import_runs_the_layout_check() -> None:
+    source = (SOURCE / "relations.py").read_text()
+    row = "    RelationType.NEGATES: RelationGroup.MEANING,\n"
+    assert source.count(row) == 1
+    # The same module with one type missing from the group table.
+    broken = compile(source.replace(row, ""), "relations_without_a_row", "exec")
+
+    with pytest.raises(ValueError, match="NEGATES has no group"):
+        exec(broken, {"__name__": "relations_without_a_row"})
+
+
 def test_rules_module_is_separate_and_not_imported_by_relations() -> None:
     rules = SOURCE / "relation_rules.py"
     assert rules.is_file()
     assert (SOURCE / "relations.py").is_file()
 
-    imported: set[str] = set()
-    for node in ast.walk(ast.parse((SOURCE / "relations.py").read_text())):
-        if isinstance(node, ast.Import):
-            imported.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            imported.add(node.module or "")
-            imported.update(f"{node.module}.{alias.name}" for alias in node.names)
-    assert not [name for name in imported if "relation_rules" in name]
+    assert not [name for name in _imports("relations.py") if "relation_rules" in name]
+    assert "agent_pfc.core.common.relations" in _imports("relation_rules.py")
 
 
 def test_layout_constants_derive_the_masks() -> None:

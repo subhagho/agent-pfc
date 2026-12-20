@@ -82,19 +82,26 @@ def _check_layout(
     if GROUP_BITS + TYPE_BITS != WORD_BITS:
         raise ValueError("GROUP_BITS and TYPE_BITS must add up to WORD_BITS")
     for flags, width in ((types, TYPE_BITS), (groups, GROUP_BITS)):
-        defined = list(flags.__members__.values())
-        for member in defined:
-            if member.value & (member.value - 1) or member.value >> width:
+        # Not iterating the flags: that skips a member of value zero and aliases.
+        defined = flags.__members__
+        for name, member in defined.items():
+            value = member.value
+            if not value or value & (value - 1) or value >> width:
                 raise ValueError(
-                    f"{flags.__name__}.{member.name} must be one bit of the "
-                    f"lower {width}"
+                    f"{flags.__name__}.{name} must be one bit of the lower {width}"
                 )
-        if len({member.value for member in defined}) != len(defined):
-            raise ValueError(f"{flags.__name__} has two members that share a bit")
-    for member in types:
+        seen: dict[int, str] = {}
+        for name, member in defined.items():
+            if member.value in seen:
+                raise ValueError(
+                    f"{flags.__name__}.{name} shares a bit with "
+                    f"{flags.__name__}.{seen[member.value]}"
+                )
+            seen[member.value] = name
+    for name, member in types.__members__.items():
         if member not in group_of:
-            raise ValueError(f"{types.__name__}.{member.name} has no group")
-    if set(group_of) - set(types):
+            raise ValueError(f"{types.__name__}.{name} has no group")
+    if set(group_of) - set(types.__members__.values()):
         raise ValueError("the group table names a type that is not defined")
 
 
