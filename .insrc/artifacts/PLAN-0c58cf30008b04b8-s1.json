@@ -1,0 +1,405 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "wf-1797845401478-8t27ym",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-21T09:31:24.970Z",
+    "epicCreatedAt": "2026-12-21T09:13:12.401Z",
+    "standalone": true,
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 83244,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "0c58cf30008b04b8",
+    "epicSlug": "identify-user-record-who-stated-each",
+    "storyId": "s1",
+    "lldRunId": "wf-1797844237745-ixcv30",
+    "lldEffectiveHash": "0c58cf30008b04b8c92330d7b5464e2643d6fb56d7437c740240afa282caa4be",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "36df07c23f703cdf5955d3d8c3fa8ab4fb5fe04f356e05340574c2e39e85ae7b",
+        "at": "2026-12-21T09:31:25.039Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-21T09:58:09.977Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "cc16e7e5162a71f81fdf519df8e844a8f7100f85"
+  },
+  "body": {
+    "summary": {
+      "prose": "Building this story adds one small product-free module of user types to core/common, a separate machine-user provider package that reads the operating-system user, and then moves the four user fields and the entry source onto the new types. A user id is kept exactly as detected, namespace included, and two ids are equal when their lower-cased text is equal; nothing is hashed and no link between users is ever guessed. Most of the work is updating the tests and builders that passed plain strings, finishing with the architecture tests, mypy and the full suite.",
+      "audience": "technical"
+    },
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Add the users module to core/common",
+        "summary": "Add UserId, UserLink and the UserProvider protocol in a new module of core/common, named so it does not clash with project identity, importing only core/utils. UserId holds any non-empty text with no control characters, exactly as detected and namespace included, and is not held to require_identifier's portable file-name rule. The original text is kept, and two UserIds are equal and hash alike when their lower-cased text is equal. UserLink keeps a machine user and an optional external user and provider that are both present or both absent, with a user property that is the external user when linked, else the machine user. A link is only ever made by a provider, never inferred.",
+        "size": "M",
+        "order": 1,
+        "dependsOn": [],
+        "acceptanceChecks": [
+          "UserId refuses empty text, non-text and text with a control character, naming the field user, and accepts DOMAIN\\alice and alice@example.org as given",
+          "UserIds that differ only in case are equal and have the same hash, and the original text is kept",
+          "UserLink.user is the external user when linked and the machine user otherwise, and a half-made link is refused",
+          "A provider that links a machine user to an organisation user satisfies UserProvider without any change to the types",
+          "The module imports only core/utils and names no product"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_user_id_keeps_text_as_detected_including_a_namespace"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_user_id_refuses_empty_non_text_and_control_characters_naming_user"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_user_ids_differing_only_in_case_are_equal_and_hash_alike"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_user_id_keeps_the_original_text_when_compared_in_lower_case"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_user_link_user_is_the_external_user_when_linked_else_the_machine_user"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_user_link_refuses_an_external_user_without_a_provider_and_the_reverse"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_a_provider_that_links_users_can_stand_in_for_the_default"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_users.py::test_the_users_module_imports_only_core_utils_and_names_no_product"
+          }
+        ]
+      },
+      {
+        "id": "t2",
+        "title": "Add the machine-user provider outside core/common",
+        "summary": "Add a package outside core/common with MachineUserProvider, which reads the operating-system user name as detected, namespace and domain included, and returns a UserLink with that user as the machine user and no external user or provider. No hash and no derived id. It raises a Failure of kind UNAVAILABLE when the system gives no user name, and never returns a guess. The operating-system lookup is replaced by a stub in its tests. The builder picks the package name from the layout in tests/test_architecture.py, adds the package to its import table, and records the name in the BUILD record.",
+        "size": "S",
+        "order": 2,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "The provider returns the machine user exactly as the system gives it, including a domain-qualified name, with no external user and no provider",
+          "The same account gives equal UserIds every call, whatever the case",
+          "No user name from the system raises a Failure of kind UNAVAILABLE",
+          "core/common does not import the new package, and the new package imports core/common and core/utils only"
+        ],
+        "derivedFrom": [
+          "c1",
+          "c3",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_machine_user.py::test_machine_user_provider_returns_the_system_user_as_detected_with_no_link"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_machine_user.py::test_machine_user_provider_keeps_a_domain_qualified_name"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_machine_user.py::test_machine_user_provider_gives_equal_ids_for_one_account_in_any_case"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_machine_user.py::test_machine_user_provider_raises_unavailable_without_a_user_name"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py::test_real_source_tree_follows_table_and_has_no_module_cycle"
+          }
+        ]
+      },
+      {
+        "id": "t3",
+        "title": "Take UserId in the four user fields and add is_personal",
+        "summary": "Change the user field of ScopeKey, PhraseQueryRequest, ScopeContext and Eligibility from str to UserId, validated as a UserId with the field name first, and add ScopeKey.is_personal. Eligibility.includes() compares UserId to UserId, so a personal entry reaches only the same user by the lower-case comparison. Update every test and builder that passed a plain string. In test_identifier_sites take user out of the store-name sites, since a user id is no longer held to the portable file-name rule, and keep a test of the same shape for user: each of the four types refuses a plain string and a control character in its user.",
+        "size": "M",
+        "order": 3,
+        "dependsOn": [
+          "t1"
+        ],
+        "acceptanceChecks": [
+          "Each of the four types accepts a UserId or None and refuses a plain string, naming the field user",
+          "ScopeKey.is_personal is true exactly when the key has a user",
+          "Eligibility returns a personal entry only to the same user, matching case-insensitively",
+          "test_identifier_sites no longer lists a user site, and still checks every other identifier site",
+          "A test of the same shape as the identifier-site test covers the user of all four types",
+          "The existing scope, project, request and extraction tests pass with UserId values"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c3",
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py::test_scope_key_takes_a_user_id_and_refuses_a_plain_string"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_scopes.py::test_scope_key_is_personal_exactly_when_it_has_a_user"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_projects.py::test_eligibility_returns_a_personal_entry_only_to_the_same_user_in_any_case"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_requests.py::test_phrase_query_request_takes_a_user_id_and_refuses_a_plain_string"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_extraction_definitions.py::test_scope_context_takes_a_user_id_and_refuses_a_plain_string"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_identifier_sites.py::test_every_user_site_refuses_a_plain_string_and_a_control_character"
+          }
+        ]
+      },
+      {
+        "id": "t4",
+        "title": "Record who stated each source with a required stated_by",
+        "summary": "Add the required stated_by field of type UserId to Source, checked in its own post-init with the field name first, so an Entry keeps the speaker of each of its sources. The update wire carries it through the existing generic codec, so add a round-trip test instead of codec code. Update every test and builder that makes a Source: test_contract_requests, test_contract_wire, test_entries, test_extraction_definitions, test_identifier_sites and test_model_interfaces.",
+        "size": "M",
+        "order": 4,
+        "dependsOn": [
+          "t3"
+        ],
+        "acceptanceChecks": [
+          "Source refuses a missing stated_by and a plain string, naming stated_by",
+          "An Entry keeps a different stated_by on each of its sources",
+          "An update carrying sources round-trips through the wire codec with stated_by intact, namespace and case as given",
+          "UpdateRequest still accepts only entries that are global or of the request's project, and does not look at the user"
+        ],
+        "derivedFrom": [
+          "c2",
+          "c3",
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py::test_source_refuses_a_missing_or_plain_string_stated_by"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_entries.py::test_an_entry_keeps_the_stated_by_of_each_of_its_sources"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py::test_an_update_keeps_stated_by_through_the_wire_codec"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_contract_wire.py::test_an_update_request_still_takes_only_global_or_project_entries_whoever_stated_them"
+          }
+        ]
+      },
+      {
+        "id": "t5",
+        "title": "Prove the whole change",
+        "summary": "Run the architecture tests, mypy over the whole project and the full test suite, confirm core/common still imports only core/utils and names no product, and check that every acceptance check of t1 to t4 has a test that runs. The full suite also catches any Source or user builder that an earlier task missed.",
+        "size": "S",
+        "order": 5,
+        "dependsOn": [
+          "t2",
+          "t4"
+        ],
+        "acceptanceChecks": [
+          "tests/test_architecture.py passes with the new module and the new package",
+          "mypy reports no errors over the whole project",
+          "The full pytest run passes"
+        ],
+        "derivedFrom": [
+          "c4",
+          "c5"
+        ],
+        "tests": [
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py::test_common_imports_only_utils"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_architecture.py::test_no_module_of_the_core_imports_a_model_runtime_or_store_library"
+          }
+        ]
+      }
+    ],
+    "testStrategyCoverage": [
+      {
+        "lldStrategyItem": "UserId",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "UserLink",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "UserProvider",
+        "coveredByTaskIds": [
+          "t1"
+        ]
+      },
+      {
+        "lldStrategyItem": "MachineUserProvider",
+        "coveredByTaskIds": [
+          "t2"
+        ]
+      },
+      {
+        "lldStrategyItem": "ScopeKey",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "ScopeKey.is_personal",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "Source",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "PhraseQueryRequest",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "Eligibility",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "ScopeContext",
+        "coveredByTaskIds": [
+          "t3"
+        ]
+      },
+      {
+        "lldStrategyItem": "UpdateRequest codec round trip",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "NewEntry sources",
+        "coveredByTaskIds": [
+          "t4"
+        ]
+      },
+      {
+        "lldStrategyItem": "tests/test_architecture.py",
+        "coveredByTaskIds": [
+          "t2",
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "core/common imports only core/utils",
+        "coveredByTaskIds": [
+          "t1",
+          "t5"
+        ]
+      },
+      {
+        "lldStrategyItem": "no product names in core",
+        "coveredByTaskIds": [
+          "t1",
+          "t5"
+        ]
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "prior-artifact",
+      "ref": "LLD 0c58cf30008b04b8 s1 contract details: UserId, UserLink, UserProvider and MachineUserProvider"
+    },
+    {
+      "id": "c2",
+      "kind": "prior-artifact",
+      "ref": "LLD 0c58cf30008b04b8 s1 data model changes: the four user fields, is_personal and Source.stated_by"
+    },
+    {
+      "id": "c3",
+      "kind": "prior-artifact",
+      "ref": "LLD 0c58cf30008b04b8 s1 error paths, edge cases and invariants to preserve"
+    },
+    {
+      "id": "c4",
+      "kind": "prior-artifact",
+      "ref": "LLD 0c58cf30008b04b8 s1 test strategy and acceptance mapping"
+    },
+    {
+      "id": "c5",
+      "kind": "prior-artifact",
+      "ref": "LLD 0c58cf30008b04b8 s1 migration steps and backward compatibility"
+    }
+  ]
+}
