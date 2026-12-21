@@ -30,7 +30,7 @@
     "triageRationale": "One cohesive story with real design choices across core/common, the Entry/Source types and the wire contract; the name identity is already used for project identity so the new module needs a distinct name.",
     "authoredBy": "controller",
     "lifecycle": {
-      "status": "approved",
+      "status": "completed",
       "revision": {
         "number": 1,
         "contentHash": "40bdfab0667f2d6ed2ebf93613085e59b0348c2c6d04b8d1de3d615167e470fc",

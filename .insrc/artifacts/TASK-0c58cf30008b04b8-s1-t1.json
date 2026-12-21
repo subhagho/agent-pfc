@@ -1,0 +1,104 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-355a5bce-a8a9-4279-b75e-de22cc81913c",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-21T09:58:10.707Z",
+    "epicCreatedAt": "2026-12-21T09:13:12.401Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "0c58cf30008b04b8",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Add the users module to core/common",
+      "parent": {
+        "entityId": "STORY-0c58cf30008b04b8-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-0c58cf30008b04b8-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "5a81dc322a034cac5aa860c79a755290e942e0eb983e5293cd726816248e66ce",
+        "at": "2026-12-21T09:58:10.708Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-21T09:58:10.710Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Add the users module to core/common",
+    "summary": "Add UserId, UserLink and the UserProvider protocol in a new module of core/common, named so it does not clash with project identity, importing only core/utils. UserId holds any non-empty text with no control characters, exactly as detected and namespace included, and is not held to require_identifier's portable file-name rule. The original text is kept, and two UserIds are equal and hash alike when their lower-cased text is equal. UserLink keeps a machine user and an optional external user and provider that are both present or both absent, with a user property that is the external user when linked, else the machine user. A link is only ever made by a provider, never inferred.",
+    "size": "M",
+    "order": 1,
+    "acceptanceChecks": [
+      "UserId refuses empty text, non-text and text with a control character, naming the field user, and accepts DOMAIN\\alice and alice@example.org as given",
+      "UserIds that differ only in case are equal and have the same hash, and the original text is kept",
+      "UserLink.user is the external user when linked and the machine user otherwise, and a half-made link is refused",
+      "A provider that links a machine user to an organisation user satisfies UserProvider without any change to the types",
+      "The module imports only core/utils and names no product"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_user_id_keeps_text_as_detected_including_a_namespace"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_user_id_refuses_empty_non_text_and_control_characters_naming_user"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_user_ids_differing_only_in_case_are_equal_and_hash_alike"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_user_id_keeps_the_original_text_when_compared_in_lower_case"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_user_link_user_is_the_external_user_when_linked_else_the_machine_user"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_user_link_refuses_an_external_user_without_a_provider_and_the_reverse"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_a_provider_that_links_users_can_stand_in_for_the_default"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_users.py::test_the_users_module_imports_only_core_utils_and_names_no_product"
+      }
+    ],
+    "planTaskId": "t1"
+  },
+  "citations": []
+}

@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-c76a8fc2-97e0-4ccd-8db1-eb758e305fa2",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-21T09:58:10.711Z",
+    "epicCreatedAt": "2026-12-21T09:13:12.401Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "0c58cf30008b04b8",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Add the machine-user provider outside core/common",
+      "parent": {
+        "entityId": "STORY-0c58cf30008b04b8-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-0c58cf30008b04b8-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-0c58cf30008b04b8-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "2c86c074adb009a40f24ef8775bab49249e24f93a8ef644a635934d18a58b373",
+        "at": "2026-12-21T09:58:10.712Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-21T09:58:10.713Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Add the machine-user provider outside core/common",
+    "summary": "Add a package outside core/common with MachineUserProvider, which reads the operating-system user name as detected, namespace and domain included, and returns a UserLink with that user as the machine user and no external user or provider. No hash and no derived id. It raises a Failure of kind UNAVAILABLE when the system gives no user name, and never returns a guess. The operating-system lookup is replaced by a stub in its tests. The builder picks the package name from the layout in tests/test_architecture.py, adds the package to its import table, and records the name in the BUILD record.",
+    "size": "S",
+    "order": 2,
+    "acceptanceChecks": [
+      "The provider returns the machine user exactly as the system gives it, including a domain-qualified name, with no external user and no provider",
+      "The same account gives equal UserIds every call, whatever the case",
+      "No user name from the system raises a Failure of kind UNAVAILABLE",
+      "core/common does not import the new package, and the new package imports core/common and core/utils only"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_machine_user.py::test_machine_user_provider_returns_the_system_user_as_detected_with_no_link"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_machine_user.py::test_machine_user_provider_keeps_a_domain_qualified_name"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_machine_user.py::test_machine_user_provider_gives_equal_ids_for_one_account_in_any_case"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_machine_user.py::test_machine_user_provider_raises_unavailable_without_a_user_name"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_architecture.py::test_real_source_tree_follows_table_and_has_no_module_cycle"
+      }
+    ],
+    "planTaskId": "t2"
+  },
+  "citations": []
+}

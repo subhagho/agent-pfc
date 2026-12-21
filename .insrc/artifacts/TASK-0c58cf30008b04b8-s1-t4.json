@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-6b6a4be7-9bbc-44ce-b5ef-8e8dce13dd8c",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-21T09:58:10.719Z",
+    "epicCreatedAt": "2026-12-21T09:13:12.401Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "0c58cf30008b04b8",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Record who stated each source with a required stated_by",
+      "parent": {
+        "entityId": "STORY-0c58cf30008b04b8-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-0c58cf30008b04b8-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-0c58cf30008b04b8-s1-t3",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "61fe145f22c3197c4fca1b531040e562f4808d721f6477e2752f43c038b2d536",
+        "at": "2026-12-21T09:58:10.720Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-21T09:58:10.722Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Record who stated each source with a required stated_by",
+    "summary": "Add the required stated_by field of type UserId to Source, checked in its own post-init with the field name first, so an Entry keeps the speaker of each of its sources. The update wire carries it through the existing generic codec, so add a round-trip test instead of codec code. Update every test and builder that makes a Source: test_contract_requests, test_contract_wire, test_entries, test_extraction_definitions, test_identifier_sites and test_model_interfaces.",
+    "size": "M",
+    "order": 4,
+    "acceptanceChecks": [
+      "Source refuses a missing stated_by and a plain string, naming stated_by",
+      "An Entry keeps a different stated_by on each of its sources",
+      "An update carrying sources round-trips through the wire codec with stated_by intact, namespace and case as given",
+      "UpdateRequest still accepts only entries that are global or of the request's project, and does not look at the user"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py::test_source_refuses_a_missing_or_plain_string_stated_by"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_entries.py::test_an_entry_keeps_the_stated_by_of_each_of_its_sources"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py::test_an_update_keeps_stated_by_through_the_wire_codec"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_wire.py::test_an_update_request_still_takes_only_global_or_project_entries_whoever_stated_them"
+      }
+    ],
+    "planTaskId": "t4"
+  },
+  "citations": []
+}

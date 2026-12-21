@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "workflow": "plan",
+    "runId": "store-e97a88ff-e8bd-4008-85ba-14dab461bc00",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-21T09:58:10.715Z",
+    "epicCreatedAt": "2026-12-21T09:13:12.401Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "0c58cf30008b04b8",
+    "storyId": "s1",
+    "envelope": {
+      "description": "Take UserId in the four user fields and add is_personal",
+      "parent": {
+        "entityId": "STORY-0c58cf30008b04b8-s1",
+        "type": "STORY",
+        "relation": "derived-from"
+      },
+      "references": [
+        {
+          "entityId": "PLAN-0c58cf30008b04b8-s1",
+          "type": "PLAN",
+          "relation": "derived-from",
+          "fragment": "revision 1"
+        },
+        {
+          "entityId": "TASK-0c58cf30008b04b8-s1-t1",
+          "type": "TASK",
+          "relation": "depends-on"
+        }
+      ],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "completed",
+      "revision": {
+        "number": 1,
+        "contentHash": "f24179bb1b1e74f57c9f55382eef2834b19d0f74658a1ec23d0326c25ec092da",
+        "at": "2026-12-21T09:58:10.715Z",
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-21T09:58:10.717Z"
+      }
+    },
+    "revision": 1
+  },
+  "body": {
+    "title": "Take UserId in the four user fields and add is_personal",
+    "summary": "Change the user field of ScopeKey, PhraseQueryRequest, ScopeContext and Eligibility from str to UserId, validated as a UserId with the field name first, and add ScopeKey.is_personal. Eligibility.includes() compares UserId to UserId, so a personal entry reaches only the same user by the lower-case comparison. Update every test and builder that passed a plain string. In test_identifier_sites take user out of the store-name sites, since a user id is no longer held to the portable file-name rule, and keep a test of the same shape for user: each of the four types refuses a plain string and a control character in its user.",
+    "size": "M",
+    "order": 3,
+    "acceptanceChecks": [
+      "Each of the four types accepts a UserId or None and refuses a plain string, naming the field user",
+      "ScopeKey.is_personal is true exactly when the key has a user",
+      "Eligibility returns a personal entry only to the same user, matching case-insensitively",
+      "test_identifier_sites no longer lists a user site, and still checks every other identifier site",
+      "A test of the same shape as the identifier-site test covers the user of all four types",
+      "The existing scope, project, request and extraction tests pass with UserId values"
+    ],
+    "tests": [
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py::test_scope_key_takes_a_user_id_and_refuses_a_plain_string"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_scopes.py::test_scope_key_is_personal_exactly_when_it_has_a_user"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_projects.py::test_eligibility_returns_a_personal_entry_only_to_the_same_user_in_any_case"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_contract_requests.py::test_phrase_query_request_takes_a_user_id_and_refuses_a_plain_string"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_extraction_definitions.py::test_scope_context_takes_a_user_id_and_refuses_a_plain_string"
+      },
+      {
+        "level": "unit",
+        "name": "tests/test_identifier_sites.py::test_every_user_site_refuses_a_plain_string_and_a_control_character"
+      }
+    ],
+    "planTaskId": "t3"
+  },
+  "citations": []
+}
