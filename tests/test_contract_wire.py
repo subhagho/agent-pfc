@@ -1,9 +1,11 @@
 """The wire form of the memory server contract."""
 
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
+from failure_checks import assert_invalid
 from project_builders import folder, project, reg
 from test_entries import PROJECT, SCOPE, SOURCE, make
 from test_extraction_definitions import candidate
@@ -52,6 +54,7 @@ from agent_pfc.core.common.entries import (
     ProjectId,
     Reach,
     Retirement,
+    Scope,
     ScopeKey,
     Source,
 )
@@ -334,6 +337,64 @@ def test_the_update_request_and_answer_round_trip() -> None:
         "status": "out_of_sequence",
         "checkpoint": None,
     }
+
+
+def test_an_update_keeps_stated_by_through_the_wire_codec() -> None:
+    first = Source(**(SOURCE | {"stated_by": UserId("DOMAIN\\Alice")}))
+    second = Source(**(SOURCE | {"position": 4, "stated_by": UserId("bob@Example.org")}))
+    entry = replace(new_entry(), sources=(first, second))
+    request = UpdateRequest(
+        version=VERSION,
+        project=PROJECT,
+        from_checkpoint=None,
+        to_checkpoint=stored(),
+        additions=(NewAddition(entry=entry),),
+    )
+    received = decode_as_sent(request)
+    assert received == request
+    assert isinstance(received, UpdateRequest)
+    # The names arrive exactly as detected: namespace and case as given.
+    kept = received.additions[0].entry.sources
+    assert [source.stated_by.value for source in kept] == [
+        "DOMAIN\\Alice",
+        "bob@Example.org",
+    ]
+    sent = encode_message(request)["additions"][0]["entry"]["sources"]  # type: ignore[index]
+    assert [source["stated_by"] for source in sent] == [
+        {"value": "DOMAIN\\Alice"},
+        {"value": "bob@Example.org"},
+    ]
+
+
+def test_an_update_request_still_takes_only_global_or_project_entries_whoever_stated_them() -> (
+    None
+):
+    def adding(key: ScopeKey, stated_by: str) -> UpdateRequest:
+        source = Source(**(SOURCE | {"stated_by": UserId(stated_by)}))
+        entry = replace(
+            new_entry(), scope=Scope(key=key, reason="why"), sources=(source,)
+        )
+        return UpdateRequest(
+            version=VERSION,
+            project=PROJECT,
+            from_checkpoint=None,
+            to_checkpoint=stored(),
+            additions=(NewAddition(entry=entry),),
+        )
+
+    sam = UserId("sam")
+    for speaker in ("sam", "DOMAIN\\alice", "someone-else"):
+        # Global and project entries are taken, personal or not, whoever spoke.
+        adding(ScopeKey(reach=Reach.GLOBAL), speaker)
+        adding(ScopeKey(reach=Reach.PROJECT, project=PROJECT), speaker)
+        adding(ScopeKey(reach=Reach.GLOBAL, user=sam), speaker)
+        adding(ScopeKey(reach=Reach.PROJECT, project=PROJECT, user=sam), speaker)
+        # An entry of another project is refused, whoever spoke.
+        for key in (
+            ScopeKey(reach=Reach.PROJECT, project=ProjectId("p-2")),
+            ScopeKey(reach=Reach.PROJECT, project=ProjectId("p-2"), user=sam),
+        ):
+            assert_invalid("additions", lambda: adding(key, speaker))
 
 
 @pytest.mark.parametrize("user", [None, UserId("sam"), UserId("DOMAIN\\Alice")])

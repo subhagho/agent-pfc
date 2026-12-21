@@ -28,6 +28,7 @@ from agent_pfc.core.common.extraction import (
     TermWriter,
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.common.inference import InferenceModel
 
 
@@ -105,6 +106,7 @@ def test_fakes_are_accepted_as_the_four_model_protocols_and_work() -> None:
                 file="f",
                 position=0,
                 spoken_at="2026-11-26T09:30:00Z",
+                stated_by=UserId("sam"),
             ),
         ),
         scope=Scope(key=ScopeKey(reach=Reach.PROJECT, project=PROJECT), reason="r"),

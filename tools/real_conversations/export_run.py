@@ -11,8 +11,11 @@ from typing import Any
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.entries import Source
 from agent_pfc.core.common.extraction import Message, MessageRole
+from agent_pfc.core.common.users import UserId
 
 HARNESS = ("# AGENTS.md instructions", "<environment_context")
+# An export names no user, and this run prints counts only.
+SPEAKER = UserId("export")
 
 
 def text_of(record: dict[str, Any]) -> str:
@@ -39,6 +42,7 @@ def main(path: str) -> None:
             file=path.rsplit("/", 1)[-1],
             position=record["source_record_index"],
             spoken_at=record["timestamp"],
+            stated_by=SPEAKER,
         )
         role = MessageRole.USER if record["role"] == "user" else MessageRole.AGENT
         kept.append((source.position, Message(source=source, role=role, text=text)))

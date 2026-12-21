@@ -24,7 +24,9 @@ TIME = "2026-11-27T10:15:00Z"
 
 def source(**changes: str) -> Source:
     values = {"agent": "claude", "session_id": "s-1", **changes}
-    return Source(file="h.jsonl", position=0, spoken_at=TIME, **values)
+    return Source(
+        file="h.jsonl", position=0, spoken_at=TIME, stated_by=UserId("sam"), **values
+    )
 
 
 def checkpoint(**changes: str) -> Checkpoint:

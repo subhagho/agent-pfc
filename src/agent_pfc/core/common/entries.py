@@ -117,13 +117,18 @@ class Retirement:
 
 @dataclass(frozen=True, kw_only=True)
 class Source:
-    """Where the message behind an entry is. Its wording is not kept."""
+    """Where the message behind an entry is, and who said it.
+
+    Its wording is not kept. The speaker is kept on the source, not on the entry,
+    because an entry on a server can be merged from messages of several users.
+    """
 
     agent: str
     session_id: str
     file: str
     position: int
     spoken_at: str
+    stated_by: UserId
 
     def __post_init__(self) -> None:
         require_identifier("agent", self.agent)
@@ -131,6 +136,8 @@ class Source:
         require_text("file", self.file)
         require_position("position", self.position)
         require_offset_time("spoken_at", self.spoken_at)
+        if not isinstance(self.stated_by, UserId):
+            raise _invalid("stated_by must be a UserId")
 
 
 @dataclass(frozen=True, kw_only=True)

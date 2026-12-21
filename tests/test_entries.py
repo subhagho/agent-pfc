@@ -30,6 +30,7 @@ SOURCE: dict[str, Any] = {
     "file": "/logs/s-1.jsonl",
     "position": 3,
     "spoken_at": "2026-11-26T09:30:00Z",
+    "stated_by": UserId("sam"),
 }
 PROVENANCE: dict[str, Any] = {
     "extraction_model": "local/gemma",
@@ -112,13 +113,21 @@ def test_a_source_that_cannot_be_kept_is_rejected_naming_the_field(
             file="f",
             position=0,
             spoken_at="2026-11-30T10:00:00+00:00",
+            stated_by=UserId("sam"),
         ),
     )
 
 
-def test_source_has_only_agent_session_file_position_and_time() -> None:
+def test_source_has_only_agent_session_file_position_time_and_speaker() -> None:
     names = [field.name for field in dataclasses.fields(Source)]
-    assert names == ["agent", "session_id", "file", "position", "spoken_at"]
+    assert names == [
+        "agent",
+        "session_id",
+        "file",
+        "position",
+        "spoken_at",
+        "stated_by",
+    ]
     assert [field.name for field in dataclasses.fields(Entry)] == [
         "id",
         "scope",
@@ -287,6 +296,30 @@ def test_invalid_source_values_are_rejected_naming_the_field(
     field: str, value: object
 ) -> None:
     assert_invalid(field, lambda: Source(**(SOURCE | {field: value})))
+
+
+def test_source_refuses_a_missing_or_plain_string_stated_by() -> None:
+    without = {key: value for key, value in SOURCE.items() if key != "stated_by"}
+    with pytest.raises(TypeError):
+        Source(**without)
+    for plain in ("sam", "DOMAIN\\alice", "", None, 1):
+        assert_invalid("stated_by", lambda: Source(**(SOURCE | {"stated_by": plain})))
+    assert Source(**SOURCE).stated_by == UserId("sam")
+
+
+def test_an_entry_keeps_the_stated_by_of_each_of_its_sources() -> None:
+    first = Source(**(SOURCE | {"stated_by": UserId("DOMAIN\\Alice")}))
+    second = Source(**(SOURCE | {"position": 4, "stated_by": UserId("bob")}))
+    entry = make(sources=(first, second))
+    assert [source.stated_by for source in entry.sources] == [
+        UserId("DOMAIN\\Alice"),
+        UserId("bob"),
+    ]
+    # The text of each is kept as it was detected, not as it is compared.
+    assert [source.stated_by.value for source in entry.sources] == [
+        "DOMAIN\\Alice",
+        "bob",
+    ]
 
 
 @pytest.mark.parametrize("field", ["extraction_model", "embedding_model"])
