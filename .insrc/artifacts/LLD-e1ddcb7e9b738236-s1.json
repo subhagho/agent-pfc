@@ -1,0 +1,711 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1797836476867-efi508",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-21T07:03:02.323Z",
+    "epicCreatedAt": "2026-12-21T07:03:02.323Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 105175,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "e1ddcb7e9b738236",
+    "epicSlug": "identify-user-record-who-stated-each",
+    "storyId": "s1",
+    "hldBaseRunId": "wf-1797836476867-efi508",
+    "hldEffectiveHash": "e1ddcb7e9b738236f7a9220858b1ffbae350aa18be4390d01509730cc07fd358",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Identify the user and record who stated each entry",
+    "standalone": true,
+    "sizeClass": "feature",
+    "triageRationale": "One cohesive story with real design choices across core/common, the Entry/Source types and the wire contract; the name identity is already used for project identity so the new module needs a distinct name.",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "3f499e03d22b4e162381c8414841bc6b6052302cb2a6b0798a2a1f912a81f919",
+        "at": "2026-12-21T07:03:02.435Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-21T07:32:10.931Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "rangeBase": "af4fccc5ba4d2d03386e30e590625811aea5e9ab"
+  },
+  "body": {
+    "summary": {
+      "prose": "This story gives agent-pfc one product-free way to name a user and to find out who the current user is. A UserId replaces the four bare user strings, a UserLink says which machine user is linked to which organisation user, and a UserProvider protocol returns the current link. Every Source records who stated its message, so shared entries keep their speakers through a server merge. A machine-user provider, which reads the operating-system user, sits outside the common package because it does I/O. The same types serve local, server and server plus local modes.",
+      "audience": "technical"
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Standalone feature — no parent HLD. Design directly against the repo, grounded on the s1 analyze passes. There are no HLD shared contracts to honour.",
+      "ownedContracts": [],
+      "consumedContracts": [],
+      "boundary": {
+        "storyId": "s1",
+        "owns": [],
+        "depends": [],
+        "internal": "Identify the user and record who stated each entry"
+      },
+      "adjacentBoundaries": [],
+      "rolloutPhase": "standalone",
+      "nonFunctional": {}
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "UserId",
+          "signature": "UserId(value: str)",
+          "parameters": [
+            {
+              "name": "value",
+              "type": "str",
+              "purpose": "The user's portable identifier, checked by the same rule as every other name used as a file or table name.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "UserId",
+            "meaning": "A frozen, hashable user identifier."
+          },
+          "errors": [
+            {
+              "type": "Failure(INVALID_INPUT)",
+              "condition": "value is not text, or is empty or not portable (require_identifier); the message starts with the field name 'user'."
+            }
+          ],
+          "preconditions": [
+            "value is a str"
+          ],
+          "postconditions": [
+            "Two UserIds are equal exactly when their values are equal"
+          ]
+        },
+        {
+          "name": "UserLink",
+          "signature": "UserLink(machine: UserId, external: UserId | None = None, provider: str | None = None)",
+          "parameters": [
+            {
+              "name": "machine",
+              "type": "UserId",
+              "purpose": "The machine user the process runs as.",
+              "optional": false
+            },
+            {
+              "name": "external",
+              "type": "UserId | None",
+              "purpose": "The organisation user this machine user is linked to by a provider, when there is one.",
+              "optional": true
+            },
+            {
+              "name": "provider",
+              "type": "str | None",
+              "purpose": "The name of the provider that made the link, as an identifier. It names a kind of provider, never a product the code depends on.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "UserLink",
+            "meaning": "A frozen link; its `user` property is the external user when linked, else the machine user (D3)."
+          },
+          "errors": [
+            {
+              "type": "Failure(INVALID_INPUT)",
+              "condition": "machine or external is not a UserId, or provider is not an identifier, or exactly one of external and provider is given."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "user == external when external is not None, else machine"
+          ]
+        },
+        {
+          "name": "UserProvider.current_link",
+          "signature": "UserProvider.current_link(self) -> UserLink",
+          "parameters": [],
+          "returns": {
+            "type": "UserLink",
+            "meaning": "The link for the user running this process."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "the provider cannot tell who the user is; an implementation raises a Failure and never returns a guess."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "The same process gets the same link until its identity changes"
+          ]
+        },
+        {
+          "name": "ScopeKey.is_personal",
+          "signature": "ScopeKey.is_personal(self) -> bool",
+          "parameters": [],
+          "returns": {
+            "type": "bool",
+            "meaning": "True when the key has a user, which is how a personal entry is marked (D4)."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "is_personal is True exactly when user is not None"
+          ]
+        },
+        {
+          "name": "MachineUserProvider.current_link",
+          "signature": "MachineUserProvider.current_link(self) -> UserLink",
+          "parameters": [],
+          "returns": {
+            "type": "UserLink",
+            "meaning": "A link with the operating-system user as machine user and no external user: the standalone default (D3)."
+          },
+          "errors": [
+            {
+              "type": "Failure(UNAVAILABLE)",
+              "condition": "the operating system gives no user name."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "external and provider are None",
+            "A name that is not a portable identifier, such as a Windows domain account, becomes a short stable identifier derived from it, so the same account always gives the same UserId"
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "UserId",
+        "change": "new",
+        "details": "Frozen dataclass in a new users module of core/common, validated in __post_init__ like ProjectId. The module is not named identity, which already means project identity.",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py:34-42"
+        ]
+      },
+      {
+        "entity": "UserLink",
+        "change": "new",
+        "details": "Frozen dataclass in the same module: machine (UserId), external (UserId or None), provider (identifier or None). external and provider are both present or both absent. A computed user property.",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py:34-42"
+        ]
+      },
+      {
+        "entity": "UserProvider",
+        "change": "new",
+        "details": "A runtime-checkable Protocol with one method. It names no product and does no I/O. Implementations live outside core/common.",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py:34-42"
+        ]
+      },
+      {
+        "entity": "ScopeKey",
+        "change": "field-modify",
+        "details": "user changes from str | None to UserId | None, validated as a UserId. A new is_personal property says the key is personal. Invariant kept: a key with a user is personal and Eligibility returns it only to that user.",
+        "schemaDiff": "- user: str | None = None\n+ user: UserId | None = None",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py:52-84",
+          "src/agent_pfc/core/common/projects.py:60-80"
+        ]
+      },
+      {
+        "entity": "Source",
+        "change": "field-add",
+        "details": "A required stated_by: UserId records who stated the message behind the source. It sits on Source, not Entry, because one entry can have several sources from different users after a server merge, and L14 needs the speaker of each.",
+        "schemaDiff": "+ stated_by: UserId",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py:112-127",
+          "src/agent_pfc/core/common/contract_update.py:35-60"
+        ]
+      },
+      {
+        "entity": "PhraseQueryRequest",
+        "change": "field-modify",
+        "details": "The asking user changes from str | None to UserId | None. Invariant kept: the request validates its own fields with the field name first.",
+        "schemaDiff": "- user: str | None = None\n+ user: UserId | None = None",
+        "callSites": [
+          "src/agent_pfc/core/common/contract_query.py:68"
+        ]
+      },
+      {
+        "entity": "Eligibility",
+        "change": "field-modify",
+        "details": "user changes from str | None to UserId | None. includes() still compares it with key.user, now UserId to UserId. Invariant kept: a personal entry is returned only to its own user.",
+        "schemaDiff": "- user: str | None = None\n+ user: UserId | None = None",
+        "callSites": [
+          "src/agent_pfc/core/common/projects.py:60-80"
+        ]
+      },
+      {
+        "entity": "ScopeContext",
+        "change": "field-modify",
+        "details": "user changes from str | None to UserId | None in the extraction definitions. Invariant kept: the type validates its own fields with the field name first.",
+        "schemaDiff": "- user: str | None = None\n+ user: UserId | None = None",
+        "callSites": [
+          "src/agent_pfc/core/common/extraction.py:68"
+        ]
+      }
+    ],
+    "interactionWithShared": [],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "A UserId is made from text that is empty, not text, or not a portable name",
+          "detection": "UserId.__post_init__ calls require_identifier(\"user\", value), which raises",
+          "response": "Failure(INVALID_INPUT) whose message starts with the field name 'user'",
+          "userImpact": "The caller sees which field was refused; nothing is stored",
+          "recoverable": true
+        },
+        {
+          "scenario": "A UserLink gives an external user without a provider, or a provider without an external user",
+          "detection": "UserLink.__post_init__ checks that external and provider are both present or both absent",
+          "response": "Failure(INVALID_INPUT) naming 'provider'",
+          "userImpact": "A half-made link is never used to decide who stated an entry",
+          "recoverable": true
+        },
+        {
+          "scenario": "A Source is built with no stated_by, or with a plain str where a UserId is required",
+          "detection": "Source.__post_init__ checks stated_by is a UserId",
+          "response": "Failure(INVALID_INPUT) naming 'stated_by'",
+          "userImpact": "No entry is made without a speaker",
+          "recoverable": true
+        },
+        {
+          "scenario": "ScopeKey, PhraseQueryRequest, Eligibility or ScopeContext is given a str as its user, as before this story",
+          "detection": "Each type's __post_init__ requires a UserId or None",
+          "response": "Failure(INVALID_INPUT) naming 'user'",
+          "userImpact": "An old caller fails at once, not later by a quiet mismatch",
+          "recoverable": true
+        },
+        {
+          "scenario": "A provider cannot tell who the user is",
+          "detection": "The implementation finds no user name, or the organisation login fails",
+          "response": "It raises a Failure; it never returns a guessed or empty link",
+          "userImpact": "Parsing and queries that need a user stop with a clear error; entries are not attributed to nobody",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A Windows domain account such as a name containing a backslash, or any machine user name that require_identifier refuses",
+          "expected": "The machine-user provider derives a short, stable, portable UserId from it; the same account always gives the same UserId"
+        },
+        {
+          "input": "Two names that differ only in case",
+          "expected": "They are different UserIds; no case folding"
+        },
+        {
+          "input": "A machine user is later linked to an organisation user",
+          "expected": "The link's user becomes the external user. Personal entries made before the link carry the machine UserId in their scope key and no longer match. Moving them is outside this story and is raised as an open question"
+        },
+        {
+          "input": "An entry whose sources were stated by different users after a server merge",
+          "expected": "Each Source keeps its own stated_by; nothing collapses them to one"
+        },
+        {
+          "input": "A ScopeKey with a user",
+          "expected": "is_personal is True; a key without one is False. This story only provides the test; keeping personal entries off a remote server belongs to the sync step, and a local memory server still stores them"
+        },
+        {
+          "input": "A link with no external user",
+          "expected": "user is the machine user; provider is None"
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "A scope key that carries a user is personal, and Eligibility returns such an entry only to that same user",
+          "source": "c1"
+        },
+        {
+          "text": "A type that validates its own fields does so in __post_init__, with Failure(INVALID_INPUT) and the field name first",
+          "source": "c4"
+        },
+        {
+          "text": "core/common imports only core/utils, and the dependency tests keep it so",
+          "source": "c4"
+        },
+        {
+          "text": "UpdateRequest accepts only entries whose scope is global or of the request's project; stated_by must not change that",
+          "source": "c3"
+        },
+        {
+          "text": "Source records where a message is, never its wording",
+          "source": "c2"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testFramework": "pytest, tests/test_<subject>.py, with failure_checks.assert_invalid for refusals; mypy over the whole project",
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Prove the new user types, the provider protocol and the machine-user provider, with no I/O beyond the operating-system user lookup, which is replaced by a stub.",
+          "subjects": [
+            "UserId",
+            "UserLink",
+            "UserProvider",
+            "MachineUserProvider"
+          ],
+          "fixturesNeeded": [
+            "a stub for the operating-system user name"
+          ]
+        },
+        {
+          "level": "unit",
+          "purpose": "Prove each existing type that held a user string now takes a UserId, and that Source records who stated it.",
+          "subjects": [
+            "ScopeKey",
+            "Source",
+            "PhraseQueryRequest",
+            "Eligibility",
+            "ScopeContext"
+          ],
+          "fixturesNeeded": [
+            "the existing entry and scope builders in the tests"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "Prove stated_by survives the wire codec for an update, and that a personal key is recognised.",
+          "subjects": [
+            "UpdateRequest codec round trip",
+            "ScopeKey.is_personal"
+          ]
+        },
+        {
+          "level": "unit",
+          "purpose": "Prove core/common names no product and imports only core/utils.",
+          "subjects": [
+            "tests/test_architecture.py"
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "ac1",
+          "criterion": "UserId is one self-validating type that refuses an empty, non-text or non-portable value and names the field user."
+        },
+        {
+          "id": "ac2",
+          "criterion": "A UserLink's user is the linked organisation user when there is one and the machine user otherwise, and a half-made link is refused."
+        },
+        {
+          "id": "ac3",
+          "criterion": "The machine-user provider is the standalone default: it returns the machine user with no external user, gives a stable portable UserId for any account name, and raises a Failure when the system gives no user name."
+        },
+        {
+          "id": "ac4",
+          "criterion": "Every Source records who stated its message, an Entry keeps the speaker of each of its sources, and stated_by survives the update wire."
+        },
+        {
+          "id": "ac5",
+          "criterion": "ScopeKey, PhraseQueryRequest, Eligibility and ScopeContext take a UserId and refuse a plain string; a key with a user is personal and its entry is returned only to that user."
+        },
+        {
+          "id": "ac6",
+          "criterion": "core/common names no product and imports only core/utils."
+        },
+        {
+          "id": "ac7",
+          "criterion": "A provider that links a machine user to an organisation user replaces the default without any change to the types, so one design serves local, server and server plus local."
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_users.py: UserId accepts a portable name and refuses empty, non-text and non-portable values, naming the field user"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_users.py: UserLink user is the external user when linked and the machine user otherwise",
+            "tests/test_users.py: UserLink refuses an external user without a provider and a provider without an external user"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_machine_user.py: MachineUserProvider returns the machine user with no external user",
+            "tests/test_machine_user.py: MachineUserProvider gives the same portable UserId for a domain account every time",
+            "tests/test_machine_user.py: MachineUserProvider raises a Failure when the system gives no user name"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_entries.py: Source refuses a missing or non-UserId stated_by",
+            "tests/test_entries.py: an Entry keeps the stated_by of each of its sources",
+            "tests/test_contract_wire.py: an update keeps stated_by through the wire codec"
+          ]
+        },
+        {
+          "criterionId": "ac5",
+          "provingTests": [
+            "tests/test_scopes.py: ScopeKey takes a UserId and refuses a plain string as its user",
+            "tests/test_scopes.py: ScopeKey is_personal is true exactly when it has a user",
+            "tests/test_contract_requests.py: PhraseQueryRequest takes a UserId and refuses a plain string as its user",
+            "tests/test_projects.py: Eligibility returns a personal entry only to the same UserId",
+            "tests/test_extraction_definitions.py: ScopeContext takes a UserId and refuses a plain string as its user"
+          ]
+        },
+        {
+          "criterionId": "ac6",
+          "provingTests": [
+            "tests/test_users.py: the users module imports only core/utils and names no product",
+            "tests/test_architecture.py: core/common imports only core/utils"
+          ]
+        },
+        {
+          "criterionId": "ac7",
+          "provingTests": [
+            "tests/test_users.py: a provider that links a machine user to an organisation user can stand in for the default without any change to the types"
+          ]
+        }
+      ]
+    },
+    "migration": {
+      "stateBefore": "A user is a bare str checked by require_identifier in ScopeKey, PhraseQueryRequest, Eligibility and ScopeContext (bundle c1). Source records agent, session, file, position and time but not who stated the message (bundle c2). Nothing is stored yet, because the store module is not built, and nothing has been released.",
+      "stateAfter": "A UserId type, a UserLink and a UserProvider protocol sit in a new users module of core/common. The four user fields take a UserId. Every Source has a required stated_by. A machine-user provider sits in its own package outside core/common. stated_by crosses the update wire for shared entries.",
+      "migrationSteps": [
+        {
+          "order": 1,
+          "action": "Add the users module to core/common with UserId, UserLink and the UserProvider protocol, importing only core/utils, with its tests.",
+          "rollbackable": true
+        },
+        {
+          "order": 2,
+          "action": "Add the machine-user provider in its own package outside core/common, with a stub for the operating-system user in its tests.",
+          "rollbackable": true
+        },
+        {
+          "order": 3,
+          "action": "Change the user field of ScopeKey, PhraseQueryRequest, Eligibility and ScopeContext from str to UserId, add ScopeKey.is_personal, and change every caller and test builder that passed a plain string.",
+          "rollbackable": true
+        },
+        {
+          "order": 4,
+          "action": "Add the required stated_by field to Source, extend the update codec to carry it, and update every place and test builder that makes a Source.",
+          "rollbackable": true
+        },
+        {
+          "order": 5,
+          "action": "Run the architecture tests and mypy over the whole project, and add the tests mapped in the test strategy.",
+          "rollbackable": true
+        }
+      ],
+      "backwardCompat": "Callers that passed a plain string as a user, and code that makes a Source without stated_by, now fail at construction with Failure(INVALID_INPUT). Nothing is stored and nothing is released, so there is no stored data to convert and no outside caller to keep working. The wire contract version is not changed here; if the contract has already been published, the Source change is a breaking field addition and needs a version decision before release.",
+      "zeroDowntime": true,
+      "dataRewriteRequired": false
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "UserId and stated-by on Source only",
+        "oneLineSummary": "Add a self-validating UserId and a stated_by field on Source; leave the four bare user strings and add no provider.",
+        "approach": "Add a frozen UserId dataclass in core/common, built like ProjectId, and a required Source.stated_by of type UserId. The bare user strings in ScopeKey, PhraseQueryRequest, Eligibility and ScopeContext stay strings. No provider interface and no link record: the machine user is read where it is needed.",
+        "pros": [
+          "Smallest change: one new type and one new field",
+          "Meets D10 for the entry record"
+        ],
+        "cons": [
+          "Does not meet D3: no provider interface, no machine-user-to-SSO link, no default provider",
+          "Leaves two ways to write a user, a str and a UserId, which must be compared by hand",
+          "A personal key and a stated-by can silently disagree"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Leaves half of D3 unmet (no provider, no link, no default) and two user representations, a str and a UserId."
+      },
+      {
+        "id": "a2",
+        "name": "UserId everywhere, stated-by on Source, provider interface and link in common",
+        "oneLineSummary": "One UserId replaces the four bare strings; Source records who stated each message; a product-free provider protocol and a link record sit in common; the machine-user provider sits outside common.",
+        "approach": "core/common gets a users module (named so it does not clash with project identity) holding UserId, a UserLink that ties a machine user to an optional external user of a named provider, and a UserProvider protocol that returns the current UserLink. ScopeKey.user, PhraseQueryRequest.user, Eligibility.user and ScopeContext.user take a UserId instead of a str. Source gets a required stated_by: UserId, since a source is one message and an entry can have several sources from different users after a server merge. The default provider, which reads the operating-system user, does process I/O, so it lives in its own package outside common and implements the protocol. A scope key with a user marks a personal entry (D4); ScopeKey gets a predicate for that. The update wire is not changed to refuse personal entries, because a local memory server stores them; keeping them off a remote server is the job of the sync step between the two, which this story does not build.",
+        "pros": [
+          "Meets D3 and D10 fully",
+          "One user type everywhere, so a personal key and a stated-by compare directly",
+          "stated_by per source keeps every speaker when the server merges entries, which L14 needs",
+          "common stays free of I/O and of product names; the provider is replaceable"
+        ],
+        "cons": [
+          "Touches entries, query, projects, extraction and their tests",
+          "Changes the Source shape, so the wire contract changes"
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a3",
+        "name": "stated-by on Entry, one speaker per entry",
+        "oneLineSummary": "As a2, but the record of who stated sits on Entry, one value.",
+        "approach": "Same users module, UserId replacement, provider protocol and link as a2, but the stated_by field is on Entry, as one UserId, set when the entry is made. Source is unchanged.",
+        "pros": [
+          "Source and its tests do not change",
+          "Simple to read: one speaker per entry"
+        ],
+        "cons": [
+          "A server-merged entry has several sources from different users, and one value cannot say who stated each",
+          "L14 prefers the asking user's own entry and then the latest, so it needs the speaker of each statement, not one per entry",
+          "Merging two entries must pick or drop a speaker"
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "One speaker per entry cannot survive a server merge, and L14 needs the speaker of each statement."
+      },
+      {
+        "id": "a4",
+        "name": "A full user record",
+        "oneLineSummary": "A User record with machine name, external id, display name, groups and roles, plus stated-by on Source.",
+        "approach": "Model a User with machine user, external user, display name, email, groups and roles, and make providers return it. Source.stated_by holds the User or its id. Adds fields for future access control.",
+        "pros": [
+          "Room for later access rules and display"
+        ],
+        "cons": [
+          "Nobody asked for names, emails, groups or roles",
+          "Email and display name are personal data that would cross the wire and get stored",
+          "Large surface to validate and to keep product-free"
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Adds names, emails, groups and roles nobody asked for, and would store personal data with entries."
+      }
+    ],
+    "chosenAlternative": "a2",
+    "openQuestions": [
+      "When a machine user is later linked to an organisation user, personal entries made before the link carry the machine UserId in their scope key and stop matching. How are they moved, and by which module?",
+      "How is a stable portable UserId derived from a machine user name that the identifier rule refuses, such as a Windows domain account? A short hash of the account name is proposed; the exact scheme is not settled.",
+      "If the memory server contract has already been published, adding the required stated_by to Source is a breaking change that needs a contract version decision before release.",
+      "Which module keeps personal entries off a remote server (D4, D5, D6)? The update wire must still carry them to a local memory server."
+    ],
+    "erDefinition": {
+      "id": "users-and-stated-by",
+      "narrative": "Shows how a UserLink gives the UserId that scope keys, queries and sources use, and that each Source carries its own stated_by.",
+      "classes": {
+        "UserId": {
+          "description": "A portable user identifier.",
+          "attributes": {
+            "value": {
+              "description": "The identifier text.",
+              "range": "string",
+              "required": true,
+              "identifier": true
+            }
+          }
+        },
+        "UserLink": {
+          "description": "The machine user and, when linked, the organisation user and the kind of provider that linked them.",
+          "attributes": {
+            "machine": {
+              "description": "The machine user.",
+              "range": "UserId",
+              "required": true
+            },
+            "external": {
+              "description": "The linked organisation user, if any.",
+              "range": "UserId",
+              "required": false
+            },
+            "provider": {
+              "description": "The kind of provider that made the link, present only with external.",
+              "range": "string",
+              "required": false
+            }
+          }
+        },
+        "ScopeKey": {
+          "description": "What identifies a scope; a key with a user is personal.",
+          "attributes": {
+            "user": {
+              "description": "The user a personal scope belongs to.",
+              "range": "UserId",
+              "required": false
+            }
+          }
+        },
+        "Source": {
+          "description": "Where the message behind an entry is, and who stated it.",
+          "attributes": {
+            "stated_by": {
+              "description": "The user who stated the message.",
+              "range": "UserId",
+              "required": true
+            }
+          }
+        },
+        "Entry": {
+          "description": "A stored entry; it has one or more sources.",
+          "attributes": {
+            "sources": {
+              "description": "The messages behind the entry, each with its speaker.",
+              "range": "Source",
+              "required": true,
+              "multivalued": true,
+              "minimum_cardinality": 1
+            }
+          }
+        }
+      }
+    },
+    "companions": [
+      {
+        "kind": "diagram-mermaid",
+        "relPath": "docs/standalone/identify-user-record-who-stated-each-E20261221e1ddcb7e/S001/er-model.html",
+        "title": "ER model"
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py:52-84",
+      "quotedText": "Where a user is named today: ScopeKey.user is a bare str checked by require_identifier, as are PhraseQueryRequest.user, Eligibility.user and ScopeContext.user."
+    },
+    {
+      "id": "c2",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/entries.py:112-127",
+      "quotedText": "Source holds agent, session_id, file, position and spoken_at: where the message is, not who said it."
+    },
+    {
+      "id": "c3",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_update.py:117-157",
+      "quotedText": "UpdateRequest accepts additions that are global or of the request's project and does not look at the scope key's user."
+    },
+    {
+      "id": "c4",
+      "kind": "code",
+      "ref": "tests/test_architecture.py",
+      "quotedText": "core/common may import only core/utils; types validate themselves in __post_init__ with Failure(INVALID_INPUT) and the field name first."
+    }
+  ]
+}
