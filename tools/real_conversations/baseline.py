@@ -13,10 +13,13 @@ from agent_pfc.core.common.entries import ProjectId, Source
 from agent_pfc.core.common.extraction import Message, MessageRole
 from agent_pfc.core.common.failures import Failure
 from agent_pfc.core.common.projects import Registration
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.identity.paths import canonical_path
 from agent_pfc.core.identity.rules import locate, register
 
 HOME = os.path.expanduser("~")
+# The logs name no user, and these runs print counts only.
+SPEAKER = UserId("logs")
 NOISE_PREFIXES = (
     "<system-reminder>", "<environment_context>", "# AGENTS.md", "<user_instructions>",
     "<command-name>", "<local-command", "Caveat:", "<ide_", "[Request interrupted",
@@ -133,7 +136,7 @@ def main():
                 stats["messages"] += 1
                 stats[f"role_{role}"] += 1
                 try:
-                    src = Source(agent=agent, session_id=sid, file=os.path.basename(path), position=pos, spoken_at=when or "")
+                    src = Source(agent=agent, session_id=sid, file=os.path.basename(path), position=pos, spoken_at=when or "", stated_by=SPEAKER)
                     Message(source=src, role=MessageRole(role), text=text or "")
                     stats["valid"] += 1
                     lengths.append(len(text))

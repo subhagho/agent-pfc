@@ -12,10 +12,13 @@ from agent_pfc.core.common.entries import ProjectId, Source
 from agent_pfc.core.common.extraction import Message, MessageRole
 from agent_pfc.core.common.failures import Failure
 from agent_pfc.core.common.projects import Registration
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.identity.paths import canonical_path
 from agent_pfc.core.identity.rules import locate, register
 
 H = os.path.expanduser("~")
+# The logs name no user, and these runs print counts only.
+SPEAKER = UserId("logs")
 AUTOMATED_FIRST = ("## System", "# Build validation")
 CLAUDE_USER_HARNESS = ("<task-notification", "<local-command-", "<command-name>", "Caveat:", "[Request interrupted")
 CODEX_USER_HARNESS = ("# AGENTS.md instructions", "<environment_context")
@@ -145,7 +148,7 @@ def main():
                     if not stripped.strip():
                         embedded["reminder_was_whole_text"] += 1
                 try:
-                    src = Source(agent=agent, session_id=sid, file=os.path.basename(path), position=r["pos"], spoken_at=r["when"] or "")
+                    src = Source(agent=agent, session_id=sid, file=os.path.basename(path), position=r["pos"], spoken_at=r["when"] or "", stated_by=SPEAKER)
                     Message(source=src, role=MessageRole(r["role"]), text=text)
                 except Failure as f:
                     invalid[f.message[:50]] += 1
