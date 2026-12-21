@@ -18,7 +18,19 @@
         "relation": "derived-from"
       },
       "references": [],
-      "attachments": [],
+      "attachments": [
+        {
+          "target": {
+            "entityId": "LLD-5579d26c8d62e65f-s6",
+            "type": "LLD",
+            "relation": "documents",
+            "fragment": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S006/LLD.md"
+          },
+          "revision": 1,
+          "at": "2026-12-21T19:18:06.525Z",
+          "externalId": "7923671653"
+        }
+      ],
       "binding": {
         "reference": {
           "entityId": "subhagho/agent-pfc#47",
