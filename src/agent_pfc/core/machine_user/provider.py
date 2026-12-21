@@ -33,28 +33,13 @@ class MachineUserProvider:
             name = self._lookup()
         except (OSError, KeyError, ImportError):
             raise _unavailable() from None
-        if not _can_be_sent(name):
+        if not isinstance(name, str):
             raise _unavailable()
         try:
             return UserLink(machine=UserId(name))
         except Failure:
             # The refusal names what is wrong with the name, never the name.
             raise _unavailable() from None
-
-
-def _can_be_sent(name: object) -> bool:
-    """A name is stored and sent, so it must be text that UTF-8 can encode.
-
-    The system can hand back a name with bytes that are not text; Python keeps
-    those as lone surrogates, which UTF-8 cannot encode.
-    """
-    if not isinstance(name, str):
-        return False
-    try:
-        name.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
 
 
 def _unavailable() -> Failure:

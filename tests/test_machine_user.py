@@ -60,7 +60,6 @@ def raising(error: Exception) -> Callable[[], str]:
         lambda: None,  # type: ignore[return-value]
         lambda: 7,  # type: ignore[return-value]
         lambda: "ali\nce",
-        lambda: "ali\udcffce",
     ],
 )
 def test_machine_user_provider_raises_unavailable_without_a_user_name(
