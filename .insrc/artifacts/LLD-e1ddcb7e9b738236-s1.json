@@ -79,6 +79,12 @@
         "status": "deferred",
         "rationale": "User decision 2026-12-21: out of this story's scope; belongs to the module that links a machine user to an organisation user.",
         "resolvedAt": "2026-12-21T08:43:05.270Z"
+      },
+      "q3cae75e0": {
+        "question": "Which module keeps personal entries off a remote server (D4, D5, D6)? The update wire must still carry them to a local memory server.",
+        "status": "deferred",
+        "rationale": "User decision 2026-12-21: out of this story's scope; belongs to the module that builds the local-to-remote sync. The update wire keeps carrying personal entries to a local memory server.",
+        "resolvedAt": "2026-12-21T08:43:34.166Z"
       }
     }
   },

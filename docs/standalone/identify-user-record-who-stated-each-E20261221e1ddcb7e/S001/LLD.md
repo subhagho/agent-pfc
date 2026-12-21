@@ -344,6 +344,8 @@ Model a User with machine user, external user, display name, email, groups and r
   - **resolved**: Update the current contract version: nothing has been released, so stated_by becomes required on Source in the current version and no earlier Source shape is kept. — User decision 2026-12-21: the project is not released. _(2026-12-21T08:42:29.555Z)_
 - `qc0dcda89` — When a machine user is later linked to an organisation user, personal entries made before the link carry the machine UserId in their scope key and stop matching. How are they moved, and by which module?
   - **deferred**: deferred for review — User decision 2026-12-21: out of this story's scope; belongs to the module that links a machine user to an organisation user. _(2026-12-21T08:43:05.270Z)_
+- `q3cae75e0` — Which module keeps personal entries off a remote server (D4, D5, D6)? The update wire must still carry them to a local memory server.
+  - **deferred**: deferred for review — User decision 2026-12-21: out of this story's scope; belongs to the module that builds the local-to-remote sync. The update wire keeps carrying personal entries to a local memory server. _(2026-12-21T08:43:34.166Z)_
 
 ## Citations
 
