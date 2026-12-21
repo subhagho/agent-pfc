@@ -49,6 +49,12 @@
       "description": "",
       "references": [],
       "attachments": []
+    },
+    "tracker": {
+      "adapter": "github",
+      "epicStatus": "open",
+      "storyStatus": {},
+      "lastSyncedAt": "2026-12-21T15:00:02.904Z"
     }
   },
   "body": {
