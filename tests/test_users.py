@@ -104,8 +104,8 @@ def test_the_users_module_imports_only_core_utils_and_names_no_product() -> None
         for alias in node.names
     ]
     project = [name for name in imported if name.startswith("agent_pfc")]
-    # core.common.failures only names the failure type that core.utils defines.
-    assert set(project) <= {"agent_pfc.core.common.failures"}
+    assert project
+    assert all(name.startswith("agent_pfc.core.utils.") for name in project)
     text = path.read_text().lower()
-    for product in ("insrc", "okta", "azure", "google", "github", "ldap"):
+    for product in ("insrc", "okta", "azure", "google", "github", "ldap", "agent-pfc"):
         assert product not in text

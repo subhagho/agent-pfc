@@ -1,4 +1,4 @@
-"""Who a user is, and where agent-pfc learns it.
+"""Who a user is, and how a provider says so.
 
 A user id is kept exactly as it was detected, namespace and domain included, so
 an entry on a server can be traced to the account that stated it. It is never
@@ -15,16 +15,18 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.utils.failures import Failure, FailureKind
 
 
 @dataclass(frozen=True, eq=False)
 class UserId:
     """A user, exactly as detected.
 
-    Any text that is not empty and holds no control character is accepted, so a
-    Windows domain account such as DOMAIN\\alice or an address such as
-    alice@example.org is kept as it is. It is not held to the portable file-name
+    Any text that is not empty, holds no control character and can be encoded
+    as UTF-8 is accepted, so a domain account such as DOMAIN\\alice or an
+    address such as alice@example.org is kept as it is. The last check is there
+    because an id is stored and sent: an operating system can hand back a name
+    with bytes that are not text. It is not held to the portable file-name
     rule, so a store that needs a safe name encodes the id itself.
     """
 
