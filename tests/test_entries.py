@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from failure_checks import assert_invalid
 
+from agent_pfc.core.common.contract_codec import decode_value, encode_value
 from agent_pfc.core.common.entries import (
     Entry,
     EntryKind,
@@ -299,12 +300,22 @@ def test_invalid_source_values_are_rejected_naming_the_field(
 
 
 def test_source_refuses_a_missing_or_plain_string_stated_by() -> None:
-    without = {key: value for key, value in SOURCE.items() if key != "stated_by"}
-    with pytest.raises(TypeError):
-        Source(**without)
+    # Built in code, a plain string is refused by the Source itself.
     for plain in ("sam", "DOMAIN\\alice", "", None, 1):
         assert_invalid("stated_by", lambda: Source(**(SOURCE | {"stated_by": plain})))
     assert Source(**SOURCE).stated_by == UserId("sam")
+    # Left out of the call, it is a required argument, like every other field.
+    without = {key: value for key, value in SOURCE.items() if key != "stated_by"}
+    with pytest.raises(TypeError, match="stated_by"):
+        Source(**without)
+    # Where a source arrives from another process, a missing or plain-string
+    # stated_by is refused as invalid input, naming the field.
+    sent = encode_value(Source(**SOURCE))
+    assert isinstance(sent, dict)
+    missing = {key: value for key, value in sent.items() if key != "stated_by"}
+    for data in (missing, sent | {"stated_by": "sam"}, sent | {"stated_by": None}):
+        assert_invalid("source.stated_by", lambda: decode_value(Source, data, "source"))
+    assert decode_value(Source, sent, "source") == Source(**SOURCE)
 
 
 def test_an_entry_keeps_the_stated_by_of_each_of_its_sources() -> None:
