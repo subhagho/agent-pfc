@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.utils.validation import (
     require_identifier,
     require_model_name,
@@ -60,7 +61,7 @@ class ScopeKey:
     reach: Reach
     project: ProjectId | None = None
     module_path: str | None = None
-    user: str | None = None
+    user: UserId | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.reach, Reach):
@@ -79,8 +80,13 @@ class ScopeKey:
             raise _invalid("project must be a ProjectId")
         if self.module_path is not None:
             require_relative_path("module_path", self.module_path)
-        if self.user is not None:
-            require_identifier("user", self.user)
+        if self.user is not None and not isinstance(self.user, UserId):
+            raise _invalid("user must be a UserId")
+
+    @property
+    def is_personal(self) -> bool:
+        """Whether the key is personal to a user."""
+        return self.user is not None
 
 
 @dataclass(frozen=True, kw_only=True)

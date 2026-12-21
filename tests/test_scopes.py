@@ -13,6 +13,7 @@ from agent_pfc.core.common.entries import (
     Scope,
     ScopeKey,
 )
+from agent_pfc.core.common.users import UserId
 
 PROJECT = ProjectId("p-1")
 KEYS: dict[Reach, dict[str, Any]] = {
@@ -23,10 +24,10 @@ KEYS: dict[Reach, dict[str, Any]] = {
 RETIRED_AT = "2026-11-27T12:00:00+05:30"
 
 
-@pytest.mark.parametrize("user", [None, "u-1"])
+@pytest.mark.parametrize("user", [None, UserId("u-1")])
 @pytest.mark.parametrize("reach", list(Reach))
 def test_key_with_the_parts_its_reach_needs_is_accepted(
-    reach: Reach, user: str | None
+    reach: Reach, user: UserId | None
 ) -> None:
     key = ScopeKey(**KEYS[reach], user=user)
     assert (key.reach, key.user) == (reach, user)
@@ -75,14 +76,34 @@ def test_scope_without_a_key_is_rejected_naming_key() -> None:
     assert_invalid("key", lambda: Scope(key=reach, reason="r"))
 
 
+def test_keys_of_a_user_in_another_case_are_equal() -> None:
+    parts = KEYS[Reach.PROJECT]
+    first = ScopeKey(**parts, user=UserId("DOMAIN\\Alice"))
+    second = ScopeKey(**parts, user=UserId("domain\\alice"))
+    assert first == second and hash(first) == hash(second)
+
+
+def test_scope_key_takes_a_user_id_and_refuses_a_plain_string() -> None:
+    user = UserId("DOMAIN\\alice")
+    assert ScopeKey(**KEYS[Reach.GLOBAL], user=user).user == user
+    for plain in ("u-1", "DOMAIN\\alice", " ", 1, b"u-1"):
+        assert_invalid("user", lambda: ScopeKey(**(KEYS[Reach.GLOBAL] | {"user": plain})))
+
+
+def test_scope_key_is_personal_exactly_when_it_has_a_user() -> None:
+    for reach in Reach:
+        assert not ScopeKey(**KEYS[reach]).is_personal
+        assert ScopeKey(**KEYS[reach], user=UserId("u-1")).is_personal
+
+
 def test_keys_are_equal_exactly_when_every_part_is_equal() -> None:
-    parts = KEYS[Reach.MODULE] | {"user": "u-1"}
+    parts = KEYS[Reach.MODULE] | {"user": UserId("u-1")}
     key = ScopeKey(**parts)
     assert key == ScopeKey(**parts) and hash(key) == hash(ScopeKey(**parts))
     for changes in (
         {"project": ProjectId("p-2")},
         {"module_path": "src/A"},
-        {"user": "U-1"},
+        {"user": UserId("u-2")},
         {"user": None},
     ):
         assert key != ScopeKey(**(parts | changes))

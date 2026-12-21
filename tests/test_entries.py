@@ -18,6 +18,7 @@ from agent_pfc.core.common.entries import (
     ScopeKey,
     Source,
 )
+from agent_pfc.core.common.users import UserId
 
 TEXT = "Do not use SQLite for orders."
 SQLITE = NamedEntity(text="SQLite", start=11, end=17)
@@ -86,10 +87,11 @@ def test_missing_kind_or_scope_is_reported_before_other_faults() -> None:
 def test_entry_keeps_a_personal_scope_of_every_reach(
     reach: Reach, project: ProjectId | None, module_path: str | None
 ) -> None:
-    key = ScopeKey(reach=reach, project=project, module_path=module_path, user="u-1")
+    key = ScopeKey(reach=reach, project=project, module_path=module_path, user=UserId("u-1")
+    )
     entry = make(scope=Scope(key=key, reason="The user said it is their preference."))
     assert entry.scope.key.reach is reach
-    assert entry.scope.key.user == "u-1"
+    assert entry.scope.key.user == UserId("u-1")
 
 
 def test_text_with_negation_condition_and_spaces_is_kept_exactly() -> None:

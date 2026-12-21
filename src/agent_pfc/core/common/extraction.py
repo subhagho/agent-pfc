@@ -21,8 +21,8 @@ from agent_pfc.core.common.entries import (
     require_content,
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.utils.validation import (
-    require_identifier,
     require_position,
     require_relative_path,
     require_text,
@@ -56,7 +56,7 @@ class ScopeContext:
 
     project: ProjectId
     module_paths: tuple[str, ...] = ()
-    user: str | None = None
+    user: UserId | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.project, ProjectId):
@@ -65,8 +65,8 @@ class ScopeContext:
             raise _invalid("module_paths must be a tuple of paths")
         for path in self.module_paths:
             require_relative_path("module_paths", path)
-        if self.user is not None:
-            require_identifier("user", self.user)
+        if self.user is not None and not isinstance(self.user, UserId):
+            raise _invalid("user must be a UserId")
 
 
 @dataclass(frozen=True, kw_only=True)

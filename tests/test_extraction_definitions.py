@@ -27,6 +27,7 @@ from agent_pfc.core.common.extraction import (
     ScopeContext,
 )
 from agent_pfc.core.common.failures import Failure
+from agent_pfc.core.common.users import UserId
 
 SECRET = "s3cret-value"
 MODULE_KEY = ScopeKey(reach=Reach.MODULE, project=PROJECT, module_path="src/billing")
@@ -75,7 +76,7 @@ def test_valid_messages_contexts_candidates_and_comparisons_are_accepted() -> No
     assert ScopeContext(project=PROJECT) == ScopeContext(
         project=PROJECT, module_paths=(), user=None
     )
-    context = ScopeContext(project=PROJECT, module_paths=("a", "a/b"), user="sam")
+    context = ScopeContext(project=PROJECT, module_paths=("a", "a/b"), user=UserId("sam"))
     assert context.module_paths == ("a", "a/b")
     assert candidate().moved_from is None
     assert candidate(moved_from=OTHER_KEY).moved_from == OTHER_KEY
@@ -122,6 +123,13 @@ def test_a_message_refuses_invalid_fields_without_the_value(
     field: str, value: object
 ) -> None:
     refused(field, lambda: message(**{field: value}))
+
+
+def test_scope_context_takes_a_user_id_and_refuses_a_plain_string() -> None:
+    user = UserId("DOMAIN\\alice")
+    assert ScopeContext(project=PROJECT, user=user).user == user
+    for plain in ("sam", "DOMAIN\\alice", " ", 1):
+        refused("user", lambda: ScopeContext(project=PROJECT, user=plain))  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(

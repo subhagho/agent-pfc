@@ -14,6 +14,7 @@ from agent_pfc.core.common.entries import EntryKind, EntryStatus, ProjectId
 from agent_pfc.core.common.extraction import Candidate
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.storage import Matches, ScoredEntry
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.utils.validation import (
     require_identifier,
     require_path_shape,
@@ -49,7 +50,7 @@ class PhraseQueryRequest:
     # Relative to the project root; the server converts what a caller gives.
     paths: tuple[str, ...]
     phrases: tuple[QueryPhrase, ...]
-    user: str | None = None
+    user: UserId | None = None
     kind: EntryKind | None = None
 
     def __post_init__(self) -> None:
@@ -66,7 +67,7 @@ class PhraseQueryRequest:
         ):
             raise _invalid("phrases must be a non-empty tuple of QueryPhrase")
         if self.user is not None:
-            require_identifier("user", self.user)
+            require_instance("user", self.user, UserId)
         if self.kind is not None:
             require_instance("kind", self.kind, EntryKind)
 

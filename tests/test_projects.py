@@ -9,6 +9,7 @@ from failure_checks import assert_invalid
 
 from agent_pfc.core.common.entries import ProjectId, Reach, ScopeKey
 from agent_pfc.core.common.projects import Eligibility, Project, Registration
+from agent_pfc.core.common.users import UserId
 
 # Absolute on whichever platform runs the tests.
 PATH = str(Path.cwd() / "repo")
@@ -16,12 +17,12 @@ PROJECT = ProjectId("p-1")
 OTHER = ProjectId("p-2")
 
 
-def project_key(project: ProjectId = PROJECT, user: str | None = None) -> ScopeKey:
+def project_key(project: ProjectId = PROJECT, user: UserId | None = None) -> ScopeKey:
     return ScopeKey(reach=Reach.PROJECT, project=project, user=user)
 
 
 def module_key(
-    path: str, project: ProjectId = PROJECT, user: str | None = None
+    path: str, project: ProjectId = PROJECT, user: UserId | None = None
 ) -> ScopeKey:
     return ScopeKey(reach=Reach.MODULE, project=project, module_path=path, user=user)
 
@@ -119,23 +120,25 @@ def test_eligibility_includes_global_project_and_listed_module_keys_only() -> No
     assert not without_modules.includes(module_key("src"))
 
 
-def test_eligibility_includes_a_personal_key_only_for_its_own_user() -> None:
+def test_eligibility_returns_a_personal_entry_only_to_the_same_user_in_any_case() -> None:
+    mine = UserId("DOMAIN\\Alice")
     keys = [
-        ScopeKey(reach=Reach.GLOBAL, user="u-1"),
-        project_key(user="u-1"),
-        module_key("src", user="u-1"),
+        ScopeKey(reach=Reach.GLOBAL, user=mine),
+        project_key(user=mine),
+        module_key("src", user=mine),
     ]
     for user, included in (
-        ("u-1", True),
-        ("u-2", False),
-        ("U-1", False),
+        (UserId("DOMAIN\\Alice"), True),
+        (UserId("domain\\alice"), True),
+        (UserId("DOMAIN\\bob"), False),
+        (UserId("alice"), False),
         (None, False),
     ):
         eligibility = Eligibility(project=PROJECT, modules=("src",), user=user)
         assert [eligibility.includes(key) for key in keys] == [included] * 3
-    own = Eligibility(project=PROJECT, modules=("src",), user="u-1")
+    own = Eligibility(project=PROJECT, modules=("src",), user=mine)
     # Being the user does not widen the reach.
-    assert not own.includes(project_key(OTHER, user="u-1"))
-    assert not own.includes(module_key("docs", user="u-1"))
+    assert not own.includes(project_key(OTHER, user=mine))
+    assert not own.includes(module_key("docs", user=mine))
     # Shared keys apply whoever asks.
     assert own.includes(project_key())

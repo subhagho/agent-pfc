@@ -5,8 +5,8 @@ from pathlib import PurePath
 
 from agent_pfc.core.common.entries import ProjectId, Reach, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.utils.validation import (
-    require_identifier,
     require_relative_path,
     require_text,
 )
@@ -58,7 +58,7 @@ class Eligibility:
     project: ProjectId
     # The module paths that apply, parents included by whoever lists them.
     modules: tuple[str, ...]
-    user: str | None = None
+    user: UserId | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.project, ProjectId):
@@ -67,12 +67,13 @@ class Eligibility:
             raise _invalid("modules must be a tuple of paths")
         for module in self.modules:
             require_relative_path("modules", module)
-        if self.user is not None:
-            require_identifier("user", self.user)
+        if self.user is not None and not isinstance(self.user, UserId):
+            raise _invalid("user must be a UserId")
 
     def includes(self, key: ScopeKey) -> bool:
         """Whether entries with this key apply."""
-        if key.user is not None and key.user != self.user:
+        # UserId compares in lower case, so a user is the same user in any case.
+        if key.is_personal and key.user != self.user:
             return False
         if key.reach is Reach.GLOBAL:
             return True

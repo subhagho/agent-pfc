@@ -53,6 +53,7 @@ from agent_pfc.core.common.entries import (
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.identity import Located, RegisterOutcome, RemoveOutcome
 from agent_pfc.core.common.projects import Eligibility
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.identity.modules import modules_containing
 from agent_pfc.core.common.storage import (
     ChangeResult,
@@ -208,10 +209,17 @@ def test_a_query_with_no_paths_asks_only_for_global_and_project_entries() -> Non
     module = ScopeKey(reach=Reach.MODULE, project=PROJECT_ID, module_path="src")
     assert not eligibility.includes(module)
     # Paths and a user widen the question; they are kept as given.
-    wider = query(paths=("src", "src/a"), user="sam", kind=EntryKind.DATA_POINT)
+    wider = query(paths=("src", "src/a"), user=UserId("sam"), kind=EntryKind.DATA_POINT)
     assert Eligibility(project=PROJECT_ID, modules=wider.paths).includes(module)
-    assert (wider.user, wider.kind) == ("sam", EntryKind.DATA_POINT)
+    assert (wider.user, wider.kind) == (UserId("sam"), EntryKind.DATA_POINT)
     assert query(phrases=(QueryPhrase(text="x"),)).phrases[0].entities == ()
+
+
+def test_phrase_query_request_takes_a_user_id_and_refuses_a_plain_string() -> None:
+    user = UserId("DOMAIN\\alice")
+    assert query(user=user).user == user
+    for plain in ("sam", "DOMAIN\\alice", "", " ", 1):
+        assert_invalid("user", lambda: query(user=plain))
 
 
 @pytest.mark.parametrize(
@@ -224,6 +232,7 @@ def test_a_query_with_no_paths_asks_only_for_global_and_project_entries() -> Non
         {"paths": ("/abs",)},
         {"paths": ("a/../b",)},
         {"user": ""},
+        {"user": "sam"},
         {"kind": "instruction"},
         {"project": "1"},
         {"version": None},
@@ -459,9 +468,9 @@ def retiring(**key: Any) -> tuple[ScopedRetirement, ...]:
     "key",
     [
         {"reach": Reach.MODULE, "project": PROJECT, "module_path": "src"},
-        {"reach": Reach.PROJECT, "project": PROJECT, "user": "sam"},
-        {"reach": Reach.MODULE, "project": PROJECT, "module_path": "a", "user": "sam"},
-        {"reach": Reach.GLOBAL, "user": "sam"},
+        {"reach": Reach.PROJECT, "project": PROJECT, "user": UserId("sam")},
+        {"reach": Reach.MODULE, "project": PROJECT, "module_path": "a", "user": UserId("sam")},
+        {"reach": Reach.GLOBAL, "user": UserId("sam")},
     ],
 )
 def test_a_module_and_a_personal_retirement_of_the_project_are_accepted(
@@ -475,7 +484,7 @@ def test_a_module_and_a_personal_retirement_of_the_project_are_accepted(
     [
         {"reach": Reach.PROJECT},
         {"reach": Reach.MODULE, "module_path": "src"},
-        {"reach": Reach.PROJECT, "user": "sam"},
+        {"reach": Reach.PROJECT, "user": UserId("sam")},
     ],
 )
 def test_a_retirement_of_another_project_is_refused(key: dict[str, Any]) -> None:

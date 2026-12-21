@@ -56,6 +56,7 @@ from agent_pfc.core.common.entries import (
     Source,
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.users import UserId
 from agent_pfc.core.common.identity import Located, RegisterOutcome, RemoveOutcome
 from agent_pfc.core.common.storage import (
     ChangeResult,
@@ -132,7 +133,7 @@ def query_messages() -> list[object]:
             project=PROJECT,
             paths=("src/billing", "src/a/b"),
             phrases=phrases[:1],
-            user="sam",
+            user=UserId("sam"),
             kind=EntryKind.DATA_POINT,
         ),
         PhraseQueryResponse(
@@ -335,8 +336,8 @@ def test_the_update_request_and_answer_round_trip() -> None:
     }
 
 
-@pytest.mark.parametrize("user", [None, "sam"])
-def test_an_update_with_a_module_retirement_round_trips(user: str | None) -> None:
+@pytest.mark.parametrize("user", [None, UserId("sam"), UserId("DOMAIN\\Alice")])
+def test_an_update_with_a_module_retirement_round_trips(user: UserId | None) -> None:
     scope = ScopeKey(
         reach=Reach.MODULE, project=PROJECT, module_path="src", user=user
     )
