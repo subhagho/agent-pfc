@@ -12,7 +12,19 @@
     "envelope": {
       "description": "",
       "references": [],
-      "attachments": [],
+      "attachments": [
+        {
+          "target": {
+            "entityId": "HLD-5579d26c8d62e65f",
+            "type": "HLD",
+            "relation": "documents",
+            "fragment": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/HLD.md"
+          },
+          "revision": 1,
+          "at": "2026-12-21T14:59:48.292Z",
+          "externalId": "7916357121"
+        }
+      ],
       "binding": {
         "reference": {
           "entityId": "subhagho/agent-pfc#41",
