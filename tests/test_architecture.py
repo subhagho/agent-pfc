@@ -30,6 +30,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "core.client": frozenset(
         {"core.common", "core.utils", "core.config", "core.activity"}
     ),
+    "core.machine_user": frozenset({"core.common", "core.utils"}),
     "core.models": frozenset({"core.common", "core.utils"}),
     "core.runtime": frozenset({"core.common", "core.utils"}),
 }
@@ -743,6 +744,8 @@ def test_the_earlier_stories_suite_still_passes_with_the_contract_modules() -> N
         "core.models",
         # Added by the model runtime, which takes the same two packages.
         "core.runtime",
+        # Added by user identity, whose machine-user provider reads the system.
+        "core.machine_user",
     }
     # And the real tree, the contract modules included, follows the table.
     assert _contract_modules()

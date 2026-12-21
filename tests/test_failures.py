@@ -18,6 +18,7 @@ def test_failure_kind_values_equal_contract_and_failure_reads_as_message() -> No
         "incompatible_version",
         "request_failed",
         "backend_failed",
+        "unavailable",
     }
     failure = Failure(FailureKind.UNKNOWN_PROJECT, "no project for /tmp/x")
     assert failure.kind is FailureKind.UNKNOWN_PROJECT

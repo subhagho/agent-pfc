@@ -13,6 +13,8 @@ class FailureKind(StrEnum):
     INCOMPATIBLE_VERSION = "incompatible_version"
     REQUEST_FAILED = "request_failed"
     BACKEND_FAILED = "backend_failed"
+    # Something the machine should be able to say, and cannot: who the user is.
+    UNAVAILABLE = "unavailable"
 
 
 class Failure(Exception):
