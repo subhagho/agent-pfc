@@ -335,3 +335,15 @@ Model a User with machine user, external user, display name, email, groups and r
 - How is a stable portable UserId derived from a machine user name that the identifier rule refuses, such as a Windows domain account? A short hash of the account name is proposed; the exact scheme is not settled.
 - If the memory server contract has already been published, adding the required stated_by to Source is a breaking change that needs a contract version decision before release.
 - Which module keeps personal entries off a remote server (D4, D5, D6)? The update wire must still carry them to a local memory server.
+
+## Resolved questions
+
+- `q5d7f6e02` — How is a stable portable UserId derived from a machine user name that the identifier rule refuses, such as a Windows domain account? A short hash of the account name is proposed; the exact scheme is not settled.
+  - **resolved**: No hash and no derived id. A user id is used exactly as detected, including any namespace or domain (for example DOMAIN\alice), so a server entry can be traced to the account that stated it. UserId accepts any non-empty text with no control characters and is not held to the portable file-name rule; the original text is kept. Two UserIds compare equal when their lower-cased text is equal. A link between a machine user and an organisation user is made only by an explicit provider and is never guessed or inferred. This replaces the LLD's derived-id postcondition on the machine-user provider, its edge case on case differences, and the portable-name tests. — User decision 2026-12-21: hashes make server entries hard to trace; ids as detected including namespaces; lower-case comparison; no guessing of linked ids. _(2026-12-21T08:41:40.451Z)_
+
+## Citations
+
+- **[[c1]]** `code` `src/agent_pfc/core/common/entries.py:52-84` — "Where a user is named today: ScopeKey.user is a bare str checked by require_identifier, as are PhraseQueryRequest.user, Eligibility.user and ScopeContext.user."
+- **[[c2]]** `code` `src/agent_pfc/core/common/entries.py:112-127` — "Source holds agent, session_id, file, position and spoken_at: where the message is, not who said it."
+- **[[c3]]** `code` `src/agent_pfc/core/common/contract_update.py:117-157` — "UpdateRequest accepts additions that are global or of the request's project and does not look at the scope key's user."
+- **[[c4]]** `code` `tests/test_architecture.py` — "core/common may import only core/utils; types validate themselves in __post_init__ with Failure(INVALID_INPUT) and the field name first."
