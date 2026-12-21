@@ -4,11 +4,11 @@ This reads the operating system, so it lives outside core.common. It makes no
 link to an organisation user: only a provider that knows one can say so.
 """
 
-import getpass
 from collections.abc import Callable
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.users import UserId, UserLink
+from agent_pfc.core.machine_user.system import system_user
 
 
 class MachineUserProvider:
@@ -19,7 +19,7 @@ class MachineUserProvider:
     guessed.
     """
 
-    def __init__(self, lookup: Callable[[], str] = getpass.getuser) -> None:
+    def __init__(self, lookup: Callable[[], str] = system_user) -> None:
         # Replaceable, so that a test does not depend on who runs it.
         self._lookup = lookup
 

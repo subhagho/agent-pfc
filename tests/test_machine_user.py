@@ -1,5 +1,7 @@
 """The machine-user provider: the system user as detected, never guessed."""
 
+import os
+import sys
 from collections.abc import Callable
 
 import pytest
@@ -7,6 +9,7 @@ import pytest
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.users import UserId, UserLink, UserProvider
 from agent_pfc.core.machine_user.provider import MachineUserProvider
+from agent_pfc.core.machine_user.system import system_user
 
 
 def provider_of(name: object) -> MachineUserProvider:
@@ -69,8 +72,43 @@ def test_machine_user_provider_raises_unavailable_without_a_user_name(
     assert "4242" not in raised.value.message
 
 
-def test_machine_user_provider_reads_the_real_system_user_by_default() -> None:
-    # The default lookup is getpass.getuser; whoever runs the test has a name.
-    link = MachineUserProvider().current_link()
-    assert link.external is None
-    assert link.machine.value
+class Account:
+    def __init__(self, name: str) -> None:
+        self.pw_name = name
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="reads the POSIX account records")
+def test_the_system_lookup_reads_the_account_records_not_the_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import pwd
+
+    asked: list[int] = []
+
+    def getpwuid(uid: int) -> Account:
+        asked.append(uid)
+        return Account("Recorded")
+
+    monkeypatch.setattr(pwd, "getpwuid", getpwuid)
+    for variable in ("LOGNAME", "USER", "LNAME", "USERNAME"):
+        monkeypatch.setenv(variable, "spoofed")
+    assert system_user() == "Recorded"
+    assert asked == [os.geteuid()]
+    assert MachineUserProvider().current_link().machine == UserId("Recorded")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="reads the POSIX account records")
+def test_the_system_lookup_fails_when_the_account_has_no_record(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import pwd
+
+    def getpwuid(uid: int) -> Account:
+        raise KeyError(f"getpwuid(): uid not found: {uid}")
+
+    monkeypatch.setattr(pwd, "getpwuid", getpwuid)
+    monkeypatch.setenv("USER", "spoofed")
+    with pytest.raises(Failure) as raised:
+        MachineUserProvider().current_link()
+    assert raised.value.kind is FailureKind.UNAVAILABLE
+    assert "spoofed" not in raised.value.message
