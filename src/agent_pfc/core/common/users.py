@@ -22,11 +22,9 @@ from agent_pfc.core.utils.failures import Failure, FailureKind
 class UserId:
     """A user, exactly as detected.
 
-    Any text that is not empty, holds no control character and can be encoded
-    as UTF-8 is accepted, so a domain account such as DOMAIN\\alice or an
-    address such as alice@example.org is kept as it is. The last check is there
-    because an id is stored and sent: an operating system can hand back a name
-    with bytes that are not text. It is not held to the portable file-name
+    Any text that is not empty and holds no control character is accepted, so a
+    domain account such as DOMAIN\\alice or an address such as
+    alice@example.org is kept as it is. It is not held to the portable file-name
     rule, so a store that needs a safe name encodes the id itself.
     """
 
@@ -37,11 +35,6 @@ class UserId:
             raise _invalid("user must be text that is not empty")
         if any(unicodedata.category(character) == "Cc" for character in self.value):
             raise _invalid("user must not contain a control character")
-        try:
-            self.value.encode("utf-8")
-        except UnicodeEncodeError:
-            # The encoder's own error quotes the value, so it is not chained.
-            raise _invalid("user must be text that UTF-8 can encode") from None
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, UserId):

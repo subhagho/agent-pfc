@@ -24,10 +24,6 @@ def test_user_id_refuses_empty_non_text_and_control_characters_naming_user(
     assert_invalid("user", lambda: UserId(value))  # type: ignore[arg-type]
 
 
-def test_user_id_refuses_text_utf_8_cannot_encode_without_quoting_it() -> None:
-    assert_invalid("user", lambda: UserId("a\ud800b"))
-
-
 def test_user_ids_differing_only_in_case_are_equal_and_hash_alike() -> None:
     assert UserId("Alice") == UserId("aLICE")
     assert hash(UserId("Alice")) == hash(UserId("aLICE"))
