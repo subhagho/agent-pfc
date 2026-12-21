@@ -56,9 +56,10 @@
       "storyStatus": {
         "s1": "open",
         "s2": "open",
-        "s3": "open"
+        "s3": "open",
+        "s4": "open"
       },
-      "lastSyncedAt": "2026-12-21T18:14:00.691Z"
+      "lastSyncedAt": "2026-12-21T18:24:27.922Z"
     }
   },
   "body": {
