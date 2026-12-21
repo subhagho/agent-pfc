@@ -5,6 +5,7 @@
 ## Summary
 
 **Flavor:** new-capability
+**Tracker:** [subhagho/agent-pfc#41](https://github.com/subhagho/agent-pfc/issues/41)
 
 agent-pfc has defined what a memory entry is and what a store must accept, but it has nothing that keeps the memory. This Epic delivers the store: the one place where entries, their related terms and phrases, their history and the search graph are kept, found by scope and by meaning, retired, compacted and removed. It matters because every other part of the system, from the server to the parser to the agents that ask for memory, depends on it, and because its rules about one writer, retired entries, personal entries and embedding models decide whether the memory can be trusted.
 
@@ -263,6 +264,21 @@ The same store works for one user on one machine, for an organisation's server a
 - **ac3:** Given The build is phased, when the design is read, then it states which mode is built first and which are left later, and what each later one needs. _(operationalizes `k10`)_
 
 ## 7. References
+
+- **[[c1]]** `doc` `docs/REQUIREMENTS.md#7-service-and-storage` — "V2 There is one store, in LanceDB, owned by agent-pfc and not shared with insrc. V3 One indexer thread ... is the only writer. V8 A compaction job runs on a schedule. V9 The store accepts a new entry "
+- **[[c2]]** `doc` `docs/REQUIREMENTS.md#3-memory-entries` — "E10 A retired entry is moved to history without its embeddings ... History is never purged; only an explicit deletion, such as P8, removes it."
+- **[[c3]]** `doc` `docs/REQUIREMENTS.md#5-querying` — "Q12 Retrieved entries are ranked, and configurable count and score thresholds choose those returned for each phrase. Q14 Scope does not affect ranking. Q19 up to 20 matches on entry text and up to 20 "
+- **[[c4]]** `doc` `docs/REQUIREMENTS.md#14-linking-and-the-search-index` — "L2 One global graph of phrases, names and entry texts is the search index ... can be rebuilt from them. L5 Phrase edges are shared across projects. Entries are filtered by scope when read. L12 Each ed"
+- **[[c5]]** `doc` `docs/REQUIREMENTS.md#16-deployment` — "D4 Personal entries are marked in the same index (E3) and are never sent to the server. D12 Every module is designed for all three deployment modes (D1) ... Building is phased."
+- **[[c6]]** `code` `src/agent_pfc/core/common/storage.py:286-350` — "EntryStore protocol, with StoredVector, ChangeStatus, ChangeResult, ScoredEntry and Matches"
+- **[[c7]]** `code` `src/agent_pfc/core/common/users.py` — "A user id is kept exactly as it was detected, namespace and domain included ... never hashed, trimmed or derived."
+- **[[c8]]** `doc` `docs/REQUIREMENTS.md#13-modules-to-design` — "4 | Store | V2, V3, V8, V9, E10, E15, E16, M10, P8, Q10 to Q14, Q16, Q19, L2, L5, L12"
+- **[[c9]]** `code` `tests/test_architecture.py:514` — "BACKEND_LIBRARIES = ("llama_cpp", "lancedb")"
+- **[[c10]]** `convention` `CLAUDE.md#coding-guidelines-non-negotiable` — "Backend-specific details, such as llama.cpp or LanceDB, stay inside their backend. Keep pure logic apart from I/O."
+- **[[c11]]** `doc` `docs/REQUIREMENTS.md#8-models-and-installation` — "M10 Entries embedded by different embedding models are never mixed. Changing the model means re-embedding."
+- **[[c12]]** `doc` `docs/REQUIREMENTS.md#6-projects-and-registration` — "P8 ... If that takes the earlier project's last path, its project, module and personal entries are deleted, including history; global entries learned there stay."
+
+## Citations
 
 - **[[c1]]** `doc` `docs/REQUIREMENTS.md#7-service-and-storage` — "V2 There is one store, in LanceDB, owned by agent-pfc and not shared with insrc. V3 One indexer thread ... is the only writer. V8 A compaction job runs on a schedule. V9 The store accepts a new entry "
 - **[[c2]]** `doc` `docs/REQUIREMENTS.md#3-memory-entries` — "E10 A retired entry is moved to history without its embeddings ... History is never purged; only an explicit deletion, such as P8, removes it."
