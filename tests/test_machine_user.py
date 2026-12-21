@@ -3,13 +3,14 @@
 import os
 import sys
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.users import UserId, UserLink, UserProvider
 from agent_pfc.core.machine_user.provider import MachineUserProvider
-from agent_pfc.core.machine_user.system import system_user
+from agent_pfc.core.machine_user.system import system_user, windows_account
 
 
 def provider_of(name: object) -> MachineUserProvider:
@@ -112,3 +113,45 @@ def test_the_system_lookup_fails_when_the_account_has_no_record(
         MachineUserProvider().current_link()
     assert raised.value.kind is FailureKind.UNAVAILABLE
     assert "spoofed" not in raised.value.message
+
+
+class FakeWindowsApi:
+    """GetUserNameExW as the Windows documentation describes it."""
+
+    def __init__(self, name: str, works: bool = True) -> None:
+        self.name = name
+        self.works = works
+        self.calls: list[tuple[int, bool]] = []
+
+    def __call__(self, name_format: int, buffer: Any, size: Any) -> bool:
+        self.calls.append((name_format, buffer is None))
+        if not self.works:
+            return False
+        if buffer is None:
+            # Too small a buffer: the size needed comes back with the null.
+            size.contents.value = len(self.name) + 1
+            return False
+        if size.contents.value < len(self.name) + 1:
+            return False
+        buffer.value = self.name
+        size.contents.value = len(self.name)
+        return True
+
+
+def test_the_windows_account_is_asked_for_in_the_domain_name_form_in_two_calls() -> (
+    None
+):
+    api = FakeWindowsApi("CORP\\Alice")
+    assert windows_account(api) == "CORP\\Alice"
+    # Format 2 is DOMAIN\name; the first call has no buffer, the second has one.
+    assert api.calls == [(2, True), (2, False)]
+
+
+def test_a_windows_call_that_gives_no_name_is_an_error_not_a_guess() -> None:
+    with pytest.raises(OSError):
+        windows_account(FakeWindowsApi("CORP\\Alice", works=False))
+    # The error reaches the provider as unavailable.
+    provider = MachineUserProvider(lambda: windows_account(FakeWindowsApi("", False)))
+    with pytest.raises(Failure) as raised:
+        provider.current_link()
+    assert raised.value.kind is FailureKind.UNAVAILABLE

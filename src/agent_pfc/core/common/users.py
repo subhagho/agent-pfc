@@ -83,6 +83,10 @@ class UserProvider(Protocol):
     The machine user is the default. A source of organisation users, such as a
     single sign-on login, stands in for it without any change to these types.
     Raises an unavailable Failure when it cannot say.
+
+    A user id is stored and sent, so a provider returns only text that UTF-8 can
+    encode. UserId does not check this, because it is not a rule of what a user
+    id is; the machine-user provider refuses a name that fails it.
     """
 
     def current_link(self) -> UserLink: ...
