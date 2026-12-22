@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1797877485881-qj8yss",
+    "runId": "wf-1797931263943-hoq4qs",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-21T18:29:10.120Z",
+    "createdAt": "2026-12-22T09:24:32.056Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 264036,
+    "elapsedMs": 207888,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
@@ -29,9 +29,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "65e7cf3cc4a934e44e823ebf299659ebcc005348ff949d411d227e28901a347c",
-        "at": "2026-12-21T18:29:10.192Z",
+        "number": 2,
+        "contentHash": "f0fbfdc25f737763c0bd77d020b2e30d3d0ebabc2d78a98bf09e4e4f753e96a8",
+        "at": "2026-12-22T09:24:32.156Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,25 +40,25 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-21T18:40:36.103Z"
+        "at": "2026-12-22T09:36:50.867Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
-    }
+    },
+    "revision": 2
   },
   "body": {
     "summary": {
-      "prose": "This story makes sure a caller sees only what their scope allows, and proves it. It closes the two reads that took no eligibility (the list of official names, and the search for similar entries in one scope), refuses to open a store whose mode does not accept personal entries when its directory already holds some, and adds one shared suite that checks every read of every port, on both the in-memory store and the LanceDB store, against the single rule Eligibility.includes. The suite covers global, project, module and personal entries of several projects and users, user ids that differ only in letter case, and phrases shared by several projects.",
+      "prose": "This story makes sure a caller sees only what their scope allows, and proves it. It gives the list of official names an eligibility, so no entry read is left outside the rule, and it refuses to open a store whose mode does not accept personal entries when the directory already holds some. It then adds one shared suite that runs every read of every port, on the in-memory store and the LanceDB store, against the single rule Eligibility.includes, with global, project, module and personal entries of several projects and users, user ids that differ only in letter case, and phrases shared by several projects. A table of reads fails when a read is added without a place in it or takes no eligibility.",
       "audience": "technical"
     },
     "hldContextSlice": {
@@ -240,7 +240,7 @@
             {
               "name": "holds_personal",
               "type": "bool",
-              "purpose": "Whether the directory being opened already holds at least one personal entry, active or retired.",
+              "purpose": "Whether the directory being opened already holds at least one personal entry, active, retired or in history.",
               "optional": false
             }
           ],
@@ -251,18 +251,18 @@
           "errors": [
             {
               "type": "Failure(invalid_configuration)",
-              "condition": "settings does not accept personal entries and holds_personal is true; the message names the setting 'mode' and never repeats a user id or an entry."
+              "condition": "settings does not accept personal entries and holds_personal is true; the message names the setting 'mode' and never repeats a user id or an entry"
             },
             {
               "type": "Failure(invalid_input)",
-              "condition": "settings is not a StoreSettings or holds_personal is not a bool."
+              "condition": "settings is not a StoreSettings or holds_personal is not a bool"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "A mode that accepts personal entries never fails, whatever the directory holds.",
-            "A mode that does not accept them fails exactly when personal entries are held.",
-            "The function reads no file and no store; it is pure."
+            "A mode that accepts personal entries never fails, whatever the directory holds",
+            "A mode that does not accept them fails exactly when personal entries are held",
+            "Reads no file and no store; pure; lives in core/common/store_mode.py, the module s1 creates"
           ]
         },
         {
@@ -289,19 +289,20 @@
           "errors": [
             {
               "type": "Failure(invalid_configuration)",
-              "condition": "The directory holds personal entries and the mode does not accept them (from require_mode_fits)."
+              "condition": "The directory holds personal entries and the mode does not accept them (from require_mode_fits)"
             },
             {
               "type": "Failure(backend_failed)",
-              "condition": "The directory cannot be read (as in s1)."
+              "condition": "The directory cannot be read (as in s1)"
             }
           ],
           "preconditions": [
-            "As in s1: the format check has passed."
+            "As in s1: the format check has passed"
           ],
           "postconditions": [
-            "No read or write is served by a store that was refused.",
-            "The check looks at the entries table whatever the status of the rows, so a retired personal entry also refuses a server store."
+            "The format check and the pin read of s1 run first, then holds_personal, then require_mode_fits",
+            "No read or write is served by a store that was refused",
+            "The check looks at the entries table whatever the status of the rows, so a retired personal entry also refuses a server store"
           ]
         },
         {
@@ -310,20 +311,21 @@
           "parameters": [],
           "returns": {
             "type": "bool",
-            "meaning": "True when at least one row of the entries table or the history table has a personal scope."
+            "meaning": "True when at least one row of the current generation of the entries table, or of the history table, has a personal scope; false when neither table exists, as in a directory with no pin."
           },
           "errors": [
             {
               "type": "Failure(backend_failed)",
-              "condition": "The tables cannot be read."
+              "condition": "The tables cannot be read"
             }
           ],
           "preconditions": [
-            "The store is open."
+            "The store is open and the generation is read from store_meta, as in s1"
           ],
           "postconditions": [
-            "The answer comes from the user_key column with a limit of one row; it does not read entry text.",
-            "It is a method of the backend class, not of a port: callers outside the backend never see it."
+            "The answer comes from the user_key column with a limit of one row; it does not read entry text",
+            "A missing table counts as no row, so an empty directory opens in every mode",
+            "It is a method of the backend class, not of a port: callers outside the backend never see it"
           ]
         },
         {
@@ -339,69 +341,65 @@
           ],
           "returns": {
             "type": "tuple[str, ...]",
-            "meaning": "The official names of the active entries the eligibility includes, each once, in sorted order."
+            "meaning": "The official names of the active entries the eligibility includes, each once, sorted by their text."
           },
           "errors": [
             {
               "type": "Failure(backend_failed)",
-              "condition": "The store cannot be read."
+              "condition": "The store cannot be read"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "A name that only an entry outside the eligibility carries is not returned, whatever the project.",
-            "A name carried by an included entry and an excluded one is returned once.",
-            "A retired entry's names are not returned."
+            "The names are decoded from entry_json of the visible active entries, as written, because names_text is lower-cased and lossy",
+            "A name that only an entry outside the eligibility carries is not returned, whatever the project",
+            "A name carried by an included entry and an excluded one is returned once",
+            "A retired entry's names are not returned"
           ]
         },
         {
-          "name": "EntrySearch.nearest_in_scope",
-          "signature": "def nearest_in_scope(self, eligibility: Eligibility, scope: ScopeKey, vector: StoredVector, limit: int) -> tuple[ScoredEntry, ...]",
+          "name": "NamesRequest",
+          "signature": "@dataclass(frozen=True, kw_only=True) class NamesRequest: version: ContractVersion; project: ProjectId; modules: tuple[str, ...] = (); user: UserId | None = None",
           "parameters": [
             {
-              "name": "eligibility",
-              "type": "Eligibility",
-              "purpose": "Whose view this is.",
+              "name": "version",
+              "type": "ContractVersion",
+              "purpose": "The wire version, unchanged in number: the new fields are optional.",
               "optional": false
             },
             {
-              "name": "scope",
-              "type": "ScopeKey",
-              "purpose": "The one scope to look in; replaces the scope argument of similar.",
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The project, as before.",
               "optional": false
             },
             {
-              "name": "vector",
-              "type": "StoredVector",
-              "purpose": "The vector of the new entry.",
-              "optional": false
+              "name": "modules",
+              "type": "tuple[str, ...]",
+              "purpose": "The module paths that apply; empty means entries of the project and the global ones only.",
+              "optional": true
             },
             {
-              "name": "limit",
-              "type": "int",
-              "purpose": "How many entries at most; at least one.",
-              "optional": false
+              "name": "user",
+              "type": "UserId | None",
+              "purpose": "The user whose personal entries apply; none means no personal entry.",
+              "optional": true
             }
           ],
           "returns": {
-            "type": "tuple[ScoredEntry, ...]",
-            "meaning": "The active entries whose scope key equals scope, nearest first, each scored with its cosine similarity."
+            "type": "NamesRequest",
+            "meaning": "A request from which the memory server builds an Eligibility(project, modules, user)."
           },
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "limit is below one, or eligibility does not include scope; the message names 'scope' and never repeats it."
-            },
-            {
-              "type": "Failure(backend_failed)",
-              "condition": "The store cannot be read."
+              "condition": "modules is not a tuple of relative paths or user is not a UserId (the same checks as Eligibility)"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "The scope and status filters are applied before the nearest are taken, so entries of other scopes take no place.",
-            "A personal scope is matched on the lower-cased user, as every other read.",
-            "It replaces EntryStore.similar; Matches is not used."
+            "A request built without modules and user keeps its earlier meaning and its encoding",
+            "NamesResponse is unchanged"
           ]
         }
       ]
@@ -410,7 +408,7 @@
       {
         "entity": "EntryStore",
         "change": "field-modify",
-        "details": "names takes an Eligibility instead of a ProjectId and returns the names of the entries it includes. It is the only change to an existing member; no code calls it yet.",
+        "details": "names takes an Eligibility instead of a ProjectId and returns the names of the entries it includes. It is the only change to an existing member of EntryStore by this story; similar keeps the shape s3 gives it (an Eligibility first) and Matches stays. No code calls names yet.",
         "schemaDiff": "- def names(self, project: ProjectId) -> tuple[str, ...]\n+ def names(self, eligibility: Eligibility) -> tuple[str, ...]",
         "callSites": [
           "src/agent_pfc/core/common/storage.py",
@@ -418,23 +416,14 @@
         ]
       },
       {
-        "entity": "EntryStore",
-        "change": "field-remove",
-        "details": "similar is removed. Its exact-scope search becomes EntrySearch.nearest_in_scope, which takes an Eligibility and returns scored entries. s3 already removes Matches, which similar returned.",
-        "schemaDiff": "- def similar(self, scope: ScopeKey, lookup: Lookup, fetch_limit: int) -> Matches",
-        "callSites": [
-          "src/agent_pfc/core/common/storage.py",
-          "tests/test_storage_interfaces.py",
-          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md"
-        ]
-      },
-      {
-        "entity": "EntrySearch",
+        "entity": "NamesRequest",
         "change": "field-add",
-        "details": "Adds nearest_in_scope to the protocol that s3 defines. It is a read like the others of the protocol and takes an Eligibility first.",
-        "schemaDiff": "+ def nearest_in_scope(self, eligibility, scope, vector, limit) -> tuple[ScoredEntry, ...]",
+        "details": "The wire request gains optional modules and user in the current wire version, so a server can build the Eligibility; a request without them keeps its earlier meaning. NamesResponse is unchanged.",
+        "schemaDiff": "NamesRequest: + modules: tuple[str, ...] = (), + user: UserId | None = None",
         "callSites": [
-          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md"
+          "src/agent_pfc/core/common/contract_query.py",
+          "tests/test_contract_requests.py",
+          "tests/test_contract_wire.py"
         ]
       },
       {
@@ -448,7 +437,7 @@
       {
         "entity": "READ_SURFACE",
         "change": "new",
-        "details": "A table in tests/test_read_surface.py that lists every public read method of the store classes and ports (EntryLookup, EntrySearch, GraphReader, EntryStore, ProjectRegistry, LanceStore and the in-memory store) and how each is scoped: 'eligibility' for a method that takes an Eligibility and returns entries, names, edges or phrases of entries; 'registry' for ProjectRegistry reads; 'internal' for reads that return no entry content, with a reason. A public method not in the table, or an entry-bearing method with no eligibility parameter, fails the test.",
+        "details": "A table in tests/test_read_surface.py that lists every public read method of the store classes and ports (EntryLookup including entries, EntrySearch, GraphReader including phrases and index_is_current, EntryStore including similar and names, ProjectRegistry, LanceStore and the in-memory store) and how each is scoped: 'eligibility' for a method that takes an Eligibility and returns entries, names, edges or phrases of entries; 'registry' for ProjectRegistry reads; 'internal' for reads that return no entry content, with a reason. A public method not in the table, or an entry-bearing method with no eligibility parameter, fails the test.",
         "callSites": [
           "tests/test_storage_interfaces.py",
           "tests/protocol_checks.py"
@@ -457,7 +446,7 @@
       {
         "entity": "VisibilityWorld",
         "change": "new",
-        "details": "A test fixture in tests/visibility_checks.py: one fixed population of entries (global; project A and project B; modules A/x and A/y; personal entries of alice written as Alice and of bob; entries behind phrases shared by several projects) written through apply into any store, a matrix of callers (each project, module list and user, one with another letter case, one with no user), and expected_ids(world, eligibility), the oracle computed only from Eligibility.includes over the entries' scope keys.",
+        "details": "A test fixture in tests/visibility_checks.py: one fixed population of entries (global; project A and project B; modules A/x and A/y; personal entries of alice written as Alice and of bob; one personal entry of a namespaced id written as DOMAIN\\Alice; entries behind phrases shared by several projects) written through apply into any store, a matrix of callers (each project, module list and user, one with another letter case, one with no user), and expected_ids(world, eligibility), the oracle computed only from Eligibility.includes over the entries' scope keys.",
         "callSites": [
           "tests/project_builders.py",
           "tests/test_projects.py",
@@ -470,37 +459,37 @@
       {
         "contractId": "sc1",
         "role": "consumes",
-        "howDetails": "Relies on plan_change refusing a personal addition when the mode does not accept it, and proves it for each mode with the write path of s1; it adds no write path and changes no failure of apply. The check at open is a read of what the directory holds."
+        "howDetails": "Relies on plan_change refusing a personal addition when the mode does not accept it, and proves it for each mode with the write path of s1; it adds no write path and changes no failure of apply. The order of checks in apply is s1's (unchanged or out_of_sequence, then the identity pin, then ids, scopes and mode), so every mode test uses vectors of the pinned identity. The check at open is a read of what the directory holds."
       },
       {
         "contractId": "sc2",
         "role": "consumes",
-        "howDetails": "Eligibility.includes is the oracle and the rule is unchanged. s5 adds require_mode_fits to the store_mode.py module that s1 creates, and a call to it in open_store; both are additions to s1's definitions and are recorded as an open question."
+        "howDetails": "Eligibility.includes is the oracle and the rule is unchanged. s5 adds require_mode_fits to the store_mode.py module that s1 creates, and a call to it in open_store with the answer of holds_personal; both are additions to s1's definitions and are recorded as an open question and as a method-add amendment proposal."
       },
       {
         "contractId": "sc3",
         "role": "consumes",
-        "howDetails": "Reads GraphReader.neighbours as designed and checks that an edge shared by several projects is followed while an entry behind it is shown only if the eligibility includes it; no port or field of s2 changes."
+        "howDetails": "Reads GraphReader.neighbours, phrases and index_is_current as s2 designed and checks that an edge shared by several projects is followed while an entry or phrase behind it is shown only if the eligibility includes it; no port or field of s2 changes."
       }
     ],
     "errorPaths": {
       "errorCases": [
         {
           "scenario": "A server store is opened on a directory that holds personal entries, written earlier by a local store",
-          "detection": "open_store calls LanceStore.holds_personal, which asks the entries and history tables for one row with a user_key set, and passes the answer with the settings to require_mode_fits, which compares it with accepts_personal.",
+          "detection": "open_store calls LanceStore.holds_personal, which asks the current generation of the entries table and the history table for one row with a user_key set, and passes the answer with the settings to require_mode_fits, which compares it with accepts_personal.",
           "response": "A Failure of kind invalid_configuration that names the setting 'mode' and not a user or an entry; no store object is returned, so nothing is read or written.",
           "userImpact": "The memory server does not start in server mode on that directory; the message says the mode and the directory do not fit, and the user must use a local mode or a different directory.",
           "recoverable": true
         },
         {
           "scenario": "A personal entry is offered to a store whose mode does not accept it",
-          "detection": "plan_change (s1) sees addition.entry.scope.key.is_personal while accepts_personal is false.",
-          "response": "As in s1: Failure(invalid_input) naming the field, nothing stored and the checkpoint not moved; this story adds a test for each mode and no new failure.",
+          "detection": "plan_change (s1) sees addition.entry.scope.key.is_personal while accepts_personal is false, after the unchanged or out_of_sequence decision and the identity pin check have passed.",
+          "response": "As in s1: Failure(invalid_input) naming the field, nothing stored and the checkpoint not moved; this story adds a test for each mode, built with vectors of the pinned identity so that this refusal and not the identity refusal is what is proved.",
           "userImpact": "The indexer rejects the change; a server never holds a personal entry.",
           "recoverable": true
         },
         {
-          "scenario": "nearest_in_scope is called with a scope the eligibility does not include, for example another user's personal scope",
+          "scenario": "similar, nearest_entries or entries_named is called with a scope the eligibility does not include, for example another user's personal scope",
           "detection": "The method calls Eligibility.includes(scope) before it reads anything and finds it false.",
           "response": "Failure(invalid_input) naming 'scope', without repeating the scope; nothing is read.",
           "userImpact": "The caller learns only that it may not look there; no entry or count of the other scope is revealed.",
@@ -508,9 +497,16 @@
         },
         {
           "scenario": "holds_personal or a read cannot read the tables",
-          "detection": "The LanceDB call raises, and the backend wraps it as a Failure.",
+          "detection": "The LanceDB call raises, and the backend wraps it as a Failure; a table that does not exist is not a failure and counts as no row.",
           "response": "Failure(backend_failed) from the read or from open_store; open_store does not guess an answer, so a store whose directory cannot be inspected is not opened.",
           "userImpact": "The server does not start, or the search fails, with a backend message; nothing is shown that the rule has not checked.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A NamesRequest carries modules that are not relative paths, or a user that is not a UserId",
+          "detection": "NamesRequest.__post_init__ runs the same checks as Eligibility on modules and user.",
+          "response": "Failure(invalid_input) naming 'modules' or 'user'; the server builds no Eligibility.",
+          "userImpact": "The caller is told which field is wrong and sends the request again.",
           "recoverable": true
         },
         {
@@ -532,7 +528,7 @@
         },
         {
           "input": "A caller whose eligibility has no user",
-          "expected": "No personal entry is returned by any read, and nearest_in_scope refuses a personal scope."
+          "expected": "No personal entry is returned by any read, and similar and the scope argument refuse a personal scope."
         },
         {
           "input": "A project B caller reads through a phrase shared with project A",
@@ -540,7 +536,11 @@
         },
         {
           "input": "A phrase indexes only entries the caller may not see",
-          "expected": "neighbours returns no entry edge for it and no entry is returned; the phrase key is used inside retrieval and never appears in a result."
+          "expected": "phrases does not return it and neighbours returns no edge for it, so no entry is returned and the phrase does not show that a hidden entry exists."
+        },
+        {
+          "input": "A phrase-to-phrase edge made from an entry the caller may not see",
+          "expected": "neighbours returns the edge only when both phrases lead to at least one visible entry, so the edge is not returned if either end is visible only through hidden entries."
         },
         {
           "input": "A global entry and a project entry share a phrase and a caller of a third project reads",
@@ -551,8 +551,8 @@
           "expected": "The directory is refused, because the check counts rows of any status and of the history table too."
         },
         {
-          "input": "An empty directory opened in any mode",
-          "expected": "It opens; holds_personal is false and require_mode_fits accepts every mode."
+          "input": "An empty directory, or one with no pin, opened in any mode",
+          "expected": "It opens; the tables do not exist, holds_personal is false and require_mode_fits accepts every mode."
         },
         {
           "input": "A local store opened as server_plus_local",
@@ -560,10 +560,14 @@
         },
         {
           "input": "names called by two callers whose projects carry the same official name",
-          "expected": "Each gets the name once, from the entries each is allowed to see; a name carried only by the other project or by another user's personal entry is not returned."
+          "expected": "Each gets the name once, from the entries each is allowed to see, spelled as written; a name carried only by the other project or by another user's personal entry is not returned."
         },
         {
-          "input": "nearest_in_scope for a module scope whose path is not among the eligibility's modules",
+          "input": "names with two visible entries that carry PostgreSQL and postgresql",
+          "expected": "Both spellings are returned, since names are returned as written and de-duplicated by exact text only."
+        },
+        {
+          "input": "similar for a module scope whose path is not among the eligibility's modules",
           "expected": "Failure(invalid_input) naming 'scope'; the same module scope with the path listed returns only the entries of that module key."
         },
         {
@@ -573,12 +577,16 @@
         {
           "input": "Reads through the in-memory store and the LanceDB store over the same world",
           "expected": "Every read returns the same ids for the same eligibility, and both equal the oracle."
+        },
+        {
+          "input": "retrieve over the store with the default settings, where the walk depth is zero",
+          "expected": "Only entries the oracle allows are returned; the walk and the preferred filter are proved by s4, which builds after this story."
         }
       ],
       "invariantsToPreserve": [
         {
           "text": "Reads return global entries and the caller's own project, module and personal entries, and scope does not affect ranking.",
-          "source": "c1"
+          "source": "c4"
         },
         {
           "text": "Personal entries are never sent to the server and are returned only to the user they belong to.",
@@ -587,6 +595,10 @@
         {
           "text": "A user id is kept exactly as detected and compared on lower-cased text; nothing hashes or derives it.",
           "source": "c7"
+        },
+        {
+          "text": "Core logic does no I/O and the storage library is imported only by its backend package, so the mode rule is pure and the table query is inside the backend.",
+          "source": "c10"
         }
       ]
     },
@@ -597,27 +609,27 @@
           "purpose": "One suite that runs the visibility checks against the in-memory store and the LanceDB store over the same world, so both are held to the one rule and to each other.",
           "subjects": [
             "tests/visibility_checks.py: VisibilityWorld, the caller matrix and the oracle expected_ids built only from Eligibility.includes",
-            "every entry read: entry, entries, active_entries, nearest_entries, entries_named, nearest_in_scope, names",
-            "neighbours over phrases shared by entries of several projects, a global entry and personal entries",
-            "retrieve over the store for each caller, with the walk on, returns only entries the oracle allows",
+            "every entry read of both stores: entry, entries, active_entries, nearest_entries and entries_named (with and without the scope argument), similar, names",
+            "GraphReader.neighbours, phrases and index_is_current over phrases shared by entries of several projects, a global entry and personal entries; a phrase and a phrase-to-phrase edge that only hidden entries lead to are not returned",
+            "Retrieval.retrieve for each caller with the default settings (walk depth zero) returns only entries the oracle allows",
             "a personal entry written under one letter case and read under others, including DOMAIN\\Alice read as domain\\alice",
             "a caller with no user",
-            "the same ids from both stores for the same caller"
+            "the same ids from both stores for the same caller",
+            "names returns the official names as written, once each, sorted, from visible active entries only"
           ],
           "fixturesNeeded": [
             "tests/visibility_checks.py",
             "the in-memory store and a LanceDB store in a temporary directory, as in s1's tests/test_store_contract.py",
-            "a fake embedder from tests/fake_embedder.py for the vectors"
+            "tests/fake_embedder.py for the vectors"
           ]
         },
         {
           "level": "integration",
           "purpose": "Prove the mode rules end to end: the write refusal for each mode and the check when a directory is opened.",
           "subjects": [
-            "a personal addition is refused by server and accepted by local and server_plus_local, with nothing stored and the checkpoint unmoved on refusal",
+            "a personal addition is refused by server and accepted by local and server_plus_local, with nothing stored and the checkpoint unmoved on refusal, using vectors of the pinned identity",
             "open_store on a directory written by a local store: accepted as local and server_plus_local, refused as server, also when the only personal entry is retired or in history",
-            "an empty directory opens in every mode",
-            "the in-memory store's constructor makes the same check"
+            "an empty directory and a directory with no pin open in every mode"
           ],
           "fixturesNeeded": [
             "a temporary directory written by a store opened in local mode"
@@ -625,12 +637,12 @@
         },
         {
           "level": "unit",
-          "purpose": "Prove the pure rule and the classification of reads.",
+          "purpose": "Prove the pure rule, the wire type and the classification of reads.",
           "subjects": [
-            "require_mode_fits for each mode with and without personal entries, and its two invalid-input cases",
+            "tests/test_store_mode.py: require_mode_fits for each mode with and without personal entries, and its two invalid-input cases",
+            "tests/test_contract_requests.py and tests/test_contract_wire.py: NamesRequest with and without modules and user keeps its earlier encoding, refuses a bad module path and a user that is not a UserId",
             "tests/test_read_surface.py: every public read method of each store class and port is in READ_SURFACE, and every entry-bearing method takes an eligibility parameter",
-            "no result type that leaves core/retrieval holds a phrase key (a scan of the field types of Retrieved, Preferred and ExceptionPair)",
-            "names and nearest_in_scope refuse or omit what the eligibility does not include"
+            "tests/test_read_surface.py: no type that leaves core/retrieval (Retrieved, Matches, ScoredEntry, Entry) has a field of the type PhraseRef, PhraseNode, PhraseMatch, Edge or NodeRef, found by scanning the field types; the types of s4 are added to the scan by s4's own tests"
           ],
           "fixturesNeeded": [
             "tests/protocol_checks.py for the protocol shapes"
@@ -641,7 +653,8 @@
           "purpose": "Keep the architecture rules and the pinned sets that this story touches.",
           "subjects": [
             "tests/test_architecture.py: core/common/store_mode.py imports no storage library and only the modules it may",
-            "tests/test_storage_interfaces.py and tests/test_storage_definitions.py: EntryStore without similar, names with an eligibility, EntrySearch with nearest_in_scope"
+            "tests/test_storage_interfaces.py and tests/test_storage_definitions.py: EntryStore with names taking an Eligibility and similar as s3 defines it, and no nearest_in_scope on EntrySearch",
+            "tests/test_settings.py and tests/test_config.py: StoreSettings keeps its fields and computed accepts_personal"
           ]
         }
       ],
@@ -652,8 +665,8 @@
             "tests/test_visibility.py::test_every_read_returns_only_what_the_eligibility_includes[memory]",
             "tests/test_visibility.py::test_every_read_returns_only_what_the_eligibility_includes[lancedb]",
             "tests/test_visibility.py::test_retrieve_returns_only_what_the_eligibility_includes",
-            "tests/test_read_surface.py::test_every_public_read_is_classified_and_takes_an_eligibility",
-            "tests/test_visibility.py::test_names_and_nearest_in_scope_respect_the_eligibility"
+            "tests/test_visibility.py::test_names_and_similar_respect_the_eligibility",
+            "tests/test_read_surface.py::test_every_public_read_is_classified_and_takes_an_eligibility"
           ]
         },
         {
@@ -670,15 +683,17 @@
             "tests/test_store_mode.py::test_a_personal_entry_is_refused_by_server_and_accepted_by_local_modes",
             "tests/test_store_mode.py::test_require_mode_fits_refuses_exactly_when_personal_entries_are_held",
             "tests/test_store_lancedb.py::test_open_store_refuses_a_directory_with_personal_entries_in_server_mode",
-            "tests/test_store_lancedb.py::test_open_store_counts_retired_and_history_rows"
+            "tests/test_store_lancedb.py::test_open_store_counts_retired_and_history_rows",
+            "tests/test_store_lancedb.py::test_a_directory_with_no_pin_opens_in_every_mode"
           ]
         },
         {
           "criterionId": "ac4",
           "provingTests": [
             "tests/test_visibility.py::test_a_shared_phrase_is_followed_but_only_included_entries_are_shown",
-            "tests/test_visibility.py::test_a_phrase_that_indexes_only_hidden_entries_returns_nothing",
-            "tests/test_read_surface.py::test_no_result_type_that_leaves_retrieval_holds_a_phrase_key"
+            "tests/test_visibility.py::test_a_phrase_that_leads_only_to_hidden_entries_is_not_returned",
+            "tests/test_visibility.py::test_a_phrase_to_phrase_edge_needs_both_ends_visible",
+            "tests/test_read_surface.py::test_no_type_that_leaves_retrieval_holds_a_phrase_reference"
           ]
         }
       ],
@@ -688,72 +703,73 @@
       {
         "id": "a1",
         "name": "Close the open reads, check the mode at open, and prove the whole read surface with one shared suite",
-        "oneLineSummary": "Give names and similar an Eligibility, refuse a directory that holds personal entries in a mode that does not accept them, and add a world-based visibility suite plus a read-surface registry that both stores must pass.",
-        "approach": "Three parts. First, the two reads outside the rule are reshaped: EntryStore.names takes an Eligibility instead of a project, and EntryStore.similar is replaced by EntrySearch.nearest_in_scope(eligibility, scope, vector, limit), which returns scored entries and refuses a scope the eligibility does not include; Matches is not needed. Second, a pure function in core/common/store_mode.py, require_mode_fits(settings, holds_personal), is called by open_store (and the in-memory store's constructor) with the answer of a backend method holds_personal(), so a directory with personal entries is refused by a store whose mode does not accept them. Third, the proof, written once and run on both stores: tests/visibility_checks.py builds one population (global, two projects, two modules, personal entries of two users including one written in a different letter case, entries behind shared phrases) and a matrix of callers, computes the expected ids from Eligibility.includes alone, and checks each read of each port against it; tests/test_read_surface.py lists every public read method of the store classes with how it is scoped and fails when a method is not listed or an entry-bearing method has no eligibility parameter. A structural test checks that no result type that leaves core/retrieval holds a phrase key.",
+        "oneLineSummary": "names takes an Eligibility, similar keeps its shape from s3, a pure mode check runs at open, and one world-based suite plus a read-surface table hold both stores to Eligibility.includes.",
+        "approach": "Three parts. First, the one read outside the rule that s5 owns is reshaped: EntryStore.names takes an Eligibility instead of a project and decodes the official names from entry_json of the visible active entries; NamesRequest gains optional modules and user so a server can build the Eligibility; similar is already given an Eligibility by s3 and only gets tests here. Second, a pure function require_mode_fits(settings, holds_personal) in core/common/store_mode.py is called by open_store with the answer of the backend method LanceStore.holds_personal(), which reads the current generation of the entries table and the history table and treats a missing table as none, so a directory holding personal entries is refused by a mode that does not accept them; the in-memory store has no directory and keeps only the write refusal of plan_change. Third, the proof, written once and run on both stores: tests/visibility_checks.py builds one population (global, two projects, two modules, personal entries of two users with one written in another letter case, entries behind shared phrases) and a matrix of callers, computes the expected ids from Eligibility.includes alone, and checks each read of each port against it; tests/test_read_surface.py lists every public read of the stores and ports in a table, classifies each, and fails on a read that is missing or takes no eligibility. Retrieve is checked with the walk off; the walk is proved by s4.",
         "pros": [
-          "Closes every read that was outside the rule, not only the ones the tests would have reached",
-          "One oracle (Eligibility.includes) and one suite for both stores, so the fake cannot drift from LanceDB",
-          "The read-surface registry makes a future read without an eligibility fail a test",
-          "A server store cannot serve a directory that a local store filled with personal entries",
-          "No new port beyond replacing similar, which no code calls"
+          "Every read of every port is held to the one rule and to the other store (ac1, ac2, ac4, k7, k12)",
+          "The mode rule is one pure function plus one backend query, so a server can never serve personal entries from a local directory (ac3, k10)",
+          "A new read cannot be added without a place in the table, so the proof does not rot",
+          "Adds nothing to s3's ports, since similar and the scope argument stay as s3 defines them"
         ],
         "cons": [
-          "Changes definitions of s1 (open_store, store_mode.py), s2 (nothing) and s3 (replaces similar), so the amendment question grows",
-          "The registry is a list that must be kept by hand when a method is added",
-          "A suite over a large population makes the LanceDB run slower"
+          "The suite and table are test code that must be kept in step with the ports",
+          "names decodes entry_json for every visible active entry, which is a full read of visible entries",
+          "NamesRequest changes the wire shape (additive, optional fields)"
         ],
         "costEstimate": "M"
       },
       {
         "id": "a2",
         "name": "Proof only",
-        "oneLineSummary": "Add the visibility suite and the read-surface registry and leave names, similar and the open-time check as recorded gaps.",
-        "approach": "Write tests/visibility_checks.py and tests/test_read_surface.py as in a1 and run them on both stores, but do not change names, similar or open_store. The registry records names and similar as reads that are outside the rule and marks them as known gaps; the missing mode check at open is an open question for s9, which opens the store for each mode.",
+        "oneLineSummary": "Add the visibility suite and the read-surface table, and leave names and the open-time mode check as recorded gaps.",
+        "approach": "Write tests/visibility_checks.py and tests/test_read_surface.py as in a1 and run them on both stores, but do not change names or open_store. The table records names as a read outside the rule and marks it as a known gap; the missing mode check at open is an open question for s9, which opens the store for each mode.",
         "pros": [
-          "The smallest change: tests only, no change to anyone's definitions",
-          "Nothing in s1, s2 or s3 is reopened"
+          "Cheapest: no change to any signature or to the wire shape",
+          "The proof of every other read is still complete"
         ],
         "cons": [
-          "Leaves two reads that can show another user's personal names or entries once a caller exists",
-          "Leaves a server store able to serve personal entries from a directory a local store wrote, which the story's third criterion exists to prevent",
-          "A known gap in the registry is a test that passes while the rule is broken"
+          "names stays outside the rule and the table accepts the gap (partial on ac1, k7)",
+          "A server store could serve personal entries written to the directory by a local store (partial on ac3, k10)"
         ],
         "costEstimate": "S",
-        "reasonRejected": "Cheapest, but it violates k7: names and similar stay outside the rule and a registry marks them as accepted gaps, and a server store would serve personal entries from a directory a local store filled (partial on ac1, ac3 and k10)."
+        "reasonRejected": "Cheapest, but it leaves names and the mode check as accepted gaps: ac1, ac3, k7 and k10 are only partly met, and a server could open a directory that holds personal entries."
       },
       {
         "id": "a3",
         "name": "Bind the eligibility once in a scoped view",
-        "oneLineSummary": "Every read goes through a view object made with one Eligibility, so no read method takes one and none can be called without it.",
+        "oneLineSummary": "Every read goes through a view made with one Eligibility, so no read method takes one and none can be called without it.",
         "approach": "A new class in core/common wraps a store and an Eligibility and offers the read methods without an eligibility parameter; the raw store reads are kept only for the indexer. Callers receive only the view. Retrieval, the walk and the filter would take the view instead of the store and the eligibility.",
         "pros": [
-          "A caller cannot forget the eligibility, by construction",
-          "One place to log or count reads"
+          "Strong by construction: no read can be called without a scope"
         ],
         "cons": [
-          "Changes the signature of every read that s1, s2, s3 and s4 designed and that retrieval passes an eligibility to",
-          "The raw reads still exist for the indexer, so the registry and the suite are needed anyway",
-          "Adds a layer nobody asked for; the explicit parameter is already the project's way and is already tested by the oracle"
+          "Rewrites the read signatures of s1 to s3, which are approved (partial on sc2 and sc3)",
+          "The suite and the open-time check are still needed (partial on ac3)",
+          "Cost L for no new capability"
         ],
         "costEstimate": "L",
-        "reasonRejected": "Strong by construction but costs L: it rewrites the read signatures of s1 to s4 (partial on sc2 and sc3), and the suite and the open-time check are still needed (partial on ac3)."
+        "reasonRejected": "Strong by construction, but it rewrites signatures that s1 to s3 have approved (sc2, sc3 and k11 partly met), still needs the suite and the open-time check, and costs L."
       }
     ],
     "chosenAlternative": "a1",
     "openQuestions": [
-      "HLD amendment. This LLD changes definitions that s1, s2 and s3 own: it adds require_mode_fits to s1's store_mode.py and a call to it, with a holds_personal query, in s1's open_store; it gives EntryStore.names an Eligibility; and it removes EntryStore.similar and adds EntrySearch.nearest_in_scope to s3's port. s3's LLD removes Matches but leaves similar, which returned it, so one of the two had to change. No amendment is filed; the user decides whether to file one, as for the s1 to s4 refinements.",
-      "The proof holds for entries, names and edges. ProjectRegistry.projects returns every registered project, with its paths, to any caller; this LLD treats the registry as outside the entry visibility rule and registers it as 'registry' in the read-surface table. Whether a server should show a caller only the projects that caller may see belongs to the sync and server work (module 6 and later).",
-      "Phrase edges are shared across projects (L5), so a phrase-to-phrase edge that a model created from one project's or one user's entry can be followed by another caller's walk, which then reaches only entries that caller may see. No text or entry is leaked, but the existence of the edge is derived from an entry the caller cannot see. L12 (each edge traced to its entries) is Proposed; if it is agreed, the edge could be filtered by the entries it came from.",
-      "The phrases table keeps the normalized phrase text as its key. No result type that leaves core/retrieval carries a phrase key, and a test scans for it, but nearest_phrases itself takes no eligibility and returns keys to its caller inside the core. A later port that exposes phrases beyond retrieval must filter them by the entries behind them.",
-      "Opening a directory in a mode that does not accept personal entries is refused, not repaired. Whether a user may move a local store to a server by removing its personal entries first, and how, is not designed here; s9 opens the store for each mode and should state it.",
-      "An id that already exists in another scope is refused with the same failure as any other used id, so a writer can learn that an id exists. Ids are written only by the indexer thread, so no caller reaches this; it is noted for the server mode where several users' sessions feed one indexer."
+      "HLD amendment: sc2's sketch has only the setting. This story adds the pure rule require_mode_fits(settings, holds_personal) to core/common/store_mode.py and a call to it in open_store; the proposal filed in step s5 of this run is a sharedContract.methodAdd on sc2. Check that its record exists before approval. No other HLD change is proposed here; the sc2 sketch of Visibility is already served by Eligibility.includes.",
+      "This story changes what s1 defines: open_store calls holds_personal and require_mode_fits after the pin read, and store_mode.py gains require_mode_fits. If s1 is built before s5, both land in a later change to s1's files; they are additive and no s1 test changes.",
+      "The earlier s5 design removed EntryStore.similar and added EntrySearch.nearest_in_scope. The cross review reverses it: similar stays with an Eligibility first, as s3 defines it, and nearest_in_scope does not exist. This LLD replaces that design and the READ_SURFACE and the visibility suite are written for the surface s3 approved.",
+      "DuplicateCheckRequest carries a project and a candidate only. The Eligibility for similar has to be built from the project, the candidate's own scope (its modules, and its user when the scope is personal), and the same rule as NamesRequest; whether the wire type should instead gain optional modules and user, as NamesRequest does, is left to module 5's design. This story does not change DuplicateCheckRequest.",
+      "holds_personal reads the current generation of the entries table and the history table. If s6 is built so that the generation is chosen differently, this method follows s6's definition of the current generation; it must not read a generation that a replace-all step has not yet made current.",
+      "The visibility suite runs retrieve with the walk off, as s4 sets the default depth to zero. The walk and the preferred-only filter add reads of their own through GraphReader.neighbours and are held to the same oracle by s4's tests, which extend READ_SURFACE and the scan of result types.",
+      "The name list returned by names is spelled as written and is de-duplicated by exact text only, so PostgreSQL and postgresql are both returned. Whether a caller wants them folded is left to module 5.",
+      "Audit items cd1, dm1, ep3 and ts2 passed only in part: require_mode_fits, LanceStore.holds_personal, tests/visibility_checks.py, tests/test_read_surface.py and tests/test_store_mode.py are new names that no analysis can find yet, and the invariants cite requirements and the project convention because the store does not exist. Check them when built.",
+      "Audit items sbdry3 and sbdry5 passed in part: the mode check at open and names with an eligibility are additions to what sc2 and the EntryStore sketch say. They are stated here and recorded as the sc2 method-add proposal; none changes the framework.",
+      "Stale generated diagrams: this LLD authors no ER, sequence or component definition, since the changes are prose and tables, so any er-model or sequence-diagram html files beside the earlier s5 LLD describe the old design and should be removed or regenerated."
     ]
   },
   "citations": [
     {
       "id": "c1",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#7-the-entry-and-its-scope"
+      "ref": "docs/REQUIREMENTS.md#7-service-and-storage"
     },
     {
       "id": "c4",
@@ -776,34 +792,44 @@
       "ref": "src/agent_pfc/core/common/users.py"
     },
     {
+      "id": "c8",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#13-modules-to-design"
+    },
+    {
       "id": "c10",
       "kind": "convention",
       "ref": "CLAUDE.md#coding-guidelines-non-negotiable"
     },
     {
+      "id": "c11",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/projects.py:50-85"
+    },
+    {
+      "id": "c12",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/contract_query.py:117-155"
+    },
+    {
       "id": "c13",
-      "kind": "prior-artifact",
-      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md"
+      "kind": "analyze-bundle",
+      "ref": "s1 bundle 2: the reads that take no eligibility today and the wire types that carry them"
     },
     {
       "id": "c14",
       "kind": "prior-artifact",
-      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S002/LLD.md"
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md"
     },
     {
       "id": "c15",
       "kind": "prior-artifact",
-      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md"
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S002/LLD.md"
     },
     {
       "id": "c16",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/projects.py"
-    },
-    {
-      "id": "c17",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/entries.py"
+      "kind": "prior-artifact",
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md"
     }
   ]
 }
