@@ -1,0 +1,944 @@
+{
+  "meta": {
+    "workflow": "design.story",
+    "runId": "wf-1797915858441-k9jpxo",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T05:08:10.785Z",
+    "attribution": {
+      "outputs": [
+        {
+          "role": "(client)",
+          "tier": "core",
+          "runner": "cli-claude",
+          "model": "unknown"
+        }
+      ]
+    },
+    "elapsedMs": 232056,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "epicHash": "5579d26c8d62e65f",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "storyId": "s8",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "hldEffectiveHash": "1f56ef3cc6165e8f3859c65f5de6a148b2440a2b8f8a3010130121c14d0e7292",
+    "hldAmendmentsApplied": [],
+    "storyTitle": "Delete a removed project's memory",
+    "authoredBy": "controller",
+    "lifecycle": {
+      "status": "approved",
+      "revision": {
+        "number": 1,
+        "contentHash": "db83a2e1e37ac2cadcd92a6f4bb956a1ad72d12b3466e85e4d721b4a92b716bb",
+        "at": "2026-12-22T05:08:10.893Z",
+        "by": {
+          "id": "insrc:system",
+          "kind": "system",
+          "properties": {}
+        }
+      },
+      "signoffs": [],
+      "approval": {
+        "revision": 1,
+        "by": {
+          "id": "insrc:approval",
+          "kind": "system",
+          "properties": {}
+        },
+        "at": "2026-12-22T05:10:05.533Z"
+      }
+    },
+    "revision": 1,
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    }
+  },
+  "body": {
+    "summary": {
+      "prose": "This story makes deleting a project complete and repeatable. When the identity rules name a project whose last path is gone, the indexer thread calls delete_project: the project's phrases that lose all support, their edges, links and terms go first, then its entries rows, its history rows and last its project record. Entries are found by the project column of the entries and history tables, so project, module and personal entries and their history go and global entries and other projects stay. The ordering and the test for what belongs to the project are pure rules in core/maintenance, built on the removal rules of the compaction story; the call returns counts for the caller to record.",
+      "audience": "technical"
+    },
+    "hldContextSlice": {
+      "frameworkSummary": "Alternative a2: ports, pure policy and a thin backend. The protocols in src/agent_pfc/core/common (storage.py and new modules beside it) are reopened once to hold what the linking spec requires: entries and their history, shared phrase nodes, and edges that carry the 32-bit relationship word from relations.py, with batched reads of a node's neighbours. A new pure-logic package, core/retrieval, applies the rules of Q11 to Q14 and Q16 over those ports: the fetch and result limits and the count of what they cut, the optional score threshold, the walk with its best-path score and per-hop factor, the pairing of an exception with the rule it limits, and the preferred-only filter for competing entries. A second small pure package, core/maintenance, holds the rules for what compaction moves and purges, which phrases become orphans after a deletion, and in what order a project's data is deleted. The only package that imports LanceDB is a new backend package, core/store_lancedb, which implements the ports with tables, vector and keyword search and atomic changes. An in-memory implementation of the same ports lives in tests, and one shared contract test runs against both, so the backend is held to the rules by the same checks as the fake.",
+      "ownedContracts": [],
+      "consumedContracts": [
+        {
+          "id": "sc1",
+          "name": "Entry write contract",
+          "purpose": "How a change is applied: additions of active entries with their vectors, retirements, the session checkpoint, and the refusals. It reopens the existing Change, Addition, Retirement, ChangeResult and checkpoint definitions in core/common/storage.py once, adds the extension point for graph writes (an optional field with an empty default, so s2 adds no break), and fixes that the store pins one embedding identity for all vectors and refuses any other.",
+          "interfaceSketch": "interface Change { fromCheckpoint?: Checkpoint; toCheckpoint: Checkpoint; additions: Addition[]; retirements: Retirement[]; graph?: GraphChange /* added by sc3, default none */ }\ninterface Addition { entry: Entry /* status active */; vector: StoredVector; terms: Term[] }\ninterface ChangeResult { status: 'applied' | 'unchanged' | 'out_of_sequence'; checkpoint?: Checkpoint }\ninterface EntryWriter { apply(change: Change): ChangeResult; checkpoint(agent: string, sessionId: string): Checkpoint | null; entry(id: EntryId): Entry | null }\n/* Failures: invalid_input (not active, id used, fingerprint differs, personal entry in a mode that refuses it), backend_failed. Precondition: apply is called only by the indexer thread. Applying a change again after a failure leaves nothing stored twice. */",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s2",
+            "s3",
+            "s5",
+            "s6",
+            "s7",
+            "s8",
+            "s9"
+          ],
+          "assumptions": [
+            "c6",
+            "c1"
+          ]
+        },
+        {
+          "id": "sc2",
+          "name": "Store mode and visibility rule",
+          "purpose": "The one rule for which entries a caller may see, and the setting that says whether a store may hold personal entries. Eligibility and its includes rule already exist in core/common/projects.py; this contract fixes that every read goes through it and that the store mode is a setting, not a code path.",
+          "interfaceSketch": "type StoreMode = 'local' | 'server' | 'server_plus_local'\ninterface StoreSettings { mode: StoreMode; acceptsPersonal: boolean /* true for local and server_plus_local */ }\ninterface Eligibility { project: ProjectId; modules: string[]; user?: UserId } /* existing */\ninterface Visibility { includes(key: ScopeKey, eligibility: Eligibility): boolean } /* global, own project, own modules, own personal; user compared on lower-cased text */",
+          "ownedByStory": "s1",
+          "consumedByStories": [
+            "s3",
+            "s5",
+            "s8",
+            "s9"
+          ],
+          "assumptions": [
+            "c5",
+            "c7"
+          ]
+        },
+        {
+          "id": "sc3",
+          "name": "Phrase graph contract",
+          "purpose": "How shared phrases and edges are written and read. A phrase node is identified by its normalized text and held once for every project. An edge joins a phrase to an entry (index), or two phrases or two entries (meaning, history), and carries one relationship word built by relations.py. The read side returns the edges at a batch of nodes in one call, filtered by eligibility on the entries they reach, so a walk makes one call per hop.",
+          "interfaceSketch": "interface PhraseNode { key: string /* normalized text */; text: string; vector: StoredVector }\ninterface Edge { source: NodeRef; target: NodeRef; word: number /* 32-bit relationship word, built and read by relations.py */ }\ntype NodeRef = { kind: 'phrase'; key: string } | { kind: 'entry'; id: EntryId }\ninterface GraphChange { phrases: PhraseNode[]; edges: Edge[] } /* one entry's phrases and links, written in the same change as the entry */\ninterface GraphReader { neighbours(nodes: NodeRef[], eligibility: Eligibility): Edge[]; rebuildFromEntries(): void /* indexer thread only */ }\n/* Equal keys are one node. Edges are unique by source, target and word. No field names who or what an edge came from; provenance, if adopted, is a separate table that points at edges. */",
+          "ownedByStory": "s2",
+          "consumedByStories": [
+            "s3",
+            "s4",
+            "s5",
+            "s6",
+            "s7",
+            "s8"
+          ],
+          "assumptions": [
+            "c4",
+            "c6"
+          ]
+        },
+        {
+          "id": "sc5",
+          "name": "Maintenance and deletion contract",
+          "purpose": "How history is moved, purged and trimmed, and how a project's data is deleted. The pure maintenance rules decide what moves, what is due, what phrases are left without entries and in what order to delete; the backend does the writes. Both operations can be repeated after a failure.",
+          "interfaceSketch": "interface Maintenance { compact(now: string, purgeAfterDays?: number): CompactionResult; deleteProject(project: ProjectId): void } /* indexer thread only; repeating either completes it */\ninterface CompactionResult { movedToHistory: number; purged: number; versionsRemoved: number } /* existing */\ninterface MaintenanceRules { dueForPurge(retiredAt: string, now: string, purgeAfterDays?: number): boolean; orphanedPhrases(deleted: EntryId[], edges: Edge[]): string[] }",
+          "ownedByStory": "s7",
+          "consumedByStories": [
+            "s8"
+          ],
+          "assumptions": [
+            "c1",
+            "c2"
+          ]
+        }
+      ],
+      "boundary": {
+        "storyId": "s8",
+        "owns": [],
+        "depends": [
+          "sc1",
+          "sc2",
+          "sc3",
+          "sc5"
+        ],
+        "internal": "Deleting a project's entries, history and search data in the order the maintenance rules set, removing phrases left without entries, leaving global entries and other projects untouched, and completing after a failure."
+      },
+      "adjacentBoundaries": [
+        {
+          "storyId": "s1",
+          "owns": [
+            "sc1",
+            "sc2"
+          ],
+          "depends": [],
+          "internal": "The new backend package core/store_lancedb with its entries and history tables, the checkpoint and project tables, atomic application of a change and the single-writer precondition. The safe-name encoding of user ids and the SQL-free filter construction used by every query. The embedding identity pin. The in-memory implementation and the shared contract test that both implementations run. Also the architecture-table rows for core/store_lancedb, core/retrieval and core/maintenance, and the lancedb and Arrow dependencies. Because this is the XL story, the LLD should split its work into the reopened definitions, the backend skeleton and the contract test, without changing the Epic's graph."
+        },
+        {
+          "storyId": "s2",
+          "owns": [
+            "sc3"
+          ],
+          "depends": [
+            "sc1"
+          ],
+          "internal": "The phrases and edges tables, keying of phrases by normalized text, storing an entry's phrases and links in the same atomic change as the entry, the rebuild from stored entries, and the way the edge table leaves room for a provenance table later."
+        },
+        {
+          "storyId": "s3",
+          "owns": [
+            "sc4"
+          ],
+          "depends": [
+            "sc1",
+            "sc2",
+            "sc3"
+          ],
+          "internal": "Vector search over entries and phrases, keyword search over tagged names with loose matching and exact-first ranking, the fetch limits, the result limit, the optional threshold and the cut counts. The pure core/retrieval package begins here with the limits, ranking and cut rules."
+        },
+        {
+          "storyId": "s4",
+          "owns": [],
+          "depends": [
+            "sc3",
+            "sc4"
+          ],
+          "internal": "In core/retrieval: the walk over meaning edges with best-path score, per-hop factor and depth, the return of an exception with the rule it limits, and the preferred-only filter for competing entries (asking user's own entry first, then the latest stated). The filter is a pure function that module 6 also calls on merged results. Defaults for depth and factor are settings values, replaced after the quality story."
+        },
+        {
+          "storyId": "s5",
+          "owns": [],
+          "depends": [
+            "sc1",
+            "sc2",
+            "sc3"
+          ],
+          "internal": "Proving every read goes through the visibility rule, including reads through shared phrase edges, the case-insensitive treatment of user ids, and the refusal of personal entries by a store whose mode does not accept them."
+        },
+        {
+          "storyId": "s6",
+          "owns": [
+            "sc6"
+          ],
+          "depends": [
+            "sc1",
+            "sc3"
+          ],
+          "internal": "Refusal of vectors of another embedding identity on write and on search, and the replace-all step with its all-or-nothing behaviour."
+        },
+        {
+          "storyId": "s7",
+          "owns": [
+            "sc5"
+          ],
+          "depends": [
+            "sc1",
+            "sc3"
+          ],
+          "internal": "The pure maintenance rules in core/maintenance, the move of retired entries to history without vectors and phrase links, purging, removal of old table versions, and the scheduled call to compact through the indexer thread."
+        },
+        {
+          "storyId": "s9",
+          "owns": [],
+          "depends": [
+            "sc1",
+            "sc2"
+          ],
+          "internal": "Opening the store for each mode from settings, the written statement of what is built first and what each later mode needs, and a check against the ports that the sync, server and quality work can be added without a change to the stored shape."
+        }
+      ],
+      "rolloutPhase": "Phase D — Graph walk and project deletion",
+      "nonFunctional": {
+        "performance": "A search makes one vector search and one keyword search per lookup, each limited to the fetch limit (20 by default), and a walk makes one batched neighbour read per hop, so a walk of depth d costs d reads. Reads never wait for the writer: a reader sees the last committed table version.",
+        "security": "Personal entries are held only by a store whose mode accepts them and are returned only to the user they belong to. User ids never form part of table or file names and no query is built from raw user text; the encoded column draws on a fixed safe alphabet. The store holds no credentials and opens no network connection.",
+        "observability": "Each compaction and each project deletion records what it did as counts through the activity recorder in core/activity, and each refusal is a Failure that names the field at fault and never repeats the value.",
+        "durability": "A change is applied in one step including its phrases and edges, and its checkpoint advances only when everything is stored, so applying it again after a failure leaves nothing stored twice. Compaction and deletion can be repeated until they complete. Old table versions are removed only when no reader needs them."
+      }
+    },
+    "contractDetails": {
+      "surfaceLevel": "internal-shared",
+      "api": [
+        {
+          "name": "ProjectStore.delete_project",
+          "signature": "def delete_project(self, project: ProjectId) -> DeletionResult",
+          "parameters": [
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The project whose memory is deleted, as named by Overwritten.deleted of the identity rules.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "DeletionResult",
+            "meaning": "How many entries rows, history rows, phrases and edges this call removed; zeros when nothing was left."
+          },
+          "errors": [
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "A table cannot be read or written, or another write is in progress; the steps done stay valid and a repeat finishes the deletion."
+            }
+          ],
+          "preconditions": [
+            "Called only on the indexer thread, so no apply, compact or replace_vectors runs at the same time (k2).",
+            "Called for a project the caller has decided to delete; the store does not check that its last path has gone."
+          ],
+          "postconditions": [
+            "Every entry whose scope key is of project or module reach and names the project is gone from the entries table and from history, retired, blank or active, personal or not; its terms, links and edges are gone.",
+            "A phrase that no remaining active entry names, as a term or in a link, is gone with its vector; a phrase a remaining active entry names, global or from another project, stays.",
+            "Global entries, entries of other projects and their records stay, and so does every history row of another project.",
+            "The project record is removed last; a project that has neither a record nor rows is left alone and the counts are zero.",
+            "Repeating the call after a failure at any step finishes the deletion.",
+            "Deleted data is not returned by any read once the call returns; older table versions can still hold it until the next compaction trims them, and compaction keeps a version for its window."
+          ]
+        },
+        {
+          "name": "belongs_to_project",
+          "signature": "def belongs_to_project(key: ScopeKey, project: ProjectId) -> bool",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "ScopeKey",
+              "purpose": "The scope key of an entry.",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "ProjectId",
+              "purpose": "The project being deleted.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "bool",
+            "meaning": "True when the key has project or module reach and names the project, whether or not it carries a user; false for every global key and for any other project."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Pure; the in-memory store uses it and the contract test holds the LanceDB project filter, built by the safe filter builder of s1, equal to it over the same entries."
+          ]
+        },
+        {
+          "name": "plan_project_deletion",
+          "signature": "def plan_project_deletion(deleted_ids: AbstractSet[str], deleted: Iterable[EntryRecord], remaining: Iterable[EntryRecord]) -> ProjectDeletionPlan",
+          "parameters": [
+            {
+              "name": "deleted_ids",
+              "type": "AbstractSet[str]",
+              "purpose": "The ids of every entry of the project, read from the entries and history tables.",
+              "optional": false
+            },
+            {
+              "name": "deleted",
+              "type": "Iterable[EntryRecord]",
+              "purpose": "The terms and links still stored for those ids; a blank stub and a history row have none.",
+              "optional": false
+            },
+            {
+              "name": "remaining",
+              "type": "Iterable[EntryRecord]",
+              "purpose": "The records of the other active entries that share a phrase or a link end with them.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ProjectDeletionPlan",
+            "meaning": "The graph rows to remove, taken from plan_graph_removal of s7 (edges and phrases), the ids whose terms and links go, and the steps in DELETION_ORDER."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Pure; a phrase named by a remaining record is not in the plan, and every edge that names a deleted entry is.",
+            "The same stored state gives the same plan, and a plan made after a partial run holds only what is left."
+          ]
+        },
+        {
+          "name": "DELETION_ORDER",
+          "signature": "DELETION_ORDER: tuple[DeletionStep, ...]",
+          "parameters": [],
+          "returns": {
+            "type": "tuple[DeletionStep, ...]",
+            "meaning": "edges, phrases, links, terms, entries, history, project: each step's input is still stored when the step before it has finished and until it has itself."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "The ids and records a step needs are removed only by a later step, so a repeat after a failure at any step can plan the rest.",
+            "The project record is last, so a project that is still recorded may still have data to delete."
+          ]
+        },
+        {
+          "name": "DeletionResult",
+          "signature": "class DeletionResult: entries_deleted: int; history_deleted: int; phrases_removed: int; edges_removed: int",
+          "parameters": [
+            {
+              "name": "entries_deleted",
+              "type": "int",
+              "purpose": "Rows removed from the entries table, retired and blank ones included.",
+              "optional": false
+            },
+            {
+              "name": "history_deleted",
+              "type": "int",
+              "purpose": "Rows removed from the history table.",
+              "optional": false
+            },
+            {
+              "name": "phrases_removed",
+              "type": "int",
+              "purpose": "Phrase rows removed because no remaining entry names them.",
+              "optional": false
+            },
+            {
+              "name": "edges_removed",
+              "type": "int",
+              "purpose": "Edges removed because they touch a deleted entry or a removed phrase.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "DeletionResult",
+            "meaning": "Counts that the caller records through the activity recorder."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "A count is negative or not an integer; the message names the field."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Frozen, with the position check CompactionResult uses."
+          ]
+        }
+      ]
+    },
+    "dataModelChanges": [
+      {
+        "entity": "core/maintenance/deletion.py",
+        "change": "new",
+        "details": "A pure module beside the rules of the compaction story. It holds belongs_to_project, plan_project_deletion, DELETION_ORDER and the types DeletionStep and ProjectDeletionPlan. It imports only core/common, core/utils and the removal rules of core/maintenance, and reads no file and no store. The architecture table needs no new row, since core/maintenance exists.",
+        "callSites": [
+          "tests/test_architecture.py"
+        ]
+      },
+      {
+        "entity": "DeletionResult",
+        "change": "new",
+        "details": "A frozen dataclass of four counts beside CompactionResult in core/common/storage.py, with the same position check.",
+        "schemaDiff": "+ class DeletionResult: entries_deleted, history_deleted, phrases_removed, edges_removed",
+        "callSites": [
+          "src/agent_pfc/core/common/storage.py",
+          "tests/test_storage_definitions.py"
+        ]
+      },
+      {
+        "entity": "ProjectStore.delete_project",
+        "change": "field-modify",
+        "details": "The return type changes from None to DeletionResult so that the caller can record counts; no caller exists, so nothing else changes. The method stays on ProjectStore, where the code and s1 have it, and Maintenance of the compaction story is not edited.",
+        "schemaDiff": "~ delete_project(project: ProjectId) -> None  =>  -> DeletionResult",
+        "callSites": [
+          "src/agent_pfc/core/common/storage.py",
+          "tests/test_storage_interfaces.py",
+          "tests/protocol_checks.py"
+        ]
+      },
+      {
+        "entity": "ProjectStore postconditions",
+        "change": "invariant-change",
+        "details": "The documented line 'no older table version holds it after the next compaction' becomes 'older table versions can hold it until compaction trims them, which keeps a version for its window'. Everything else of the documented behaviour, including that global entries stay and that a repeat completes it, is kept.",
+        "callSites": [
+          "src/agent_pfc/core/common/storage.py"
+        ]
+      },
+      {
+        "entity": "entries and history tables",
+        "change": "invariant-change",
+        "details": "No column is added. The delete reads the project column that s1 gave the entries table and s7 gave the history table; a global row has a NULL project, so an equality test on the project never selects it. A history row is removed here and nowhere else, which is the explicit deletion E10 and k4 allow.",
+        "callSites": [
+          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md",
+          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S007/LLD.md"
+        ]
+      }
+    ],
+    "interactionWithShared": [
+      {
+        "contractId": "sc5",
+        "role": "consumes",
+        "howDetails": "Uses plan_graph_removal and orphaned_phrases of s7 for the edges and phrases, and the same idea that each step can be repeated. It does not edit Maintenance: delete_project stays on ProjectStore, where the HLD sketch has it on Maintenance, and the new ordering rule is added in a module of its own beside s7's."
+      },
+      {
+        "contractId": "sc1",
+        "role": "consumes",
+        "howDetails": "Reads the scope columns, project, reach and user, that apply wrote and writes through the same single-writer guard; apply is not called and no stored shape or result changes."
+      },
+      {
+        "contractId": "sc2",
+        "role": "consumes",
+        "howDetails": "Uses ScopeKey and Reach as they are; belongs_to_project is a deletion rule, not a read rule, and the contract test holds the store's project filter equal to it as it holds visibility_filter equal to Eligibility.includes."
+      },
+      {
+        "contractId": "sc3",
+        "role": "consumes",
+        "howDetails": "Reads and removes terms, links, edges and phrases with the record tables and the derive_graph rule of s2; neighbours and rebuild_from_entries are unchanged and a rebuild after the deletion equals the index the deletion leaves."
+      }
+    ],
+    "errorPaths": {
+      "errorCases": [
+        {
+          "scenario": "The run stops after the edges are removed and before the phrases are removed",
+          "detection": "On the next call the plan is made again from the records, which are still stored; the edges it would remove are not found and the phrases that no remaining record names still are.",
+          "response": "Removing edges that are gone does nothing; the phrases, links, terms and rows are then removed in order.",
+          "userImpact": "None; the phrases of the deleted entries are unreachable until then, since the edges that led to them are gone.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The run stops after the phrases are removed and before the links and terms are removed",
+          "detection": "The records of the deleted entries are still stored and the plan is made from them; the phrases are not found.",
+          "response": "Removing a phrase that is gone does nothing; the links, terms and rows are removed next.",
+          "userImpact": "None.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The run stops after the terms and links are removed and before the entries rows are removed",
+          "detection": "The ids are read again from the entries and history tables by the project column, which still hold the rows; no records are found for them.",
+          "response": "The plan holds no graph work, and the entries rows, the history rows and the project record are removed.",
+          "userImpact": "Until the repeat the project's entries still answer a vector or name search, since the rows and vectors remain, though their phrases and edges are gone.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The run stops after the entries rows are removed and before the history rows are removed",
+          "detection": "The history table still holds rows with the project column, found by the same filter, and the project record is still stored.",
+          "response": "The history rows and then the project record are removed.",
+          "userImpact": "None; history is not returned by any read.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The run stops after the history rows are removed and before the project record is removed",
+          "detection": "The project record is stored while no row names the project.",
+          "response": "The record is removed and the counts are zero for the rows.",
+          "userImpact": "The project stays in the list of projects until the repeat.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A table cannot be read or written during the run, for example the disk is full or the files are locked",
+          "detection": "The library call raises and the backend wraps it.",
+          "response": "Failure(backend_failed) naming the step; the steps done stay valid, the project record is kept so that the caller knows the deletion is unfinished, and a repeat finishes it.",
+          "userImpact": "The deletion is late; the data of other projects is not affected.",
+          "recoverable": true
+        },
+        {
+          "scenario": "delete_project is called while an apply, compact or replace_vectors is running, or from a thread other than the indexer thread",
+          "detection": "The single-writer guard of s1 finds a write in progress, as for apply.",
+          "response": "Failure(backend_failed) naming the busy store; nothing is written.",
+          "userImpact": "The caller retries from the indexer thread; it is not a path a user reaches.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The deleted data is still held by an older table version after the call returns",
+          "detection": "The versions of the entries, history, terms and phrases tables listed by the backend include one from before the deletion, as the tests check with list_versions.",
+          "response": "Nothing at delete time; the next compaction removes versions older than its window, and a reader that started earlier can still read the old version until then.",
+          "userImpact": "The data is not returned by any new read, but it stays on disk for up to the window plus the time until the next compaction.",
+          "recoverable": true
+        },
+        {
+          "scenario": "An entry for the deleted project is applied after the deletion finished, for example by a session that started before it",
+          "detection": "The store does not check the project record when it applies a change, so nothing in apply notices it; a later contract test finds rows naming a project with no record.",
+          "response": "The store keeps the entry as it would for any project; calling delete_project for the project again removes it.",
+          "userImpact": "A few entries of a deleted project can reappear until the caller deletes it again; the caller decides what a session of a deleted project may write.",
+          "recoverable": true
+        },
+        {
+          "scenario": "An entry is applied between a failed run and its repeat",
+          "detection": "The repeat reads the stored state again and makes a new plan from the records that are stored then.",
+          "response": "An entry of the project is deleted with the rest; a new active entry of another project that names a phrase the first plan would have removed keeps it, because the plan counts the records it reads at that time.",
+          "userImpact": "None; no phrase that an active entry names is removed.",
+          "recoverable": true
+        }
+      ],
+      "edgeCases": [
+        {
+          "input": "A project that has a record and no entries",
+          "expected": "Only the project record is removed and the counts are zero."
+        },
+        {
+          "input": "A project id that has no record and no rows",
+          "expected": "Nothing is written and the counts are zero."
+        },
+        {
+          "input": "A project id that has rows but no record",
+          "expected": "The rows are deleted by the project column, as for any project, since the record is only the last step."
+        },
+        {
+          "input": "A global entry learned in the project, whose phrases only it and the project's entries name",
+          "expected": "The global entry and every phrase it names stay; only the edges to the deleted entries go."
+        },
+        {
+          "input": "A phrase named by a deleted entry and by an active entry of another project",
+          "expected": "The phrase row and its vector stay, and so does its edge to the other project's entry; only the edge to the deleted entry goes."
+        },
+        {
+          "input": "A phrase named only by deleted entries, some of them retired and not yet compacted",
+          "expected": "The phrase and its edges are removed, since a retired entry does not support a phrase."
+        },
+        {
+          "input": "A personal entry of the project that belongs to a user who is not the caller",
+          "expected": "It is deleted with the rest, whoever the user is, since the project is the unit of deletion."
+        },
+        {
+          "input": "A personal entry with global reach, with a user and no project",
+          "expected": "It stays, since its key names no project."
+        },
+        {
+          "input": "A module entry of the project",
+          "expected": "It is deleted whatever its module path."
+        },
+        {
+          "input": "A blank stub left by compaction, and a history row, of the same entry",
+          "expected": "Both are deleted by the project column and nothing is looked up in the records."
+        },
+        {
+          "input": "An active entry of another project that links to a deleted entry",
+          "expected": "The edge of that link is removed; the link record stays and a rebuild leaves the edge out."
+        },
+        {
+          "input": "delete_project is called twice in a row for the same project",
+          "expected": "The second call returns zero counts and changes nothing."
+        },
+        {
+          "input": "A project of which only some paths were removed",
+          "expected": "The caller does not call delete_project, since the identity rules name no project to delete; the store never decides this."
+        }
+      ],
+      "invariantsToPreserve": [
+        {
+          "text": "A retired entry's history is never purged except by an explicit deletion such as the removal of a project's last path, and compaction never removes a history row.",
+          "source": "c2"
+        },
+        {
+          "text": "Removing the last path of a project deletes its project, module and personal entries, including history, while global entries learned there stay, and the deletion cannot be undone.",
+          "source": "c8"
+        },
+        {
+          "text": "The search index only indexes entries and can be rebuilt from them, because the entries are the record.",
+          "source": "c4"
+        }
+      ]
+    },
+    "testStrategy": {
+      "testLevels": [
+        {
+          "level": "unit",
+          "purpose": "Prove the pure deletion rules in core/maintenance without a store.",
+          "subjects": [
+            "tests/test_deletion_rules.py: belongs_to_project is true for a project key and a module key of the project, with or without a user, and false for a global key (with or without a user) and for another project",
+            "tests/test_deletion_rules.py: plan_project_deletion removes every edge that names a deleted entry and every phrase no remaining record names, keeps a phrase a remaining active record names as a term or in a link, and holds only what is left when the records of an earlier step are gone",
+            "tests/test_deletion_rules.py: DELETION_ORDER is edges, phrases, links, terms, entries, history, project, and no step's input is removed by an earlier step",
+            "tests/test_deletion_rules.py: the graph the plan leaves equals what derive_graph over the remaining active records gives",
+            "tests/test_storage_definitions.py: DeletionResult is frozen, takes four counts and refuses a negative or non-integer one by field name",
+            "tests/test_storage_interfaces.py and tests/protocol_checks.py: ProjectStore.delete_project returns DeletionResult and ProjectStore keeps every member it had",
+            "tests/test_architecture.py: core/maintenance imports only core/common and core/utils and no storage library"
+          ],
+          "fixturesNeeded": [
+            "tests/project_builders.py builders for entries, scope keys and EntryRecord",
+            "builders for a project with project, module and personal entries and global entries sharing phrases"
+          ]
+        },
+        {
+          "level": "contract",
+          "purpose": "One suite run against the in-memory store and the LanceDB store, so both delete the same data and a repeat after a failure finishes it.",
+          "subjects": [
+            "tests/test_store_contract.py, deletion section: a project with project, module and personal entries of two users, retired and blank and history rows, is deleted and none of them is returned by any read or found in any table, and its terms, links and edges are gone (ac1)",
+            "a history row of the project is removed, and a history row of another project and of a global entry is not (ac1, ac4)",
+            "a global entry learned in the project, and a personal global entry, stay with their records and with every phrase a remaining active record names (ac2)",
+            "a phrase that only deleted entries named is gone with its vector, and a rebuild from the remaining entries equals the index left (ac3)",
+            "entries, history, records, edges and phrases of another project are byte for byte as before, and a phrase they share with the project keeps its row, its vector and its edge to them (ac4)",
+            "a failure injected after each step in turn (edges, phrases, links, terms, entries, history, project record): the repeat finishes, the counts of both calls add up to one call's, and nothing of the project remains (ac1, ac3)",
+            "a second call after a complete one returns zero counts; a project with a record and no rows loses its record; an unknown project changes nothing",
+            "an entry of another project applied between a failed call and its repeat keeps the phrases it names",
+            "belongs_to_project over many generated scope keys equals the rows the store's project filter selects (ac4)",
+            "delete_project refused while another write holds the writer guard"
+          ],
+          "fixturesNeeded": [
+            "tests/test_store_contract.py fixture that runs each test against both stores",
+            "a store holding two projects, global entries and personal entries that share phrases, with some entries retired and compacted and some retired and not yet compacted",
+            "the fault hook of s1 to fail a chosen write step"
+          ]
+        },
+        {
+          "level": "integration",
+          "purpose": "Prove what only LanceDB does: the project filter on both tables, deleted rows leaving every table, and the old versions that still hold them.",
+          "subjects": [
+            "tests/test_store_lancedb.py: the project filter, built by the safe filter builder, selects the same rows as belongs_to_project for project ids with quotes, spaces and non-ASCII text, and no query is built from raw text (ac4)",
+            "tests/test_store_lancedb.py: after delete_project no table of the current generation holds a row naming the project, and the full-text index and vector search return none of its entries (ac1)",
+            "tests/test_store_lancedb.py: an older table version from before the deletion still holds the rows until compact trims it, and after a compaction with a zero window it does not",
+            "tests/test_store_lancedb.py: close and reopen between steps and finish the deletion (ac1)",
+            "tests/test_store_lancedb.py: a deletion of a project that is larger than one write batch finishes and removes every row"
+          ],
+          "fixturesNeeded": [
+            "a LanceDB store in a temporary directory",
+            "the test-only hook of s7 that gives compaction a time window other than whole minutes"
+          ]
+        }
+      ],
+      "acceptanceMapping": [
+        {
+          "criterionId": "ac1",
+          "provingTests": [
+            "tests/test_store_contract.py::test_delete_project_removes_its_entries_history_and_search_data[memory]",
+            "tests/test_store_contract.py::test_delete_project_removes_its_entries_history_and_search_data[lancedb]",
+            "tests/test_store_contract.py::test_a_failure_after_each_deletion_step_is_finished_by_the_next_call[memory]",
+            "tests/test_store_contract.py::test_a_failure_after_each_deletion_step_is_finished_by_the_next_call[lancedb]",
+            "tests/test_store_lancedb.py::test_after_delete_project_no_table_holds_a_row_naming_the_project",
+            "tests/test_deletion_rules.py::test_belongs_to_project"
+          ]
+        },
+        {
+          "criterionId": "ac2",
+          "provingTests": [
+            "tests/test_store_contract.py::test_global_entries_and_their_phrases_stay_when_a_project_is_deleted[memory]",
+            "tests/test_store_contract.py::test_global_entries_and_their_phrases_stay_when_a_project_is_deleted[lancedb]",
+            "tests/test_deletion_rules.py::test_a_phrase_a_remaining_record_names_is_kept"
+          ]
+        },
+        {
+          "criterionId": "ac3",
+          "provingTests": [
+            "tests/test_store_contract.py::test_a_phrase_only_deleted_entries_named_is_gone[memory]",
+            "tests/test_store_contract.py::test_a_phrase_only_deleted_entries_named_is_gone[lancedb]",
+            "tests/test_deletion_rules.py::test_the_graph_left_equals_what_derive_graph_gives"
+          ]
+        },
+        {
+          "criterionId": "ac4",
+          "provingTests": [
+            "tests/test_store_contract.py::test_entries_of_other_projects_are_unchanged[memory]",
+            "tests/test_store_contract.py::test_entries_of_other_projects_are_unchanged[lancedb]",
+            "tests/test_store_contract.py::test_the_project_filter_equals_belongs_to_project",
+            "tests/test_store_lancedb.py::test_the_project_filter_selects_what_belongs_to_project_for_unusual_ids"
+          ]
+        }
+      ],
+      "testFramework": "pytest, with mypy for types, as the project already runs; test files named test_*.py under tests/, shared builders and fakes in plain modules beside them (project_builders.py, fake_embedder.py, protocol_checks.py), and the store contract module run against both stores through one fixture"
+    },
+    "alternativesConsidered": [
+      {
+        "id": "a1",
+        "name": "Pure deletion plan over the records, fixed repeatable order",
+        "oneLineSummary": "A pure rule says which entries belong to the project and which graph rows lose their support; the backend deletes in a fixed order in which each step's input outlives the step, and returns counts.",
+        "approach": "Add a module core/maintenance/deletion.py beside s7's rules, with belongs_to_project(key, project) (true for a project or module key whose project equals the id, personal or not, false for every global key) and plan_project_deletion(deleted, remaining) that takes the records of the project's entries and of the active entries that remain and returns a ProjectDeletionPlan, built on s7's plan_graph_removal and orphaned_phrases. The deleted set is read from the entries table and from history by the project column, built with the SQL-free filter of s1, never from the records, and held equal to belongs_to_project by the contract test. The backend then runs a fixed order in which each step's input survives until the step after it is done: edges, phrases, links, terms, the entries rows, the history rows, the project record last. A repeat plans only what is left, deleting rows that are gone is a no-op, and a project with no record and no rows does nothing. delete_project stays on ProjectStore and returns a DeletionResult of counts for the caller to record. The ProjectStore docstring about older table versions is reworded; no version is trimmed here.",
+        "pros": [
+          "Reuses s7's removal rules and s2's records, so what is left equals what a rebuild from the remaining entries gives",
+          "Touches only the project's rows and the phrases that lose support, so other projects and global entries are never rewritten",
+          "Each step can be repeated and the project record is deleted last, so a failure is finished by calling it again",
+          "The rules are pure and the same for the in-memory and LanceDB stores"
+        ],
+        "cons": [
+          "Adds a module and result type to core/maintenance, which s7 created",
+          "Between steps a reader can still reach the project's entries with part of their graph gone",
+          "The plan reads the records of the project's entries and of the remaining entries that share a phrase with them"
+        ],
+        "costEstimate": "M"
+      },
+      {
+        "id": "a2",
+        "name": "Delete the rows by project, then rebuild the graph",
+        "oneLineSummary": "The backend deletes the project's rows from every table with one filter and then calls the rebuild of s2 to remove what lost its support.",
+        "approach": "The backend deletes the project's rows from the entries, history, terms, entry_links and project tables with the project filter, and then calls rebuild_from_entries of s2 to recompute edges and phrases from the entries that remain, which drops every phrase and edge that no remaining entry gives. No new rule is added and no new module; belongs_to_project is the filter only. delete_project keeps its signature and returns None.",
+        "pros": [
+          "Smallest: no new pure rules, no new types",
+          "The graph comes out exactly as a rebuild gives it, so ac3 holds by construction"
+        ],
+        "cons": [
+          "A rebuild rewrites the whole graph and re-reads every remaining entry, so the cost follows the size of the store and not of the project",
+          "If the run stops between the row deletion and the rebuild, nothing marks that a rebuild is owed, so a repeat that finds no rows does nothing and orphaned phrases stay; a project deletion then needs a separate flag to be repeatable",
+          "Phrase vectors of other projects are rewritten and held by the writer for the whole rebuild"
+        ],
+        "costEstimate": "S",
+        "reasonRejected": "Smallest, but partial on ac3, ac4, sc5 and k9, since nothing marks that a rebuild is owed, and its cost follows the whole store."
+      },
+      {
+        "id": "a3",
+        "name": "Mark the project as deleting, hide it at once and sweep",
+        "oneLineSummary": "The project record is first set to a deleting state that every read leaves out, and a sweep then removes the rows and the unsupported phrases.",
+        "approach": "The first write sets a deleting state on the project's row, and every read filter excludes the entries of a project in that state, so the data is unreachable at once and in one version. A sweep then removes the rows, records and phrases in the order of a1 and finally the record. The projects table gains a state column and every read of s1, s3 and s5 gains a join or a second filter against it.",
+        "pros": [
+          "The project's data is unreachable in one committed version, even if the sweep stops",
+          "A reader never sees an entry with part of its graph gone"
+        ],
+        "cons": [
+          "Reopens the read filters of s1, s3 and s5 and adds a state to the projects table, which is outside this story",
+          "Every search pays for the extra filter for the sake of a rare event",
+          "Still needs the full sweep of a1, so it only adds to it"
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Hides the data at once but reopens s1, s3 and s5's read filters and the projects table (partial on sc1, sc2, k7, k10), and still needs a1's whole sweep."
+      }
+    ],
+    "chosenAlternative": "a1",
+    "sequenceDefinition": {
+      "id": "delete-project-order",
+      "narrative": "The order of one project deletion. The graph rows that lose support go first, using the records that still exist, then the records, the entries rows, the history rows and last the project record; each step can be repeated, so a failure part-way is finished by calling it again.",
+      "participants": [
+        {
+          "id": "caller",
+          "label": "Caller on the indexer thread",
+          "description": "Acts on the identity rules' decision that a project's last path has gone, and records the counts it gets back."
+        },
+        {
+          "id": "store",
+          "label": "Store (ProjectStore)",
+          "description": "The in-memory or LanceDB store that runs the plan."
+        },
+        {
+          "id": "rules",
+          "label": "core/maintenance",
+          "description": "Pure rules: which keys belong to the project, which graph rows lose support and in which order the steps run."
+        },
+        {
+          "id": "graph",
+          "label": "Edges, phrases, links, terms",
+          "description": "The derived and record rows that make an entry reachable through phrases."
+        },
+        {
+          "id": "entries",
+          "label": "entries table",
+          "description": "Holds the project's active, retired and blank rows."
+        },
+        {
+          "id": "history",
+          "label": "history table",
+          "description": "Holds the project's history rows, which only an explicit deletion removes."
+        },
+        {
+          "id": "projects",
+          "label": "projects table",
+          "description": "Holds the project record, removed last."
+        }
+      ],
+      "messages": [
+        {
+          "from": "caller",
+          "to": "store",
+          "label": "delete_project(project)",
+          "kind": "call",
+          "note": "Single-writer guard applies.",
+          "description": "Starts the deletion on the indexer thread."
+        },
+        {
+          "from": "store",
+          "to": "entries",
+          "label": "read ids by project column",
+          "kind": "call",
+          "note": "Entries and history, never the records.",
+          "description": "Finds every entry of the project, including blank stubs."
+        },
+        {
+          "from": "store",
+          "to": "rules",
+          "label": "plan_project_deletion(ids, records, remaining)",
+          "kind": "call",
+          "note": "Pure; uses plan_graph_removal.",
+          "description": "Gets the edges and phrases that lose support and the order of steps."
+        },
+        {
+          "from": "store",
+          "to": "graph",
+          "label": "delete edges, phrases, links, terms",
+          "kind": "call",
+          "note": "In that order; a repeat deletes nothing twice.",
+          "description": "Removes what made the project's entries reachable, keeping phrases a remaining entry names."
+        },
+        {
+          "from": "store",
+          "to": "entries",
+          "label": "delete the project's rows",
+          "kind": "call",
+          "note": "Vectors and keyword text go with the rows.",
+          "description": "Active, retired and blank rows of the project, personal or not."
+        },
+        {
+          "from": "store",
+          "to": "history",
+          "label": "delete the project's history rows",
+          "kind": "call",
+          "note": "The explicit deletion E10 allows.",
+          "description": "The only place a history row is removed."
+        },
+        {
+          "from": "store",
+          "to": "projects",
+          "label": "delete the project record",
+          "kind": "call",
+          "note": "Last, so a recorded project may still have data.",
+          "description": "Marks the deletion complete."
+        },
+        {
+          "from": "store",
+          "to": "caller",
+          "label": "DeletionResult",
+          "kind": "return",
+          "note": "Counts of entries, history, phrases and edges.",
+          "description": "The caller records the counts through the activity recorder."
+        }
+      ]
+    },
+    "openQuestions": [
+      "HLD amendment. The HLD sketch puts deleteProject on Maintenance with compact, and s7's LLD says s8 adds it there; this LLD keeps delete_project on ProjectStore, where the code and s1 have it, and does not edit Maintenance, since s8 owns no contract. The return type changes from None to DeletionResult so the caller can record counts, and the new module core/maintenance/deletion.py and the type DeletionResult are added beside s7's. No amendment is filed; the user decides whether to file one, as for the s1 to s7 refinements.",
+      "Deleted data stays in older table versions after delete_project returns, for up to the compaction window (60 minutes by default) plus the time to the next compaction. A reader that started earlier can still read it. Whether a deletion should trim the versions at once, which would fail readers that started earlier, is the user's decision; the ProjectStore docstring is reworded to say what holds.",
+      "The store does not check the project record when it applies a change, so an entry for a deleted project can be stored by a session that started before the deletion. Calling delete_project again removes it. Whether apply should refuse an unknown project, or the caller should end such sessions, belongs to s1's rules and module 6 and is not decided here.",
+      "What decides that a project's last path has gone, who calls delete_project and who records the returned counts belong to core/identity (Overwritten.deleted) and module 6; the store has no thread, caller or overwrite logic here.",
+      "A deleted project's data is removed in several writes, not one: between steps a reader can still reach the project's entries by vector or name search with part of their graph gone. A single committed hide (a deleting state on the project) was considered as alternative a3 and rejected for the cost it puts on every search; the user can reopen that.",
+      "Linux and Windows are not tested; the deletion is shown only by the in-memory store and the macOS LanceDB spikes of the earlier stories, and a project larger than one write batch is not measured. Linux and Windows testing is the user's."
+    ],
+    "citations": [],
+    "companions": [
+      {
+        "kind": "diagram-mermaid",
+        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S008/sequence-diagram.html",
+        "title": "Sequence diagram"
+      }
+    ]
+  },
+  "citations": [
+    {
+      "id": "c1",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#7-the-entry-and-its-scope"
+    },
+    {
+      "id": "c2",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#3-memory-entries"
+    },
+    {
+      "id": "c4",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#14-linking-and-the-search-index"
+    },
+    {
+      "id": "c5",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#16-deployment"
+    },
+    {
+      "id": "c6",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/storage.py"
+    },
+    {
+      "id": "c7",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/common/users.py"
+    },
+    {
+      "id": "c8",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#6-projects-and-registration"
+    },
+    {
+      "id": "c10",
+      "kind": "convention",
+      "ref": "CLAUDE.md#coding-guidelines-non-negotiable"
+    },
+    {
+      "id": "c13",
+      "kind": "prior-artifact",
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md"
+    },
+    {
+      "id": "c14",
+      "kind": "prior-artifact",
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S002/LLD.md"
+    },
+    {
+      "id": "c15",
+      "kind": "prior-artifact",
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S007/LLD.md"
+    }
+  ]
+}
