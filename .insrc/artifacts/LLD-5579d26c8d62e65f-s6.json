@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1797878567272-ix8hbi",
+    "runId": "wf-1797932334787-uzxtwr",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-21T18:47:30.836Z",
+    "createdAt": "2026-12-22T09:42:33.091Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 283250,
+    "elapsedMs": 218091,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
@@ -29,9 +29,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "4a8d916f708d610753f5b82e0d335ad1637481a796b9bd211eb0e151c3a7bb14",
-        "at": "2026-12-21T18:47:30.949Z",
+        "number": 2,
+        "contentHash": "5a037c51c5b511cfd5b883657c73d47be228c61dc51434e6fcd8169afd4c9ce3",
+        "at": "2026-12-22T09:42:33.189Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,25 +40,25 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-21T19:17:34.979Z"
+        "at": "2026-12-22T09:46:11.871Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
-    }
+    },
+    "revision": 2
   },
   "body": {
     "summary": {
-      "prose": "This story keeps one embedding model in a store, and lets the model be changed as a whole. One pure check refuses any vector of another identity, whether it is written or used to search, and its failure names the two models, and which parts of the identity differ, but never a digest, a vector or an entry. To change the model, the store builds a complete new set of vectors for entries, terms and phrases beside the old set, and one write to the store's metadata makes the new set current together with the new identity; until that write the old set serves every read, and a failure before it leaves it untouched.",
+      "prose": "This story keeps one embedding model in a store and lets that model be replaced as a whole. One pure check refuses any vector of another identity, whether it is written or used to search, and its failure names the two models and the fields that differ, but never a digest, a vector or an entry. To change the model, the store builds a complete new set of vectors for its entries, terms and phrases beside the old set, and one write to the store's metadata makes the new set current together with the new identity. Until that write the old set serves every read, and a failure before it leaves the old set whole.",
       "audience": "technical"
     },
     "hldContextSlice": {
@@ -230,7 +230,7 @@
             {
               "name": "pinned",
               "type": "EncoderFingerprint | None",
-              "purpose": "The identity the store holds, or None when the store has not pinned one yet.",
+              "purpose": "The identity the store holds, or None when it has pinned none yet.",
               "optional": false
             },
             {
@@ -253,243 +253,51 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "pinned is not None and offered is not equal to it. The message names field, the two model names (pinned and offered, as provider/model) and the names of the identity fields that differ, such as 'dimension' or 'model_digest'; it never holds a digest, a quantization value, a vector or an entry."
+              "condition": "pinned is not None and offered is not equal to it; the message names field, the two model names as provider/model and the names of the identity fields that differ (such as dimension or model_digest), and never holds a digest, a quantization value, a vector or an entry"
             },
             {
               "type": "Failure(invalid_input)",
-              "condition": "offered is not an EncoderFingerprint, or pinned is neither None nor an EncoderFingerprint."
+              "condition": "offered is not an EncoderFingerprint, or pinned is neither None nor an EncoderFingerprint"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Pure: it reads no store and no file.",
-            "When pinned is None the call returns, because there is nothing to compare; a write then pins the offered identity (s1) and a search finds nothing to search.",
-            "Two identities with the same model name and a different digest are refused, and the message names 'model_digest' as the field that differs."
+            "Pure: it reads no store and no file; lives in core/common/embedding_identity.py",
+            "When pinned is None it returns, since there is nothing to compare; a write then pins the offered identity and a search finds nothing to search",
+            "Two identities with the same model name and a different digest are refused and the message names model_digest as the field that differs"
           ]
         },
         {
-          "name": "EntrySearch.nearest_entries",
-          "signature": "def nearest_entries(self, eligibility: Eligibility, vector: StoredVector, kind: EntryKind | None, limit: int) -> tuple[ScoredEntry, ...]",
+          "name": "differing_fields",
+          "signature": "def differing_fields(a: EncoderFingerprint, b: EncoderFingerprint) -> tuple[str, ...]",
           "parameters": [
             {
-              "name": "eligibility",
-              "type": "Eligibility",
-              "purpose": "As in s3.",
+              "name": "a",
+              "type": "EncoderFingerprint",
+              "purpose": "One identity.",
               "optional": false
             },
             {
-              "name": "vector",
-              "type": "StoredVector",
-              "purpose": "The vector of the phrase; its fingerprint is checked against the store's pin before anything is read.",
-              "optional": false
-            },
-            {
-              "name": "kind",
-              "type": "EntryKind | None",
-              "purpose": "As in s3.",
-              "optional": false
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "purpose": "As in s3.",
+              "name": "b",
+              "type": "EncoderFingerprint",
+              "purpose": "The other identity.",
               "optional": false
             }
           ],
           "returns": {
-            "type": "tuple[ScoredEntry, ...]",
-            "meaning": "As in s3; empty when the store has pinned no identity yet."
+            "type": "tuple[str, ...]",
+            "meaning": "The names of the fields of EncoderFingerprint in which a and b differ, in the order the class declares them; empty when they are equal."
           },
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "vector.fingerprint is not the store's pin; raised by require_same_identity with field 'vector', before any table is read, so no result is returned."
-            },
-            {
-              "type": "Failure(backend_failed)",
-              "condition": "As in s3."
+              "condition": "a or b is not an EncoderFingerprint"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "The pin and the tables read are of one generation: the store takes one snapshot of the current generation at the start of the call and uses it for both."
-          ]
-        },
-        {
-          "name": "EntrySearch.nearest_phrases",
-          "signature": "def nearest_phrases(self, vector: StoredVector, limit: int, offset: int) -> tuple[PhraseMatch, ...]",
-          "parameters": [
-            {
-              "name": "vector",
-              "type": "StoredVector",
-              "purpose": "The vector of the phrase; checked as above.",
-              "optional": false
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "purpose": "As in s3.",
-              "optional": false
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "purpose": "As in s3.",
-              "optional": false
-            }
-          ],
-          "returns": {
-            "type": "tuple[PhraseMatch, ...]",
-            "meaning": "As in s3."
-          },
-          "errors": [
-            {
-              "type": "Failure(invalid_input)",
-              "condition": "vector.fingerprint is not the store's pin; the refusal is the same as above."
-            },
-            {
-              "type": "Failure(backend_failed)",
-              "condition": "As in s3."
-            }
-          ],
-          "preconditions": [],
-          "postconditions": [
-            "Reads the phrases table of the snapshot's generation only."
-          ]
-        },
-        {
-          "name": "EntrySearch.entries_named",
-          "signature": "def entries_named(self, eligibility: Eligibility, vector: StoredVector, names: Sequence[str], kind: EntryKind | None, limit: int) -> tuple[ScoredEntry, ...]",
-          "parameters": [
-            {
-              "name": "eligibility",
-              "type": "Eligibility",
-              "purpose": "As in s3.",
-              "optional": false
-            },
-            {
-              "name": "vector",
-              "type": "StoredVector",
-              "purpose": "Used to score the entries found by name; checked as above, so a name search with a vector of another model fails like any other search.",
-              "optional": false
-            },
-            {
-              "name": "names",
-              "type": "Sequence[str]",
-              "purpose": "As in s3.",
-              "optional": false
-            },
-            {
-              "name": "kind",
-              "type": "EntryKind | None",
-              "purpose": "As in s3.",
-              "optional": false
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "purpose": "As in s3.",
-              "optional": false
-            }
-          ],
-          "returns": {
-            "type": "tuple[ScoredEntry, ...]",
-            "meaning": "As in s3."
-          },
-          "errors": [
-            {
-              "type": "Failure(invalid_input)",
-              "condition": "vector.fingerprint is not the store's pin."
-            },
-            {
-              "type": "Failure(backend_failed)",
-              "condition": "As in s3."
-            }
-          ],
-          "preconditions": [],
-          "postconditions": [
-            "A refusal returns no entry found by name either."
-          ]
-        },
-        {
-          "name": "EntrySearch.nearest_in_scope",
-          "signature": "def nearest_in_scope(self, eligibility: Eligibility, scope: ScopeKey, vector: StoredVector, limit: int) -> tuple[ScoredEntry, ...]",
-          "parameters": [
-            {
-              "name": "eligibility",
-              "type": "Eligibility",
-              "purpose": "As in s5.",
-              "optional": false
-            },
-            {
-              "name": "scope",
-              "type": "ScopeKey",
-              "purpose": "As in s5.",
-              "optional": false
-            },
-            {
-              "name": "vector",
-              "type": "StoredVector",
-              "purpose": "The vector of the new entry; checked as above.",
-              "optional": false
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "purpose": "As in s5.",
-              "optional": false
-            }
-          ],
-          "returns": {
-            "type": "tuple[ScoredEntry, ...]",
-            "meaning": "As in s5."
-          },
-          "errors": [
-            {
-              "type": "Failure(invalid_input)",
-              "condition": "vector.fingerprint is not the store's pin, or the errors of s5."
-            },
-            {
-              "type": "Failure(backend_failed)",
-              "condition": "As in s5."
-            }
-          ],
-          "preconditions": [],
-          "postconditions": [
-            "The identity check is made before the scope is read, so the order of errors is the same in both stores."
-          ]
-        },
-        {
-          "name": "EntryWriter.apply",
-          "signature": "def apply(self, change: Change) -> ChangeResult",
-          "parameters": [
-            {
-              "name": "change",
-              "type": "Change",
-              "purpose": "As in s1.",
-              "optional": false
-            }
-          ],
-          "returns": {
-            "type": "ChangeResult",
-            "meaning": "As in s1."
-          },
-          "errors": [
-            {
-              "type": "Failure(invalid_input)",
-              "condition": "As in s1; the refusal of another identity is now raised by require_same_identity with field 'additions.vector.fingerprint' and names the two models, and it is the first check, before any id or scope check, so the same change always gives the same failure."
-            },
-            {
-              "type": "Failure(backend_failed)",
-              "condition": "As in s1."
-            }
-          ],
-          "preconditions": [
-            "As in s1: called only by the indexer thread."
-          ],
-          "postconditions": [
-            "A refused change stores nothing and leaves the checkpoint where it was.",
-            "The terms of an addition share the fingerprint of its vector (Addition checks it), so one check covers all vectors of a change."
+            "Pure; returns names only, never values",
+            "An absent digest or quantization differs from a present one"
           ]
         },
         {
@@ -503,12 +311,13 @@
           "errors": [
             {
               "type": "Failure(backend_failed)",
-              "condition": "The metadata cannot be read."
+              "condition": "The metadata cannot be read"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Lets a caller decide whether a configured model differs from the store's before it calls replace_vectors."
+            "Lets a caller decide whether a configured model differs from the store's before it calls replace_vectors",
+            "Reads the current generation's pin once, from one snapshot"
           ]
         },
         {
@@ -524,38 +333,40 @@
             {
               "name": "vectors_for",
               "type": "Callable[[Sequence[str]], Sequence[StoredVector]]",
-              "purpose": "Embeds a batch of document texts and returns one vector per text in order, each of identity next. The caller supplies it from its embedder; the store never loads a model.",
+              "purpose": "Embeds a batch of document texts and returns one vector per text, in order, each of identity next. The caller supplies it from its embedder; the store never loads a model.",
               "optional": false
             }
           ],
           "returns": {
             "type": "ReembedResult",
-            "meaning": "What was done: status 'replaced' or 'unchanged' (next already is the pin), and the counts of entries, terms and phrases written to the new generation."
+            "meaning": "What was done: status 'replaced' or 'unchanged' (next already is the pin), the counts of entries, terms and phrases written to the new generation, and old_tables_left, the number of old-generation tables that could not be removed."
           },
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "next is not an EncoderFingerprint, its dtype is not float16, float32 or float64 (as in s1), or vectors_for returned a wrong count, a vector of an identity other than next, or a vector that does not fit next. The message names 'next' or 'vectors_for' and a position, never a text."
+              "condition": "next is not an EncoderFingerprint, or vectors_for returned a wrong count or a vector of an identity other than next; the message names 'next' or 'vectors_for' and a position, never a text"
             },
             {
               "type": "Failure(backend_failed)",
-              "condition": "A table of the new generation cannot be written, the switch cannot be written, or vectors_for raised an error that is not a Failure; the cause is not repeated."
+              "condition": "A table of the new generation cannot be written, the switch cannot be written, the new tables do not hold the counts the plan expects, another write is in progress, or vectors_for raised an error that is not a Failure; the cause is not repeated"
             },
             {
-              "type": "Failure(request_failed)",
-              "condition": "vectors_for raised a Failure of this kind or of server_unreachable or unavailable; the Failure is raised again as it is, so the caller sees why the embedder failed."
+              "type": "Failure (as raised by vectors_for)",
+              "condition": "vectors_for raised a Failure of any kind; it is raised again as it is, so the caller sees why the embedder failed"
             }
           ],
           "preconditions": [
-            "Called only on the indexer thread, so no apply runs while it works (k2).",
-            "next differs from the pin, or the call returns 'unchanged' at once and writes nothing."
+            "Called only on the indexer thread, so no apply runs while it works (k2)",
+            "next differs from the pin, or the call returns 'unchanged' at once and writes nothing"
           ],
           "postconditions": [
-            "Until the switch is written every read and write uses the old generation and its pin; after it every read and write uses the new one.",
-            "A failure at any point before the switch leaves the old generation and the pin as they were; repeating the call starts the new generation again.",
-            "The edges, entry links, history, checkpoints and projects are not touched.",
-            "The tables of the old generation are removed after the switch; a failure to remove them does not fail the call, and the next call removes them first.",
-            "Every active and retired entry held, every term and every phrase of the old generation has one vector in the new one, and none other."
+            "Takes the writer guard; it is a row of s1's WRITE_METHODS table",
+            "Until the switch is written every read and write uses the old generation and its pin; after it every read and write uses the new one",
+            "A failure at any point before the switch leaves the old generation and the pin as they were; repeating the call starts the new generation again from nothing",
+            "On a store with no pin it creates generation 1 empty at next's dimension and type, pins next and returns replaced with zero counts",
+            "Every row that has a vector (active, and retired not yet compacted) and every term of those entries gets one vector of identity next; a blank stub with a null vector is copied with a null vector; the phrases are derived with derive_graph from the terms of all stored entries",
+            "The history, edges, entry_links, checkpoints and projects tables are not touched",
+            "Old-generation tables are removed after the switch; one that cannot be removed is counted in old_tables_left and does not fail the call, and the next call removes any table of a generation other than the current one first"
           ]
         },
         {
@@ -565,13 +376,13 @@
             {
               "name": "entry_texts",
               "type": "Mapping[str, str]",
-              "purpose": "The text each held entry is embedded from, by entry id.",
+              "purpose": "The text each entry with a vector is embedded from, by entry id.",
               "optional": false
             },
             {
               "name": "term_texts",
               "type": "Mapping[tuple[str, str], str]",
-              "purpose": "The text of each term, by entry id and term key.",
+              "purpose": "The text of each term of those entries, by entry id and term key.",
               "optional": false
             },
             {
@@ -583,19 +394,19 @@
           ],
           "returns": {
             "type": "ReembedPlan",
-            "meaning": "The distinct texts to embed, once each, split into batches in a fixed order, and the map from every entry and term to the text whose vector it takes."
+            "meaning": "The distinct texts to embed, once each, in a fixed order, split into batches, and the map from every entry and term to the text whose vector it takes."
           },
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "batch_size is below one, or a text is blank."
+              "condition": "batch_size is below one, or a text is blank; the message names the argument and the position, never the text"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "The same input gives the same batches in the same order.",
-            "A text shared by an entry and several terms is embedded once.",
-            "Pure: it reads no store."
+            "Pure: it reads no store",
+            "The same input gives the same batches in the same order",
+            "A text shared by an entry and several terms is embedded once"
           ]
         },
         {
@@ -628,12 +439,12 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "The counts differ, or a vector's fingerprint is not next; the message names 'vectors_for' and the position, and for an identity the two model names, never a text."
+              "condition": "The counts differ, or a vector's fingerprint is not next; the message names 'vectors_for' and the position, and for an identity the two model names, never a text"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Pure: it is the only place the returned batch is checked, so the fake and the backend cannot differ."
+            "Pure: it is the only place the returned batch is checked, so the in-memory store and the backend cannot differ"
           ]
         }
       ]
@@ -642,7 +453,7 @@
       {
         "entity": "core/common/embedding_identity.py",
         "change": "new",
-        "details": "A new module in core/common that holds require_same_identity and differing_fields(a, b), which lists the names of the identity fields that differ. It imports only EncoderFingerprint and Failure.",
+        "details": "A new module in core/common that holds require_same_identity and differing_fields. It imports only EncoderFingerprint and Failure.",
         "callSites": [
           "src/agent_pfc/core/common/embedding.py",
           "src/agent_pfc/core/common/failures.py"
@@ -651,7 +462,7 @@
       {
         "entity": "core/common/reembedding.py",
         "change": "new",
-        "details": "A new module in core/common that holds the Reembedder protocol (pinned, replace_vectors), ReembedResult (status, entries, terms, phrases), ReembedPlan, plan_reembedding and require_vectors_for. It imports only core/common and core/utils and names no product.",
+        "details": "A new module in core/common that holds the Reembedder protocol (pinned, replace_vectors), ReembedResult (status, entries, terms, phrases, old_tables_left), ReembedPlan, plan_reembedding and require_vectors_for. It imports only core/common and core/utils and names no product. ReembedResult carries a count where an activity record might be expected, because the store takes no recorder and its caller records counts.",
         "callSites": [
           "src/agent_pfc/core/common/storage.py",
           "src/agent_pfc/core/common/embedding.py"
@@ -659,9 +470,9 @@
       },
       {
         "entity": "store_meta",
-        "change": "field-add",
-        "details": "Two rows are held with the pin: generation (a whole number as text, starting at 1 with the first pin) and pin (the fingerprint). They are written together by one merge_insert, so a reader sees either both old values or both new ones. The format number is unchanged.",
-        "schemaDiff": "store_meta(key, value)  -- keys: format, pin, + generation",
+        "change": "invariant-change",
+        "details": "s1 lists generation among the one list of keys. The two rows generation (a whole number as text, 1 with the first pin) and pin (the fingerprint) are written together by one merge_insert, so a reader sees both old values or both new ones. The first pin writes generation 1; replace_vectors writes N+1 with the new pin. The format number is unchanged.",
+        "schemaDiff": "store_meta(key, value)  -- generation and pin always written together",
         "callSites": [
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md"
         ]
@@ -669,7 +480,7 @@
       {
         "entity": "entries, terms and phrases tables",
         "change": "field-modify",
-        "details": "Each of the three tables that hold a vector is named with the generation: entries_g<N>, terms_g<N>, phrases_g<N>. Their columns are those of s1, s2 and s3; the vector column is created at the dimension and type of the generation's pin. The edges, entry_links, history, checkpoints and projects tables have no vector and carry no generation.",
+        "details": "Each of the three tables that hold a vector is named with its generation: entries_g<N>, terms_g<N>, phrases_g<N>, from the first pin. Their columns are those of s1, s2 and s3 (including names_text and name_keys and their indexes, which are created on the new table before the switch); the vector column is created at the dimension and type of the generation's pin. The edges, entry_links, history, checkpoints and projects tables have no vector and carry no generation.",
         "schemaDiff": "- entries, terms, phrases\n+ entries_g<N>, terms_g<N>, phrases_g<N>",
         "callSites": [
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md",
@@ -680,7 +491,7 @@
       {
         "entity": "EntryWriter.apply",
         "change": "invariant-change",
-        "details": "The refusal of a vector of another identity is raised by require_same_identity, which names the two models; it was raised by plan_change with only the field named. The refusal is the first check made. The set of refused changes is unchanged.",
+        "details": "The refusal of a vector of another identity is raised by require_same_identity, which names the two models; it was raised by plan_change with only the field named. It stays at s1's identity step, after the unchanged and out_of_sequence decision and before ids, scopes and mode, so a change applied before a model replacement is still unchanged. The set of refused changes does not change.",
         "callSites": [
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md",
           "src/agent_pfc/core/common/storage.py"
@@ -689,7 +500,7 @@
       {
         "entity": "EntrySearch",
         "change": "invariant-change",
-        "details": "Every method that takes a vector (nearest_entries, nearest_phrases, entries_named and, from s5, nearest_in_scope) calls require_same_identity with the pin of the snapshot it reads, before reading. The method list and the result types do not change.",
+        "details": "Every method that takes a vector (nearest_entries, nearest_phrases and entries_named, with the signatures s3 gives them) calls require_same_identity with the pin of its snapshot before it reads, and returns an empty result when the store has pinned none. EntryStore.similar and Retrieval.retrieve reach the store only through these methods and fail the same way. There is no nearest_in_scope.",
         "callSites": [
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md",
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S005/LLD.md"
@@ -698,9 +509,18 @@
       {
         "entity": "GenerationSnapshot",
         "change": "new",
-        "details": "A value held by each store: the generation number, the pin and the handles of the three vector tables of that generation. Every read takes the snapshot once at its start; replace_vectors builds the next one and replaces the reference after the switch is written, so a read never sees a pin of one generation and tables of another. In the LanceDB store it lives in core/store_lancedb; the in-memory store keeps the same value over lists.",
+        "details": "A value in core/store_lancedb (module generation.py): the generation number, the pin and the handles of the three vector tables of that generation, with a pure function that names the tables of a generation and one that lists held tables of a generation other than the current one. The in-memory test store keeps the same value over lists. Every read takes the snapshot once at its start; replace_vectors builds the next one and replaces the reference after the switch is written, so a read never sees a pin of one generation with tables of another. It is a backend detail and is not in core/common.",
         "callSites": [
           "src/agent_pfc/core/common/storage.py"
+        ]
+      },
+      {
+        "entity": "WRITE_METHODS",
+        "change": "field-add",
+        "details": "s1's table of the store's writing methods gets the row replace_vectors, so the writer-guard test covers it.",
+        "schemaDiff": "+ replace_vectors (s6)",
+        "callSites": [
+          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md"
         ]
       }
     ],
@@ -708,80 +528,87 @@
       {
         "contractId": "sc6",
         "role": "implements",
-        "howDetails": "Reembedder is defined as the HLD sketches it, replace_vectors(next, vectors_for), with two refinements: the result is a ReembedResult with counts, and pinned() lets a caller see the pin. Both stores implement it; the backend moves rows and the pure plan decides batches and checks what vectors_for returned."
+        "howDetails": "Reembedder is defined as the HLD sketches it, replace_vectors(next, vectors_for), with two refinements: the result is a ReembedResult with counts, and pinned() lets a caller see the pin. Both stores implement it; the backend moves rows, and the pure plan decides batches and checks what vectors_for returned. The caller (module 6 or 10) decides when to call it and records the counts."
       },
       {
         "contractId": "sc1",
         "role": "consumes",
-        "howDetails": "apply is used as s1 defines it. Its identity refusal is made by the shared function and names the models; the pin, which s1 holds in store_meta, gains a generation beside it. The first change that pins creates generation 1. No field of Change, Addition or ChangeResult changes."
+        "howDetails": "apply is used as s1 defines it, in s1's order of checks. Its identity refusal is made by the shared function and names the models; the pin, which s1 holds in store_meta, gains a generation beside it, and the first change that pins creates generation 1. No field of Change, Addition or ChangeResult changes."
       },
       {
         "contractId": "sc3",
         "role": "consumes",
-        "howDetails": "The phrases table is rebuilt in the new generation from the new term vectors with the derive_graph rule of s2, so a phrase shared by several entries takes the vector of the entry with the least id, as in s2. The edges table is not read or written, because it holds no vector and the same terms give the same edges. neighbours and rebuild_from_entries use the current generation's tables."
+        "howDetails": "The phrases table is rebuilt in the new generation with s2's derive_graph over the term records of all stored entries, active and retired not yet compacted, so a phrase shared by several entries takes the vector of the entry with the least id and the table stays consistent with the untouched edges table. The edges and entry_links tables are not read or written, because they hold no vector. neighbours, phrases and rebuild_from_entries use the current generation's tables."
       }
     ],
     "errorPaths": {
       "errorCases": [
         {
           "scenario": "A change is applied whose vector is of another embedding identity than the pin",
-          "detection": "plan_change calls require_same_identity(pinned, addition.fingerprint, 'additions.vector.fingerprint') as its first check and the identities are not equal.",
+          "detection": "plan_change calls require_same_identity(pinned, addition.vector.fingerprint, 'additions.vector.fingerprint') at its identity step, after the unchanged and out_of_sequence decision from the checkpoints, and the identities are not equal.",
           "response": "Failure(invalid_input) naming the field, the two model names and the identity fields that differ, never a digest or an entry; nothing is written and the checkpoint is not moved.",
-          "userImpact": "The indexer sees why the change was refused and the stored vectors stay as they were; the caller must re-embed (replace_vectors) or use the stored model.",
+          "userImpact": "The indexer sees why the change was refused and the stored vectors stay as they were; the caller must re-embed with replace_vectors or use the stored model.",
           "recoverable": true
         },
         {
           "scenario": "A search is made with a vector of another identity than the pin",
-          "detection": "Each of nearest_entries, nearest_phrases, entries_named and nearest_in_scope calls require_same_identity with the pin of its snapshot before it reads any table.",
+          "detection": "Each of nearest_entries, nearest_phrases and entries_named calls require_same_identity with the pin of its snapshot before it reads any table; similar and retrieve reach the store only through these methods.",
           "response": "Failure(invalid_input) naming 'vector' and the two models; no result is returned, not even the entries found by name.",
-          "userImpact": "A retrieval after a model change fails visibly, with the models named, and does not return a mix of vectors.",
+          "userImpact": "A retrieval after a model change fails visibly, with the models named, and never returns a mix of vectors.",
           "recoverable": true
         },
         {
           "scenario": "vectors_for returns the wrong number of vectors, or a vector of an identity other than next",
-          "detection": "require_vectors_for compares the batch with the texts it was given and each fingerprint with next.",
-          "response": "Failure(invalid_input) naming 'vectors_for' and the position; the new generation's tables are left as a partial leftover and the switch is not written.",
+          "detection": "require_vectors_for compares the batch with the texts it was given and each fingerprint with next, after every batch.",
+          "response": "Failure(invalid_input) naming 'vectors_for' and the position; the partial tables of the new generation are left and the switch is not written.",
           "userImpact": "The old set still serves every read; the caller fixes its embedder and calls replace_vectors again, which starts the new generation over.",
           "recoverable": true
         },
         {
-          "scenario": "vectors_for raises an error while a batch is embedded, for example the embedding server is unreachable",
+          "scenario": "vectors_for raises while a batch is embedded, for example the embedding server is unreachable",
           "detection": "The call to vectors_for in the loop over batches raises.",
-          "response": "A Failure of kind request_failed, server_unreachable or unavailable is raised again as it is; any other error becomes Failure(backend_failed) without repeating its message. Nothing is switched.",
-          "userImpact": "The old set stays current; the caller can try again later and the work is done again from the start.",
+          "response": "A Failure of any kind is raised again as it is; any other exception becomes Failure(backend_failed) without repeating its message. Nothing is switched.",
+          "userImpact": "The old set stays current and the caller can try again later; the work is done again from the start.",
           "recoverable": true
         },
         {
           "scenario": "A table of the new generation cannot be written, for example the disk is full",
-          "detection": "The write of entries_g<N+1>, terms_g<N+1> or phrases_g<N+1> raises.",
-          "response": "Failure(backend_failed); the switch is not written, so the pin and the generation are unchanged, and the partial new tables are removed or overwritten by the next attempt.",
+          "detection": "The write of entries_g<N+1>, terms_g<N+1> or phrases_g<N+1>, or the creation of an index on it, raises and the backend wraps it.",
+          "response": "Failure(backend_failed); the switch is not written, so the pin and the generation are unchanged, and the partial tables are removed or overwritten by the next attempt.",
           "userImpact": "Re-embedding stops with the old set whole and usable; more disk is needed for both sets at once.",
           "recoverable": true
         },
         {
-          "scenario": "The switch write to store_meta fails or the process stops after the new tables are complete and before it",
+          "scenario": "The new tables do not hold the counts the plan expects",
+          "detection": "Before the switch the backend counts the rows of each new table and compares them with the counts the plan and the stored records give (rows with a vector, stubs, terms, phrases).",
+          "response": "Failure(backend_failed) naming the table and not the rows; the switch is not written.",
+          "userImpact": "A copy that lost or doubled rows is never made current; the old set stays.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The switch write to store_meta fails, or the process stops after the new tables are complete and before it",
           "detection": "The merge_insert on store_meta raises, or on the next open store_meta still holds the old generation while tables of a later generation exist.",
-          "response": "On failure the call raises Failure(backend_failed) and the old generation stays current. After a stop, the open finds tables of a generation other than the current one and the next replace_vectors removes them before it starts.",
+          "response": "On failure the call raises Failure(backend_failed) and the old generation stays current. After a stop, the next replace_vectors finds tables of a generation other than the current one and removes them before it starts.",
           "userImpact": "The old set is current after a restart; the work done is lost and repeated.",
           "recoverable": true
         },
         {
           "scenario": "The switch is written but removing the old generation's tables fails",
-          "detection": "drop_table of an old table raises after the switch.",
-          "response": "The failure is recorded through the activity recorder as a count and not raised; the new generation is current and the old tables remain as stale files until the next replace_vectors removes any table of a generation other than the current one.",
-          "userImpact": "Disk is used by the old set for longer; search and writes are not affected.",
+          "detection": "dropping an old table raises after the switch.",
+          "response": "The failure is not raised: the call returns replaced with old_tables_left set to the number of tables left, the new generation is current, and the next replace_vectors removes any table of a generation other than the current one first.",
+          "userImpact": "Disk is used by the old set for longer; search and writes are not affected, and the caller can record the count.",
           "recoverable": true
         },
         {
-          "scenario": "replace_vectors is called while an apply runs, or from a thread other than the indexer thread",
-          "detection": "The single-writer check of s1 finds another write in progress, as for apply.",
+          "scenario": "replace_vectors is called while another write runs, or from a thread other than the indexer thread",
+          "detection": "The non-blocking writer guard of s1 finds itself held, as for apply.",
           "response": "Failure(backend_failed) as in s1; nothing is written.",
-          "userImpact": "The caller must call it from the indexer thread; it is not a runtime path for a user.",
+          "userImpact": "The caller must call it from the indexer thread; it is not a path for a user.",
           "recoverable": true
         },
         {
-          "scenario": "next has a dtype or dimension the tables cannot hold",
-          "detection": "next.dtype is not float16, float32 or float64 when the new tables are created, as s1 checks for a pin.",
+          "scenario": "next has a dtype or dimension the tables cannot hold, or is not an EncoderFingerprint",
+          "detection": "require_same_identity and the table creation check next before any table is made; an EncoderFingerprint already refuses a dtype that is not a floating type and a dimension below one.",
           "response": "Failure(invalid_input) naming 'next'; no table is created.",
           "userImpact": "The configured embedder cannot be used with this store.",
           "recoverable": true
@@ -790,27 +617,35 @@
       "edgeCases": [
         {
           "input": "A store that has pinned no identity is searched with any vector",
-          "expected": "The search returns an empty result and does not fail, since there is nothing to compare with; the first change that pins creates generation 1."
+          "expected": "The search returns an empty result and does not fail, since there is nothing to compare with."
+        },
+        {
+          "input": "replace_vectors on a store with no pin and no entries",
+          "expected": "It creates generation 1 empty at next's dimension and type, pins next in the same write that sets the generation, and returns replaced with zero counts; s1's first apply that pins creates generation 1 in the same way."
         },
         {
           "input": "replace_vectors is called with an identity equal to the pin",
-          "expected": "It returns 'unchanged' with zero counts and writes nothing, so a repeated call after success is harmless."
+          "expected": "It returns unchanged with zero counts and writes nothing, so a repeated call after success is harmless."
+        },
+        {
+          "input": "A change that was already applied is applied again after the model was replaced",
+          "expected": "It is unchanged, because the checkpoint comparison runs before the identity pin, and nothing is refused."
         },
         {
           "input": "Two identities have the same model name and a different model digest, or a different backend version",
-          "expected": "They are not equal; the failure names the differing field ('model_digest' or 'backend_version') beside the two equal model names, and shows no digest value."
+          "expected": "They are not equal; the failure names the differing field beside the two equal model names and shows no digest value."
         },
         {
           "input": "The new model has another dimension or dtype than the old one",
           "expected": "The new tables are created at the new dimension and type, and the old tables are unchanged until the switch; no vector of one size is written into the other."
         },
         {
-          "input": "An empty store (a pin but no entries) is re-embedded",
-          "expected": "The new generation is created empty at the new type and the switch is written, so the pin changes and the next change must use the new identity."
+          "input": "A blank stub whose vector is null",
+          "expected": "It is copied to the new table with a null vector and is not sent to vectors_for."
         },
         {
-          "input": "A store holds retired entries that have not yet been compacted",
-          "expected": "They are re-embedded with the active entries, since their rows keep a vector until s7 moves them to history; entries already in history have no vector and are not touched."
+          "input": "A retired entry that compaction has not yet moved to history",
+          "expected": "It is re-embedded with the active entries, since its row keeps a vector until s7 moves it; entries already in history have no vector and are not touched."
         },
         {
           "input": "An entry text and one of its terms are the same text, or several terms share a text",
@@ -818,23 +653,31 @@
         },
         {
           "input": "A phrase is shared by several entries",
-          "expected": "The new phrases table holds it once, with the vector of the entry with the least id, as s2 derives it."
+          "expected": "The new phrases table holds it once, with the vector of the entry with the least id, as derive_graph derives it."
+        },
+        {
+          "input": "A phrase reachable only through a retired entry that has not been compacted",
+          "expected": "It stays in the new phrases table, since the phrases come from the terms of all stored entries; compaction removes it with its edges."
+        },
+        {
+          "input": "An empty store that has a pin but no entries is re-embedded",
+          "expected": "The new generation is created empty at the new type and the switch is written, so the pin changes and the next change must use the new identity."
         },
         {
           "input": "A reader calls nearest_entries just before the switch and another just after",
           "expected": "The first uses the old generation's pin and tables, the second the new generation's; neither sees the pin of one and the tables of the other."
         },
         {
-          "input": "A read started before the switch is still running when the old tables are dropped",
-          "expected": "It finishes on the handle it holds in the same process; a handle in another process is not covered and is recorded as an open question."
+          "input": "A read started before the switch is still running when the old tables are removed",
+          "expected": "It finishes on the handle it holds in the same process; a reader in another process is not covered and is recorded as an open question."
         },
         {
-          "input": "replace_vectors is called after a crashed earlier attempt left tables of the next generation",
-          "expected": "They are removed first, and the new generation is built from nothing."
+          "input": "replace_vectors is called after a crashed attempt left tables of the next generation",
+          "expected": "They are removed first and the new generation is built from nothing."
         },
         {
-          "input": "The Entry.provenance.embedding_model of entries made with the old model",
-          "expected": "It is not changed; only a retirement changes an entry, and the pin is what says which model the vectors are of."
+          "input": "The embedding_model in an entry's provenance and the new pin",
+          "expected": "The provenance is not changed, since only a retirement changes an entry; the pin says which model the vectors are of."
         }
       ],
       "invariantsToPreserve": [
@@ -844,11 +687,15 @@
         },
         {
           "text": "One indexer thread is the only writer, and the store accepts new entries only as active with an unused id.",
-          "source": "c3"
+          "source": "c1"
         },
         {
           "text": "The search index only indexes entries and can be rebuilt from them, because the entries are the record.",
           "source": "c4"
+        },
+        {
+          "text": "Backend libraries stay inside their own backend package, and core logic does no I/O, so the identity check and the plan are pure in core/common.",
+          "source": "c10"
         }
       ]
     },
@@ -858,10 +705,12 @@
           "level": "unit",
           "purpose": "Prove the pure rules: the identity check, the plan of batches and the check of what the embedder returned.",
           "subjects": [
-            "tests/test_embedding_identity.py: require_same_identity accepts an equal identity and a None pin; refuses another model, another dimension, another dtype, a different model digest and a different backend version; the message holds both model names and the names of the differing fields and never a digest, a quantization value or a text",
-            "tests/test_reembedding.py: plan_reembedding gives the same batches in the same order, embeds a shared text once, refuses a batch size below one and a blank text",
+            "tests/test_embedding_identity.py: require_same_identity accepts an equal identity and a None pin; refuses another model, another dimension, another dtype, a different model digest and a different backend version; the message holds both model names and the names of the differing fields and never a digest, a quantization value or a text; differing_fields lists names only, in declared order, and treats an absent digest as different from a present one",
+            "tests/test_reembedding.py: plan_reembedding gives the same batches in the same order, embeds a shared text once, refuses a batch size below one and a blank text, and names the position and never the text",
             "tests/test_reembedding.py: require_vectors_for refuses a wrong count and a vector of another identity and names the position, never a text",
-            "tests/test_architecture.py: embedding_identity.py and reembedding.py import only core/common and core/utils and no storage library"
+            "tests/test_reembedding.py: ReembedResult refuses an unknown status and a negative count",
+            "tests/test_architecture.py: embedding_identity.py and reembedding.py import only core/common and core/utils and no storage library, and GenerationSnapshot is not defined in core/common",
+            "tests/test_generation.py: the table names of a generation, and the list of held tables of a generation other than the current one, for tables of the current, an older, a later and an unrelated name"
           ],
           "fixturesNeeded": [
             "tests/fake_embedder.py for fingerprints, with a second embedder of another model name, of another dimension and of the same name with another digest"
@@ -872,28 +721,31 @@
           "purpose": "One suite run against the in-memory store and the LanceDB store so both refuse and replace in the same way.",
           "subjects": [
             "tests/test_store_contract.py, identity section: apply refuses an addition of another identity with a failure that names both models, stores nothing and leaves the checkpoint where it was",
-            "every port that takes a vector (nearest_entries, nearest_phrases, entries_named, nearest_in_scope) fails with a vector of another identity and returns no result, and returns an empty result on a store with no pin",
-            "replace_vectors on a populated store: after it, every active and retired entry, term and phrase has a vector of the new identity, a search with the new embedder returns what the old one did for the same fake texts, and a search or a write with the old identity is refused",
+            "apply of a change already applied before the identity was replaced is unchanged, not refused",
+            "nearest_entries, nearest_phrases and entries_named each fail with a vector of another identity and return no result, also when the names would match, and return an empty result on a store with no pin; similar and retrieve fail the same way",
+            "replace_vectors on a populated store: after it every active and retired entry, term and phrase has a vector of the new identity, a blank stub keeps a null vector, a search with the new embedder returns what the old one did for the same fake texts, and a search or a write with the old identity is refused",
             "replace_vectors with another dimension and with another dtype",
-            "a failure injected into vectors_for, into each write of the new generation and into the switch in turn: the old set answers every read as before, the pin is unchanged, and repeating the call completes",
-            "replace_vectors with the identity already held returns 'unchanged' and writes nothing",
+            "a failure injected into vectors_for (a Failure of another kind is raised as it is, another exception becomes backend_failed), into each write of the new generation and into the switch in turn: the old set answers every read as before, the pin is unchanged, and repeating the call completes",
+            "replace_vectors with the identity already held returns unchanged and writes nothing, and on a store with no pin creates generation 1 and pins next",
+            "a phrase reachable only through a retired entry not yet compacted is still in the new phrases table, and phrases shared by several entries take the vector of the entry with the least id",
             "a leftover generation from a crashed attempt is removed by the next call",
-            "entries, edges, history, checkpoints and projects are read the same before and after"
+            "entries, edges, entry_links, history, checkpoints and projects are read the same before and after, and the result counts match the rows written"
           ],
           "fixturesNeeded": [
             "tests/test_store_contract.py fixture that runs each test against both stores",
             "tests/fake_embedder.py with two embedders of different identity, and a vectors_for that fails on a chosen batch",
-            "a store populated with entries, terms, phrases shared by several entries and a retired entry"
+            "a store populated with entries, terms, phrases shared by several entries, a retired entry and a blank stub"
           ]
         },
         {
           "level": "integration",
-          "purpose": "Prove the generation switch survives a close and a reopen, and that a read never sees a mixed generation.",
+          "purpose": "Prove the generation switch survives a close and a reopen, that a read never sees a mixed generation, and that the backend keeps its own rules.",
           "subjects": [
             "tests/test_store_lancedb.py: close and reopen after a completed replace: the new pin and tables are current; reopen after a crash before the switch: the old pin and tables are current and the leftover is removed by the next replace",
             "tests/test_store_lancedb.py: a thread searches in a loop while another calls replace_vectors; every search either completes on the old identity with the old vectors or fails because it used the old identity after the switch, and none returns a mix",
-            "store_meta holds the generation and the pin written by one merge_insert, and the old generation's tables are dropped after the switch",
-            "a failure to drop an old table after the switch does not fail the call"
+            "tests/test_store_lancedb.py: store_meta holds the generation and the pin written by one merge_insert, the old generation's tables are dropped after the switch, and a failure to drop an old table is counted in old_tables_left and does not fail the call",
+            "tests/test_store_lancedb.py: the full-text index on names_text exists on the new entries table before the switch, and a name search works right after it",
+            "tests/test_store_lancedb.py: replace_vectors is a row of the WRITE_METHODS table and fails at once while another write runs"
           ],
           "fixturesNeeded": [
             "a LanceDB store in a temporary directory",
@@ -907,7 +759,8 @@
           "provingTests": [
             "tests/test_embedding_identity.py::test_a_vector_of_another_model_is_refused_and_both_models_are_named",
             "tests/test_store_contract.py::test_apply_refuses_another_identity_and_keeps_what_is_held[memory]",
-            "tests/test_store_contract.py::test_apply_refuses_another_identity_and_keeps_what_is_held[lancedb]"
+            "tests/test_store_contract.py::test_apply_refuses_another_identity_and_keeps_what_is_held[lancedb]",
+            "tests/test_store_contract.py::test_a_change_applied_before_the_replacement_is_still_unchanged"
           ]
         },
         {
@@ -935,219 +788,82 @@
     "alternativesConsidered": [
       {
         "id": "a1",
-        "name": "Shared identity check and generation tables flipped by one write",
-        "oneLineSummary": "One pure check refuses any other identity on every write and search; re-embedding builds the new vector tables beside the old and a single store_meta write makes them current.",
-        "approach": "A pure function require_same_identity(pinned, offered, field) in core/common (new module embedding_identity.py) is the one refusal, used by plan_change on write and by every port that takes a vector on search; it raises Failure(invalid_input) naming the field and the two model names (provider/model), and never a digest, vector or entry. The three vector tables (entries, terms, phrases) are named with a generation number held in store_meta beside the pin: the live tables are entries_g<N>, terms_g<N>, phrases_g<N>. Reembedder.replace_vectors(next, vectors_for) reads every active and retired entry text and term text, calls vectors_for in batches, writes the new vectors into tables of generation N+1 (a leftover of a failed earlier attempt is overwritten), checks every row against the new fingerprint, rebuilds phrases from the new terms with the s2 derive_graph, and then makes one merge_insert on store_meta that sets the generation and the pin together (a spike showed it is one table version and a second connection sees both values). Readers hold the table handles of the generation they opened and keep reading the old set until they reopen; the old generation's tables are dropped after the flip. A pure plan function in core/common decides batches, what must be re-embedded and the check that every row has a new vector, so the backend only moves rows. The edges table holds no vectors and is untouched.",
+        "name": "One shared identity check and generation tables switched by one metadata write",
+        "oneLineSummary": "A pure check refuses another identity on every write and search; re-embedding builds the new vector tables beside the old and one store_meta write makes them current.",
+        "approach": "A pure function require_same_identity(pinned, offered, field) in core/common (new module embedding_identity.py) is the one refusal, used by plan_change at the identity step of apply (after the unchanged and out_of_sequence decision, as s1 orders it) and by each EntrySearch port that takes a vector; similar and retrieve reach the store only through those ports and fail the same way. The three tables that hold a vector are named with a generation held in store_meta beside the pin: entries_g<N>, terms_g<N>, phrases_g<N>, and the first pin creates generation 1. Reembedder.replace_vectors(next, vectors_for) reads the text of every row that has a vector, asks vectors_for for them in batches planned by a pure function and checked by another, writes tables of generation N+1 (copying null vectors of blank stubs as null, the other columns as they are, and creating the same indexes), derives the new phrases table with derive_graph from the terms of all stored entries, and then one merge_insert on store_meta sets the generation and the pin together. Readers take one GenerationSnapshot (held only in core/store_lancedb and the in-memory test store) at the start of a call, so a read never sees a pin of one generation with tables of another. Old tables are dropped after the switch, and a table that cannot be dropped is counted in the result and removed by the next call. On a store with no pin it creates generation 1 and pins next.",
         "pros": [
-          "Meets ac3: the old set is whole and usable until one write makes the new set current, and a failure at any earlier point leaves the old set as it was.",
-          "One refusal function serves write, search and the new pin, so the two ports and the writer cannot drift.",
-          "No change to entries, history, checkpoints or edges; only the vector tables carry a generation.",
-          "Works for a new dimension or dtype, because the new tables are created at the new type.",
-          "The flip is a single-table write, so it does not rely on a cross-table transaction LanceDB does not have."
+          "Meets ac1, ac2 and ac3 with one rule used everywhere, so the in-memory store and the backend cannot differ",
+          "Reads keep using the old set until one write switches the pin and the tables together, so a failure at any step leaves the old set whole",
+          "The backend only moves rows; the batches and the check of what the embedder returned are pure and tested without a store",
+          "No new port is added to the stores beyond the two methods of Reembedder"
         ],
         "cons": [
-          "Table names gain a generation suffix, a refinement of the names s1 and s2 chose (recorded as an open question, no amendment filed).",
-          "Needs room on disk for both sets while re-embedding runs.",
-          "The flip itself was measured on one machine; file removal after the flip with open handles on Windows is not measured."
+          "Needs room for both sets of vectors at once, and the whole embedding work is repeated after a failure",
+          "Every story that names a vector table must use the generation's names",
+          "A reader in another process keeps old handles until it reopens, which is an open question for s9"
         ],
         "costEstimate": "M"
       },
       {
         "id": "a2",
-        "name": "Refusal only; re-embedding by building a new store",
-        "oneLineSummary": "Add the identity check on write and search and leave a model change to the operator, who re-embeds by writing a new store from the entries.",
-        "approach": "Only the shared identity check is added (same function as a1, used on write and search). Replacing the model is not a call of the store: the caller makes a new store directory, writes every entry again through apply with the new vectors, and points the server at it. The store has no replace step, so no table naming changes, and the all-or-nothing behaviour is the caller's.",
+        "name": "Refusal only; a model change means writing a new store",
+        "oneLineSummary": "Add the identity check on write and search and leave a model change to the operator, who builds a new store from the entries.",
+        "approach": "Only the shared identity check is added, used on write and on search as in a1. Replacing the model is not a call of the store: a caller makes a new store directory, writes every entry again through apply with new vectors and points the server at it. Table names stay as s1 and s2 give them, no generation is held, and the all-or-nothing behaviour is the caller's.",
         "pros": [
-          "Smallest change and no new table names.",
-          "Nothing new to get wrong inside the store."
+          "The smallest change: one pure function and its uses",
+          "No table naming change for any other story"
         ],
         "cons": [
-          "Does not meet ac3 or sc6: the store has no step that replaces the vectors as a whole.",
-          "History, checkpoints, projects and the retired entries would have to be copied by the caller, and a checkpoint copied wrongly loses the session position (k2).",
-          "The sc6 contract that modules 6 and 10 call would have to be defined elsewhere."
+          "There is no replace step, so ac3 and sc6 are not met",
+          "Checkpoints, history, projects and links must be copied by hand, and a miss risks losing data (k2)"
         ],
         "costEstimate": "S",
-        "reasonRejected": "Cheapest, but it violates ac3 and sc6: there would be no replace step at all, and a hand copy of checkpoints and history risks k2."
+        "reasonRejected": "Smallest, but ac3 and sc6 are violated, since there is no replace step, and k2, k4 and k5 are only partly met because checkpoints, history and links would be copied by hand."
       },
       {
         "id": "a3",
         "name": "Build a whole new store directory and swap it in",
         "oneLineSummary": "The re-embedder copies the store into a new directory with new vectors and then swaps the directories.",
-        "approach": "Reembedder.replace_vectors opens a second store directory next to the first, copies the entries (all statuses), history, checkpoints, projects and edges with new vectors, rebuilds phrases, and then renames the directories so the new one takes the old one's name. The old directory is kept until removed. Table names stay as in s1 and s2.",
+        "approach": "Reembedder.replace_vectors opens a second store directory next to the first, copies the entries of all statuses, history, checkpoints, projects and edges with new vectors, rebuilds the phrases, and then renames the directories so the new one takes the old one's name. The old directory is kept until removed. Table names stay as in s1 and s2 and the identity check is as in a1.",
         "pros": [
-          "Table names unchanged; the old directory stays whole and is the rollback.",
-          "Whatever the copy leaves out is easy to see, because it is a separate store."
+          "Table names do not change",
+          "The new store can be checked whole before it replaces the old"
         ],
         "cons": [
-          "The swap is a directory rename, which readers with open tables and the single-writer lock make unsafe, and which differs on Windows.",
-          "Copies every table, not only the vectors, so it carries more data and more ways to lose a checkpoint or project row.",
-          "The store object a server holds points at the old directory, so every holder must reopen at the same time.",
-          "Needs twice the whole store on disk."
+          "Copies every table, including the ones that hold no vector",
+          "A directory rename differs on Windows and breaks holders that have the directory open",
+          "Writes a second full store beside the live one and needs the server to reopen it"
         ],
         "costEstimate": "L",
-        "reasonRejected": "Keeps table names but copies every table, needs a directory rename that differs on Windows and breaks open holders, and writes a second store beside the live one (partial on ac3, sc6 and k2)."
+        "reasonRejected": "Meets the story but only in part on ac3, sc6, k1 and k2: the directory swap is not one write, differs on Windows, opens a second writer and a second store, and it costs L."
       }
     ],
     "chosenAlternative": "a1",
-    "sequenceDefinition": {
-      "id": "replace-vectors",
-      "narrative": "The order of the replacement of all vectors: the new generation is built beside the old one while reads and writes use the old; one write to store_meta makes the new generation and its pin current; the old tables are removed after.",
-      "participants": [
-        {
-          "id": "caller",
-          "label": "Server or daemon",
-          "description": "The caller on the indexer thread that has a new embedding model configured."
-        },
-        {
-          "id": "store",
-          "label": "Store (Reembedder)",
-          "description": "The in-memory or LanceDB store that implements replace_vectors."
-        },
-        {
-          "id": "embedder",
-          "label": "vectors_for",
-          "description": "The function the caller supplies to embed a batch of texts; the store never loads a model."
-        },
-        {
-          "id": "newgen",
-          "label": "New generation tables",
-          "description": "entries_g(N+1), terms_g(N+1) and phrases_g(N+1), created at the new dimension and type."
-        },
-        {
-          "id": "meta",
-          "label": "store_meta",
-          "description": "Holds the generation and the pin in one table, so one write changes both."
-        },
-        {
-          "id": "oldgen",
-          "label": "Old generation tables",
-          "description": "entries_gN, terms_gN and phrases_gN, current until the switch."
-        },
-        {
-          "id": "readers",
-          "label": "Readers",
-          "description": "Searches and lookups, each of which takes one snapshot of the current generation when it starts."
-        }
-      ],
-      "messages": [
-        {
-          "from": "caller",
-          "to": "store",
-          "label": "replace_vectors(next, vectors_for)",
-          "kind": "call",
-          "note": "Only on the indexer thread.",
-          "description": "Asks for every vector of the store to be replaced by vectors of the identity next."
-        },
-        {
-          "from": "store",
-          "to": "store",
-          "label": "return unchanged if next equals the pin",
-          "kind": "recurse",
-          "note": "Writes nothing.",
-          "description": "A repeated call after success does nothing."
-        },
-        {
-          "from": "store",
-          "to": "newgen",
-          "label": "remove tables of any generation other than the current one",
-          "kind": "call",
-          "note": "Leftovers of a failed attempt.",
-          "description": "Starts the new generation from nothing."
-        },
-        {
-          "from": "store",
-          "to": "oldgen",
-          "label": "read entry and term texts",
-          "kind": "call",
-          "note": "Active and retired entries.",
-          "description": "Reads the texts that must be embedded again."
-        },
-        {
-          "from": "store",
-          "to": "embedder",
-          "label": "batch of distinct texts",
-          "kind": "call",
-          "note": "Batches from plan_reembedding.",
-          "description": "Asks for the vectors of one batch of texts."
-        },
-        {
-          "from": "embedder",
-          "to": "store",
-          "label": "vectors",
-          "kind": "return",
-          "note": "Each checked by require_vectors_for against next.",
-          "description": "A wrong count or a vector of another identity stops the replacement before anything is switched."
-        },
-        {
-          "from": "store",
-          "to": "newgen",
-          "label": "write entries, terms and phrases of the new generation",
-          "kind": "call",
-          "note": "Phrases take the vector of the entry with the least id.",
-          "description": "Builds the complete new set beside the old one."
-        },
-        {
-          "from": "readers",
-          "to": "oldgen",
-          "label": "search and lookups",
-          "kind": "call",
-          "note": "Continue during the build.",
-          "description": "Reads and writes use the old generation and its pin until the switch."
-        },
-        {
-          "from": "store",
-          "to": "meta",
-          "label": "one merge_insert of generation and pin",
-          "kind": "call",
-          "note": "A single table version.",
-          "description": "The switch: after it every new read and write uses the new generation and pin."
-        },
-        {
-          "from": "store",
-          "to": "oldgen",
-          "label": "drop old tables",
-          "kind": "call",
-          "note": "A failure here is counted and not raised.",
-          "description": "Frees the space after the switch."
-        },
-        {
-          "from": "store",
-          "to": "caller",
-          "label": "ReembedResult(replaced, counts)",
-          "kind": "return",
-          "note": "Counts of entries, terms and phrases.",
-          "description": "Reports what was written to the new generation."
-        }
-      ]
-    },
     "openQuestions": [
-      "HLD amendment. This LLD changes definitions that other stories own and refines the HLD: the three vector tables of s1, s2 and s3 are named with a generation (entries_g<N>, terms_g<N>, phrases_g<N>) and s7 and s8 must use the current generation's names, not fixed ones; s1's refusal of another identity moves to a shared function that names the two models, while the HLD says a refusal names the field and never repeats the value (a model name is configuration, not user data, and a digest is never named); and Reembedder gains pinned() and a ReembedResult beyond the HLD sketch. No amendment is filed; the user decides whether to file one, as for the s1 to s5 refinements.",
+      "HLD amendment: the sc6 sketch has only replaceVectors. This story adds pinned() and a result with counts; the proposal filed in step s5 of this run is a sharedContract.methodAdd on sc6 for pinned. Check that its record exists before approval. The result type and the naming of the vector tables by generation are not expressible as an amendment and are stated here.",
+      "This story changes what s1, s2 and s3 define: their vector tables are named entries_g<N>, terms_g<N> and phrases_g<N> from the first pin, the first apply that pins creates generation 1 through the same function replace_vectors uses, and replace_vectors is a row of s1's WRITE_METHODS table. s1's approved LLD names the tables without a generation, so the build of s1 must use the generation names from the start, or a later change renames them. s7 and s8 must read the current generation's names from the snapshot, not fixed ones.",
+      "The texts re-embedded are the Entry.text of each entry and the normalized phrase of each term, which this design assumes are what the writer embedded. Module 5 decides what it embeds at write time; if it embeds anything else, a replace would change the meaning of the stored vectors. Module 5's design must state the embedded text, or replace_vectors must be given the rule.",
       "The switch was measured only in a spike of LanceDB 0.42.1 on macOS, outside the project: one merge_insert on a two-row table changed both values in one table version, and a handle opened before drop_table kept reading. File removal with an open handle on Windows, other machines and large tables are not measured; Linux and Windows testing is the user's, on another machine.",
-      "Only a reader in the same process is covered during the switch. A reader in another process (a second reader of the same directory) holds table handles of the old generation and fails or reads stale data after the old tables are dropped until it reopens. s9 opens the store for each mode and says whether more than one process may read one directory.",
-      "replace_vectors runs on the indexer thread for the whole time it takes to embed every text, so no change is applied meanwhile. Sessions resume from their checkpoints, but the wait can be long for a large store. A partial new generation is not reused, so a failure repeats all the work; resuming a half-built generation is not designed.",
-      "Re-embedding needs room for both sets at once and the store does not check free disk before it starts.",
-      "Who notices that the configured embedding model differs from the pin, and when it calls replace_vectors, belongs to the memory server and the daemon (modules 6 and 10) and to the startup in s9; this story gives them pinned() and replace_vectors and nothing more.",
-      "Entry.provenance.embedding_model stays as extracted and is not changed by re-embedding, so after a change of model it can name a model other than the pin. Only the pin says which model the vectors are of."
-    ],
-    "citations": [],
-    "companions": [
-      {
-        "kind": "diagram-mermaid",
-        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S006/sequence-diagram.html",
-        "title": "Sequence diagram"
-      }
+      "Only a reader in the same process is covered during the switch. A reader in another process holds table handles of the old generation and fails or reads stale data after the old tables are dropped until it reopens. s9 opens the store for each mode and says whether more than one process may read one directory.",
+      "replace_vectors runs on the indexer thread for the whole time it takes to embed every text, so no change is applied meanwhile. Sessions resume from their checkpoints, but the wait can be long for a large store. A partial new generation is not reused, so a failure repeats all the work, and plan_reembedding holds every distinct text in memory (texts, not vectors); resuming a half-built generation and streaming the texts are not designed.",
+      "Re-embedding needs room for both sets at once and the store does not check free disk before it starts. Retired entries not yet compacted are re-embedded too, which spends embedding work on rows that s7 will strip of their vectors; skipping them would need a null vector on a live row, which s1 allows only for a blank stub.",
+      "Who notices that the configured embedding model differs from the pin, when it calls replace_vectors, and who records the counts of the result belong to the memory server and the daemon (modules 6 and 10) and to the startup in s9; this story gives them pinned() and replace_vectors and nothing more.",
+      "Entry.provenance.embedding_model stays as extracted and is not changed by re-embedding, so after a change of model it can name a model other than the pin. Only the pin says which model the vectors are of.",
+      "Audit items cd1, dm1, ep3 and ts2 passed only in part: require_same_identity, differing_fields, plan_reembedding, require_vectors_for, Reembedder.pinned, ReembedResult and GenerationSnapshot are new names that no analysis can find yet, and the invariants cite requirements and the project convention because the store does not exist. Check them when built.",
+      "Audit items sbdry3 and sbdry5 passed in part: renaming the vector tables by generation and adding a row to s1's WRITE_METHODS table touch definitions that s1, s2 and s3 own. They are stated here and none changes the framework.",
+      "Stale generated diagrams: this LLD authors no ER, sequence or component definition, since the changes are prose and tables, so a sequence-diagram html file beside the earlier s6 LLD describes the old design and should be removed or regenerated."
     ]
   },
   "citations": [
     {
       "id": "c1",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#7-the-entry-and-its-scope"
+      "ref": "docs/REQUIREMENTS.md#7-service-and-storage"
     },
     {
       "id": "c3",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#13-store"
+      "ref": "docs/REQUIREMENTS.md#5-querying"
     },
     {
       "id": "c4",
