@@ -29,6 +29,17 @@
           "revision": 1,
           "at": "2026-12-22T05:02:43.450Z",
           "externalId": "7937804915"
+        },
+        {
+          "target": {
+            "entityId": "LLD-5579d26c8d62e65f-s7",
+            "type": "LLD",
+            "relation": "documents",
+            "fragment": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S007/LLD.md"
+          },
+          "revision": 3,
+          "at": "2026-12-22T18:17:37.620Z",
+          "externalId": "7962419370"
         }
       ],
       "binding": {
