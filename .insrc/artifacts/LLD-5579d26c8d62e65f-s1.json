@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1797921517344-vmynq2",
+    "runId": "wf-1797958366150-t632ta",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-22T06:42:27.172Z",
+    "createdAt": "2026-12-22T16:57:09.241Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 229581,
+    "elapsedMs": 262814,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
@@ -29,9 +29,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 2,
-        "contentHash": "ba5243243a909c6b3ad01e17186ff8c987f59e8ddce59dc859c33f8994c20537",
-        "at": "2026-12-22T06:42:27.262Z",
+        "number": 3,
+        "contentHash": "fbcdb4b7a92c8ac375086e400b4cd6661f73e370403638feaa86e3cda82a089f",
+        "at": "2026-12-22T16:57:09.324Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,13 +40,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 2,
+        "revision": 3,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-22T06:44:10.325Z"
+        "at": "2026-12-22T17:37:31.742Z"
       }
     },
     "envelope": {
@@ -54,12 +54,12 @@
       "references": [],
       "attachments": []
     },
-    "revision": 2
+    "revision": 3
   },
   "body": {
     "summary": {
-      "prose": "This story makes the memory durable. A LanceDB backend keeps each entry as one row, so a new entry is stored only when it is active and its id is unused, and a retirement changes only that entry. The rules for what a change may do, and for applying the same change again after a failure, are pure functions in core/common that both the LanceDB store and an in-memory test store follow, in one fixed order of checks. User ids are never put into a table or file name: an entry is kept as ASCII-escaped JSON, and only a reversible hex key of the lower-cased user id and of the exact module path are columns. The story also fixes the shape that later stories rely on: history with its scope columns, a vector column that may be null in a blank stub, one list of store_meta keys, one writer guard for every writing method, and a filter builder for a list of ids.",
-      "audience": "technical"
+      "audience": "technical",
+      "prose": "This story makes the memory durable. A LanceDB backend keeps each entry as one row, so a new entry is stored only when it is active and its id is unused, and a retirement changes only that entry. The rules for what a change may do, and for applying the same change again after a failure, are pure functions in core/common that both the LanceDB store and an in-memory test store follow, in one fixed order of checks. User ids are never put into a table or file name: an entry is kept as ASCII-escaped JSON, and only a reversible hex key of the lower-cased user id and of the exact module path are columns. Two threads write the store, the indexer thread and the compaction thread of s7, and one fair blocking write lock, a small primitive in core/utils held by the LanceDB store, lets only one write at a time and lets waiting writers go ahead in arrival order; readers never take it and always see a whole committed change. The story also fixes the shape that later stories rely on: history with its scope columns, a vector column that may be null in a blank stub, one list of store_meta keys, and a filter builder for a list of ids."
     },
     "hldContextSlice": {
       "frameworkSummary": "Alternative a2: ports, pure policy and a thin backend. The protocols in src/agent_pfc/core/common (storage.py and new modules beside it) are reopened once to hold what the linking spec requires: entries and their history, shared phrase nodes, and edges that carry the 32-bit relationship word from relations.py, with batched reads of a node's neighbours. A new pure-logic package, core/retrieval, applies the rules of Q11 to Q14 and Q16 over those ports: the fetch and result limits and the count of what they cut, the optional score threshold, the walk with its best-path score and per-hop factor, the pairing of an exception with the rule it limits, and the preferred-only filter for competing entries. A second small pure package, core/maintenance, holds the rules for what compaction moves and purges, which phrases become orphans after a deletion, and in what order a project's data is deleted. The only package that imports LanceDB is a new backend package, core/store_lancedb, which implements the ports with tables, vector and keyword search and atomic changes. An in-memory implementation of the same ports lives in tests, and one shared contract test runs against both, so the backend is held to the rules by the same checks as the fake.",
@@ -230,14 +230,15 @@
             },
             {
               "type": "Failure(backend_failed)",
-              "condition": "The library cannot read or write, or another write is already in progress. No half change is visible; applying the same change again completes it."
+              "condition": "The library cannot read or write, or the write lock was not obtained within write_wait_seconds because another write held it. No half change is visible; applying the same change again completes it."
             }
           ],
           "preconditions": [
-            "Called only by the single indexer thread.",
+            "Called by the indexer thread; the compaction thread of s7 is the only other writer, and the write lock keeps their writes apart, so the caller does not coordinate.",
             "The change was built by its constructor, so it holds only active additions with distinct ids, one embedding identity and distinct retirements."
           ],
           "postconditions": [
+            "Takes the write lock for the whole call and waits for its turn when another write holds it; waiters go ahead in arrival order.",
             "The checks run in one fixed order: first unchanged or out_of_sequence, decided from the checkpoints alone, then the identity pin, then ids, scopes and mode. So a change already applied is unchanged even when its vectors are of an identity the store has since replaced.",
             "Additions are applied before retirements, so a change may retire an entry it adds.",
             "The entries table changes in one table version: a reader sees every row of the change or none.",
@@ -276,7 +277,8 @@
           ],
           "preconditions": [],
           "postconditions": [
-            "Never ahead of the entries stored: it advances only after every table of the change is written."
+            "Never ahead of the entries stored: it advances only after every table of the change is written.",
+            "A read; it does not take the write lock and does not wait for a write."
           ]
         },
         {
@@ -309,7 +311,8 @@
           "preconditions": [],
           "postconditions": [
             "The returned entry equals the one added, including every user id exactly as detected.",
-            "A retired entry is returned with its status, retired_at and replaced_by."
+            "A retired entry is returned with its status, retired_at and replaced_by.",
+            "A read; it does not take the write lock."
           ]
         },
         {
@@ -335,7 +338,7 @@
           ],
           "preconditions": [],
           "postconditions": [
-            "Reads the last committed version of the entries table once, so the result is all of a change or none of it.",
+            "Reads the last committed version of the entries table once, so the result is all of a change or none of it, also while a write holds the lock.",
             "A personal entry is returned only for the user it belongs to, compared on lower-cased text."
           ]
         },
@@ -354,7 +357,9 @@
             }
           ],
           "preconditions": [],
-          "postconditions": []
+          "postconditions": [
+            "A read; it does not take the write lock."
+          ]
         },
         {
           "name": "ProjectRegistry.save_project",
@@ -374,13 +379,14 @@
           "errors": [
             {
               "type": "Failure(backend_failed)",
-              "condition": "The projects table cannot be written, or another write is in progress."
+              "condition": "The projects table cannot be written, or the write lock was not obtained within write_wait_seconds."
             }
           ],
           "preconditions": [
-            "Called only by the single indexer thread."
+            "Called by the indexer thread; the write lock keeps its write apart from the compaction thread's."
           ],
           "postconditions": [
+            "Takes the write lock for the whole call and waits for its turn.",
             "The project record round-trips exactly as the Project definition admits it; every text in it is text that UTF-8 can encode, as the definitions require."
           ]
         },
@@ -488,13 +494,19 @@
         },
         {
           "name": "StoreSettings",
-          "signature": "@dataclass(frozen=True, kw_only=True) class StoreSettings: mode: StoreMode; @property accepts_personal -> bool",
+          "signature": "@dataclass(frozen=True, kw_only=True) class StoreSettings: mode: StoreMode; write_wait_seconds: int = 60; @property accepts_personal -> bool",
           "parameters": [
             {
               "name": "mode",
               "type": "StoreMode",
               "purpose": "local, server or server_plus_local; for server_plus_local this is the machine-side store.",
               "optional": false
+            },
+            {
+              "name": "write_wait_seconds",
+              "type": "int",
+              "purpose": "How long a write waits for the write lock before it fails; a whole number of at least 1, 60 by default.",
+              "optional": true
             }
           ],
           "returns": {
@@ -504,11 +516,43 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "mode is not a StoreMode."
+              "condition": "mode is not a StoreMode, or write_wait_seconds is not a whole number of at least 1 (a boolean is refused)."
             }
           ],
           "preconditions": [],
-          "postconditions": []
+          "postconditions": [
+            "A settings value read from the configuration, not a constant of the store."
+          ]
+        },
+        {
+          "name": "WriteLock.hold",
+          "signature": "def hold(self, timeout_seconds: float) -> ContextManager[None]",
+          "parameters": [
+            {
+              "name": "timeout_seconds",
+              "type": "float",
+              "purpose": "The longest the caller waits for its turn.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "ContextManager[None]",
+            "meaning": "A context in which the caller is the only holder; leaving it, by return or by an exception, releases the lock."
+          },
+          "errors": [
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "The turn did not come within timeout_seconds; the waiter leaves the queue and nothing was held."
+            }
+          ],
+          "preconditions": [
+            "The caller does not already hold the lock; it is not re-entrant, so a write method that needs another write method's work calls its inner locked method."
+          ],
+          "postconditions": [
+            "First come first served: waiters get the lock in the order they asked, and a holder that releases and asks again queues behind the waiters already there.",
+            "Holds no store knowledge, does no I/O and names no product; one WriteLock is created per store by open_store.",
+            "A reader never calls it."
+          ]
         },
         {
           "name": "Eligibility.includes",
@@ -662,7 +706,7 @@
             {
               "name": "settings",
               "type": "StoreSettings",
-              "purpose": "The mode of this store.",
+              "purpose": "The mode of this store and the write wait limit.",
               "optional": false
             }
           ],
@@ -680,6 +724,7 @@
           "postconditions": [
             "Opens no network connection and holds no credentials.",
             "Tables named for fixed words only; the directory is the only path the caller supplies.",
+            "Creates the one WriteLock of the store, with the wait limit of settings.write_wait_seconds.",
             "s5 adds the mode check and s9 adds the process lock and close to this function; neither changes what is described here."
           ]
         }
@@ -700,8 +745,8 @@
       {
         "entity": "StoreMode and StoreSettings",
         "change": "new",
-        "details": "A new module core/common/store_mode.py. StoreMode is a StrEnum of local, server and server_plus_local. StoreSettings holds the mode and computes accepts_personal. It names no product and does no I/O.",
-        "schemaDiff": "+ StoreMode: LOCAL='local' | SERVER='server' | SERVER_PLUS_LOCAL='server_plus_local'\n+ StoreSettings(mode: StoreMode); accepts_personal -> bool",
+        "details": "A new module core/common/store_mode.py. StoreMode is a StrEnum of local, server and server_plus_local. StoreSettings holds the mode and the write wait limit and computes accepts_personal. It names no product and does no I/O.",
+        "schemaDiff": "+ StoreMode: LOCAL='local' | SERVER='server' | SERVER_PLUS_LOCAL='server_plus_local'\n+ StoreSettings(mode: StoreMode, write_wait_seconds: int = 60); accepts_personal -> bool",
         "callSites": [
           "src/agent_pfc/core/common/settings.py"
         ]
@@ -758,12 +803,13 @@
         ]
       },
       {
-        "entity": "writer guard",
+        "entity": "write lock (the writer guard of the other LLDs)",
         "change": "new",
-        "details": "One non-blocking lock inside the store process that every writing method of the LanceDB store takes. s1 gives it to apply and save_project; later stories add rebuild_from_entries (s2), replace_vectors (s6), compact (s7) and delete_project (s8) and list each in the table WRITE_METHODS of the store test. It detects overlapping writes and says nothing about which thread called; the single indexer thread remains a precondition.",
-        "schemaDiff": "+ WRITE_METHODS: apply, save_project (s1); rebuild_from_entries (s2); replace_vectors (s6); compact (s7); delete_project (s8)",
+        "details": "A small primitive WriteLock in a new module core/utils/write_lock.py: one lock, first come first served, with a wait limit, that holds no store knowledge and does no I/O. open_store creates one per store from settings.write_wait_seconds, and every writing method of the LanceDB store holds it for the whole call. s1 gives it to apply and save_project; later stories add rebuild_from_entries (s2), replace_vectors (s6), compact (s7) and delete_project (s8) and list each in the table WRITE_METHODS of the store test. The two writer threads are the indexer thread and the compaction thread; the lock keeps their writes apart and neither has to know of the other. It is not re-entrant: a write method that needs the work of another writes through that method's locked inner function. Reads never take it. Other LLDs call this the writer guard; it is the same object, now blocking and fair instead of failing at once.",
+        "schemaDiff": "+ WriteLock.hold(timeout_seconds) -> ContextManager[None]  -- fair, blocking, with a wait limit\n+ WRITE_METHODS: apply, save_project (s1); rebuild_from_entries (s2); replace_vectors (s6); compact (s7); delete_project (s8)",
         "callSites": [
-          "tests/test_store_lancedb.py"
+          "tests/test_store_lancedb.py",
+          "tests/test_write_lock.py"
         ]
       },
       {
@@ -790,7 +836,7 @@
       {
         "contractId": "sc1",
         "role": "implements",
-        "howDetails": "s1 reopens the write definitions once: it splits EntryStore and ProjectStore into the parts named above, adds the pure rules that both stores follow, and implements them in the LanceDB store. It keeps Change, Addition, Retirement, ChangeResult and Checkpoint as they are. The sc1 sketch lists an optional graph field on Change; s2 puts an entry's links on Addition instead, so Change has no graph field, and this is raised as an HLD proposal. entry(id) takes an eligibility, so a personal entry cannot be read by another user. The order of checks in apply is fixed here."
+        "howDetails": "s1 reopens the write definitions once: it splits EntryStore and ProjectStore into the parts named above, adds the pure rules that both stores follow, and implements them in the LanceDB store. It keeps Change, Addition, Retirement, ChangeResult and Checkpoint as they are. The sc1 sketch lists an optional graph field on Change; s2 puts an entry's links on Addition instead, so Change has no graph field, and this is raised as an HLD proposal. entry(id) takes an eligibility, so a personal entry cannot be read by another user. The order of checks in apply is fixed here. The sketch's precondition that apply is called only by the indexer thread is replaced: the indexer thread and the compaction thread both write, and the write lock of this story keeps their writes apart, as requirements 0.16 V3 now says."
       },
       {
         "contractId": "sc2",
@@ -830,17 +876,24 @@
         },
         {
           "scenario": "The library fails, or the disk is full, part way through a change",
-          "detection": "The backend wraps every library call and catches its exceptions at the method boundary",
-          "response": "Failure(backend_failed) with the cause chained; the checkpoint was not advanced, and the derived rows and entries already written are keyed so that applying the same change again overwrites them",
-          "userImpact": "Nothing is lost and nothing is stored twice; the change is applied again on the next run",
+          "detection": "The backend wraps every library call and catches its exceptions at the method boundary, inside the write lock",
+          "response": "Failure(backend_failed) with the cause chained; the write lock is released on the way out so the next waiting writer goes ahead; the checkpoint was not advanced, and the derived rows and entries already written are keyed so that applying the same change again overwrites them",
+          "userImpact": "Nothing is lost and nothing is stored twice; the change is applied again on the next run, and a writer waiting behind it is not held up by the failure",
           "recoverable": true
         },
         {
-          "scenario": "A second write starts while a write is in progress",
-          "detection": "The writer guard is non-blocking and finds itself held",
-          "response": "Failure(backend_failed) naming the field store.writer; the write in progress is not disturbed",
-          "userImpact": "The call fails at once instead of waiting; this detects overlapping writes only, not which thread made the call",
+          "scenario": "A write waits for the write lock longer than write_wait_seconds because another write, such as a compaction batch or a long replace-all, still holds it",
+          "detection": "WriteLock.hold leaves the queue when its timeout passes without its turn coming",
+          "response": "Failure(backend_failed) naming the field store.writer, with no value; nothing was held, nothing is written, and the write in progress is not disturbed",
+          "userImpact": "The caller sees a retryable failure after the limit instead of waiting without end; the change is applied again later with the same result, and writers behind it keep their places",
           "recoverable": true
+        },
+        {
+          "scenario": "A write method asks for the write lock while the same thread already holds it (a write method called from inside another write method)",
+          "detection": "WriteLock.hold records the thread that holds the lock and refuses a second request from it",
+          "response": "Failure(backend_failed) naming the field store.writer at once, instead of waiting for its own timeout; the holder is not disturbed",
+          "userImpact": "A mistake in the store's own code shows up in the first test run and not as a hung write; callers cannot cause it",
+          "recoverable": false
         },
         {
           "scenario": "The folder holds a stored format number this version does not know",
@@ -861,6 +914,13 @@
           "detection": "id_filter checks each id with the identifier rule before it quotes it",
           "response": "Failure(invalid_input) naming the field ids",
           "userImpact": "No query is built from raw text",
+          "recoverable": true
+        },
+        {
+          "scenario": "write_wait_seconds is not a whole number of at least 1 in the settings",
+          "detection": "StoreSettings checks the field with the whole-number checker that CompactionSettings uses",
+          "response": "Failure(invalid_input) naming the field write_wait_seconds; the store does not open",
+          "userImpact": "A bad setting stops at start-up and not in the middle of a write",
           "recoverable": true
         }
       ],
@@ -912,15 +972,37 @@
         {
           "input": "A store that holds no entries and no pin",
           "expected": "The first change with additions pins the identity of its first vector"
+        },
+        {
+          "input": "A read starts while a write holds the lock",
+          "expected": "The read returns the last committed table version at once, all of the earlier change and none of the one in progress, and does not wait"
+        },
+        {
+          "input": "Three writers ask in the order A, B, C while A holds the lock, and A then asks again",
+          "expected": "B goes first, then C, then A; a holder that releases and asks again queues behind the waiters already there"
+        },
+        {
+          "input": "A writer's turn comes at the same moment its wait limit passes",
+          "expected": "Either it holds the lock and writes, or it leaves the queue and fails; never both, and the lock is never lost"
         }
       ],
-      "invariantsToPreserve": []
+      "invariantsToPreserve": [
+        {
+          "text": "Only the indexer thread and the compaction thread write, one at a time, and no external write path exists.",
+          "source": "c1"
+        },
+        {
+          "text": "Everything that touches the storage library stays in the one backend package; the write lock primitive in core/utils imports no library and no store type.",
+          "source": "c10"
+        }
+      ]
     },
     "testStrategy": {
+      "testFramework": "pytest",
       "testLevels": [
         {
           "level": "unit",
-          "purpose": "The pure rules, with no store: the order of checks, the repeat of a change, the keys and the filters.",
+          "purpose": "The pure rules and the lock primitive, with no store: the order of checks, the repeat of a change, the keys, the filters and the order in which waiting writers go ahead.",
           "subjects": [
             "plan_change: unchanged and out_of_sequence are decided before the identity pin, and the pin before ids, scopes and mode",
             "plan_change: a change repeated after a part write skips what its own key wrote or retired, and refuses an id used by another change",
@@ -929,12 +1011,18 @@
             "safe_key lower-cases and exact_key does not; key_text reverses both, including a lone surrogate, and refuses a non-hex key",
             "visibility_filter equals Eligibility.includes over a table of scope keys, including two module paths that differ only in case and a project id holding a single quote",
             "id_filter: quotes doubled, empty list selects nothing, a non-identifier refused",
-            "StoreSettings.accepts_personal for each mode",
+            "StoreSettings.accepts_personal for each mode; write_wait_seconds refuses 0, a negative number, a fraction and a boolean, and defaults to 60",
+            "WriteLock: three threads that ask in order A, B, C go ahead in that order while A holds it",
+            "WriteLock: a holder that releases and asks again queues behind the waiters already there",
+            "WriteLock: a waiter past its timeout fails, leaves the queue and does not hold the lock, and the waiters behind it keep their places",
+            "WriteLock: a request from the thread that holds the lock fails at once",
+            "WriteLock: leaving the context by an exception releases the lock for the next waiter",
             "assert_matches and assert_implements follow bases, and assert_implements allows extra members"
           ],
           "fixturesNeeded": [
             "tests/fake_embedder.py",
-            "tests/fixtures: entries of each scope, user ids with namespace, mixed case and a lone surrogate"
+            "tests/fixtures: entries of each scope, user ids with namespace, mixed case and a lone surrogate",
+            "threads started with events so no test depends on timing"
           ]
         },
         {
@@ -955,12 +1043,15 @@
         },
         {
           "level": "integration",
-          "purpose": "The LanceDB backend on disk: durability, atomic visibility, failures part way, and the shape of the tables.",
+          "purpose": "The LanceDB backend on disk: durability, atomic visibility, the write lock under two writer threads, failures part way, and the shape of the tables.",
           "subjects": [
             "close and reopen: an applied entry is found by id",
             "a failure injected between the derived rows, the entries and the checkpoint, then the same change applied again: nothing stored twice and the checkpoint advances",
             "a reader thread reading while a change is applied sees all of the change or none",
-            "a second write during a write fails at once with the writer guard, for every method in the WRITE_METHODS table",
+            "a reader is not blocked while another thread holds the write lock: it returns the last committed version at once",
+            "a second write during a write waits and then goes ahead, for every method in the WRITE_METHODS table",
+            "a write that waits longer than write_wait_seconds fails with backend_failed naming store.writer and writes nothing, and the write in progress completes",
+            "a write that fails inside the lock releases it, and a waiting writer then goes ahead",
             "no table name or path holds a user id: table names are a fixed set and the directory holds no encoded user id",
             "history, terms and store_meta have the stated columns and keys; entries.vector accepts a null",
             "open_store refuses an unknown format number and creates format 1 in an empty folder"
@@ -968,14 +1059,15 @@
           "fixturesNeeded": [
             "lancedb installed",
             "a temporary directory",
-            "fault injection through a wrapper over the table calls"
+            "fault injection through a wrapper over the table calls",
+            "events that hold a write inside a wrapped table call so the overlap is certain"
           ]
         },
         {
           "level": "unit",
           "purpose": "The architecture and the protocols hold.",
           "subjects": [
-            "tests/test_architecture.py: only core/store_lancedb imports lancedb or pyarrow, core/common imports nothing outside core/common and core/utils",
+            "tests/test_architecture.py: only core/store_lancedb imports lancedb or pyarrow, core/common imports nothing outside core/common and core/utils, and the write lock module in core/utils imports no store, library or project package",
             "tests/test_storage_interfaces.py: the fakes match the split protocols; the LanceDB store implements them",
             "tests/test_settings.py and tests/test_config.py when a settings field changes"
           ]
@@ -1008,7 +1100,11 @@
           "criterionId": "ac4",
           "provingTests": [
             "tests/test_store_lancedb.py::test_reader_sees_whole_change_or_none",
-            "tests/test_store_lancedb.py::test_write_methods_take_the_guard (every row of WRITE_METHODS)",
+            "tests/test_store_lancedb.py::test_reader_not_blocked_by_write_lock",
+            "tests/test_store_lancedb.py::test_write_methods_take_the_lock (every row of WRITE_METHODS)",
+            "tests/test_store_lancedb.py::test_second_write_waits_then_goes_ahead",
+            "tests/test_write_lock.py::test_waiters_go_ahead_in_arrival_order",
+            "tests/test_write_lock.py::test_holder_that_asks_again_queues_behind_waiters",
             "tests/test_store_lancedb.py::test_part_failure_then_repeat_stores_nothing_twice"
           ]
         },
@@ -1021,68 +1117,85 @@
             "tests/test_store_keys.py::test_visibility_filter_equals_includes"
           ]
         }
-      ],
-      "testFramework": "pytest"
+      ]
     },
     "alternativesConsidered": [
       {
         "id": "a1",
-        "name": "Whole entry as one encoded record, shared write rules, narrow ports, one writer guard",
-        "oneLineSummary": "Each entry is one row holding the entry as ASCII-escaped JSON plus filter columns; pure rules in core/common decide every change; the protocols are split; one writer guard serves every writing method.",
-        "approach": "Each entry is one row: id, status, the scope columns a filter needs (reach, project, an exact hex module key, a lower-cased hex user key), the entry as ASCII-escaped JSON through the encoder core/common already has, the key of the change that wrote it, the key of the change that retired it, and a vector that may be null only in a blank stub. plan_change decides first unchanged or out_of_sequence from the checkpoints, then the identity pin, then ids, scopes and mode, and both the in-memory store and the LanceDB store call it. The history table is created with the scope columns so later stories can read and write it without a change. One non-blocking writer guard is taken by every writing method of the store, each named by the story that adds it, and it detects overlapping writes only. Filters are built by small builders for the visibility rule and for a list of ids, which hold only fixed words, doubled-quote project ids and hex keys. store_meta keeps one list of keys for all stories. The protocol check follows a protocol's bases and has a form that allows extra members for backend classes.",
+        "name": "Whole entry as one encoded record, shared write rules, narrow ports, one fair blocking write lock",
+        "oneLineSummary": "As approved, except the writer guard becomes a fair blocking lock from core/utils that every writing method of the LanceDB store takes.",
+        "approach": "Each entry is one row holding the entry as ASCII-escaped JSON plus filter columns; pure rules in core/common decide every change; the protocols are split. One small lock primitive in core/utils, first come first served, with a wait limit, is created once per store and taken by every writing method for the whole call, so the indexer thread and the compaction thread never write together and a waiting writer goes ahead of a holder that asks again. Readers never take it and read the last committed table version.",
         "pros": [
-          "The write rules exist once, so the fake and the backend cannot drift",
-          "Later stories find the columns they read already in place, so none needs another to change a table",
-          "A user id that UTF-8 cannot encode survives because only the escaped record and a hex key hold it",
-          "Exact module keys make the filter equal to Eligibility.includes"
+          "The two writer threads are kept apart inside the one place that owns the tables, so no caller can forget to take the lock",
+          "First come first served lets queued writes of the indexer thread go ahead between compaction batches",
+          "The primitive is reusable and knows nothing of the store, so it is tested alone",
+          "Reads are never blocked"
         ],
         "cons": [
-          "Decoding the JSON record is needed for any field that is not a column",
-          "The pinned vector dimension fixes the column type at the first write",
-          "A larger first story, since it carries columns and rules that later stories use"
+          "A write that waits longer than the limit fails, so the limit is one more setting",
+          "A write method that calls another write method must call an inner locked method, a rule every later story has to follow"
         ],
-        "costEstimate": "L"
+        "costEstimate": "M"
       },
       {
         "id": "a2",
         "name": "Every entry field as its own column",
-        "oneLineSummary": "The entries table has a typed column for every field of the entry, including nested lists as Arrow structs.",
-        "approach": "The table mirrors Entry: text, kind, status, reach, project, module path, retired_at, replaced_by, provenance, and lists of structs for sources and named entities. A user id is a column wherever it occurs. The rules for applying a change stay inside the backend against the table rows and the fake repeats them. The existing protocols are left whole.",
+        "oneLineSummary": "The entries table has a typed column for every field of the entry, including nested lists as Arrow structs, with a lock as in a1.",
+        "approach": "The table mirrors Entry: text, kind, status, reach, project, module path, retired_at, replaced_by, provenance, and lists of structs for sources and named entities. A user id is a column wherever it occurs. The rules for applying a change stay inside the backend against the table rows and the fake repeats them. The existing protocols are left whole. The write lock is the same as in a1.",
         "pros": [
-          "A query can filter or project on any field with no decoding",
-          "The table can be read by other tools"
+          "Every field can be filtered without decoding a record"
         ],
         "cons": [
-          "Arrow refuses a lone-surrogate string, so user ids still need an encoded form",
-          "The write rules are repeated in the backend and the fake and can drift",
-          "Keeping the protocols whole makes the store provide search and compact before s3 and s7 exist"
+          "The rules are repeated in the backend and the fake",
+          "A user id column still needs an encoded form",
+          "Nested Arrow structs make a retirement rewrite more of the row"
         ],
         "costEstimate": "L",
-        "reasonRejected": "Partial on ac2, ac5, sc1, k11 and k12: it repeats the rules in the backend and the fake, and a user id column still needs an encoded form."
+        "reasonRejected": "Partial on ac2, ac5, sc1, k11 and k12: it keeps the lock of a1 but repeats the rules in the backend and the fake, and a user id column still needs an encoded form."
       },
       {
         "id": "a3",
-        "name": "Smallest: one record per entry, rules inside the backend, protocols unsplit",
-        "oneLineSummary": "The same record shape, but the rules sit in the backend, the fake copies them and EntryStore stays one protocol.",
-        "approach": "One LanceDB class implements the existing EntryStore as it is. Methods that belong to later stories are present and raise a Failure saying they are not built. The rules of apply are written inside the class against the table, and the fake in tests repeats them. Nothing in core/common changes except the store mode setting.",
+        "name": "Smallest: one record per entry, rules inside the backend, protocols unsplit, a plain lock",
+        "oneLineSummary": "The same record shape with the rules in the backend, EntryStore unsplit and a plain threading lock that is not first come first served.",
+        "approach": "One LanceDB class implements the existing EntryStore as it is. Methods that belong to later stories are present and raise a Failure saying they are not built. The rules of apply are written inside the class against the table, and the fake in tests repeats them. Every writing method takes one ordinary lock of the standard library, which does not decide who goes next when several wait.",
         "pros": [
-          "Touches the fewest files and leaves storage.py alone"
+          "Least new code in this story"
         ],
         "cons": [
-          "Two copies of the write rules that can drift",
-          "A store whose search and compact raise 'not built' meets the protocol in name only",
-          "s3 and s7 would replace stubs in a class they do not own"
+          "Two copies of the rules",
+          "Stubs that later stories must replace",
+          "An ordinary lock lets a compaction thread that releases and asks again win again, so the indexer thread's write can wait through every batch",
+          "No history shape for s7"
         ],
         "costEstimate": "S",
-        "reasonRejected": "Partial on ac2, ac4, sc1, k4 and k11: two copies of the rules, stubs that later stories must replace, and no history shape for s7."
+        "reasonRejected": "Partial on ac2, ac4, sc1, k4, k6 and k11: two copies of the rules, stubs that later stories must replace, no history shape for s7, and an ordinary lock that is not fair, so the indexer thread's write can wait through every compaction batch."
+      },
+      {
+        "id": "a4",
+        "name": "One writer thread that runs every write from a queue",
+        "oneLineSummary": "The store owns a single writer thread; the indexer and compaction threads hand write jobs to it and wait for the result.",
+        "approach": "The shape of a1 for the records and rules, but the LanceDB store starts one internal writer thread with a job queue. apply, save_project and each later writing method put a job on the queue and wait for its result; compaction submits each batch as a job. Order is the order of the queue and only one thread ever writes.",
+        "pros": [
+          "Order and mutual exclusion come from one queue",
+          "Keeps one thread that touches the tables for writes"
+        ],
+        "cons": [
+          "Adds a thread, job and result types and shutdown handling to the backend",
+          "Exceptions have to cross threads",
+          "Nothing is gained over a fair lock, and the requirements now say two writer threads write, one at a time"
+        ],
+        "costEstimate": "M",
+        "reasonRejected": "Partial on k2 and k6: a single hidden writer thread with a job queue adds a thread, job types, cross-thread exceptions and shutdown for the same mutual exclusion a fair lock gives, and requirements 0.16 V3 now has two writer threads write, one at a time."
       }
     ],
     "chosenAlternative": "a1",
     "openQuestions": [
-      "Where does the process lock for a second process on the same folder live? It is handed to s9, which also moves the file lock from core/models to core/utils so both can share it.",
+      "Where does the process lock for a second process on the same folder live? It is handed to s9, which also moves the file lock from core/models to core/utils so both can share the folder.",
       "Departures from the sc1 text that an amendment cannot express: entry(id) takes an Eligibility, and delete_project stays on ProjectStore. The HLD still shows them in the old form until it is corrected; this LLD is the record.",
-      "dm2 and cd1 are partial: the invariants the protocol split and the BACKEND_LIBRARIES change might break are named only in the s1 bundles, and plan_change, change_key, id_filter and exact_key are new names this story owns.",
-      "The HLD proposal to remove the graph field from sc1 is raised in this run; confirm that an amendment record exists before the HLD is treated as corrected."
+      "The HLD still says in its sc1 sketch that apply is called only by the indexer thread, and names the compaction call through the indexer thread (the s7 boundary line, sc5 and the durability line). Requirements 0.16 V3 and V8 supersede both and this LLD follows the requirements; the HLD text is to be corrected in the HLD clean-up after the story re-runs, and s7's run records the compaction part.",
+      "A write that waits longer than write_wait_seconds (60 by default) fails and is repeated by its caller. s6's replace-all holds the lock for its whole run and so can outlast the limit for a waiting write; s6 and s7 size their own holds, and the limit is a setting that can be raised.",
+      "dm1 and cd1 are partial: the call sites of write_lock.py and test_write_lock.py are new files, and plan_change, change_key, id_filter, exact_key and WriteLock are new names this story owns.",
+      "The HLD proposal to remove the graph field from sc1 was raised in the first run of this story; confirm that an amendment record exists before the HLD is treated as corrected."
     ]
   },
   "citations": [
@@ -1145,6 +1258,11 @@
       "id": "c19",
       "kind": "step-output",
       "ref": "design.story s1 run, steps s1 to s8"
+    },
+    {
+      "id": "c20",
+      "kind": "code",
+      "ref": "src/agent_pfc/core/models/lock.py"
     }
   ]
 }
