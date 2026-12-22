@@ -1,6 +1,6 @@
 # agent-pfc requirements
 
-Version 0.15. 21 December 2026.
+Version 0.16. 22 December 2026.
 
 This document says what the system must do. Design is done separately, one module at a time.
 
@@ -133,12 +133,12 @@ E1: that design decisions count as instructions is agreed.
 |---|---|---|
 | V1 | A local HTTP memory server serves queries and updates. The MCP side and the daemon use it over HTTP. | Agreed |
 | V2 | There is one store, in LanceDB, owned by agent-pfc and not shared with insrc. | Agreed |
-| V3 | One indexer thread, managed by the memory server, is the only writer. There are no external writes. | Agreed |
+| V3 | Two threads, both managed by the memory server, write: the indexer thread, which makes every change to entries, and the compaction thread (V8). Only one of them writes at a time; the other waits its turn. There are no external writes. | Agreed |
 | V4 | The work is split across processes so that parsing does not overload the daemon. | Agreed |
 | V5 | In local mode the server listens only on loopback, requires a token and checks request origins. Server mode is D7 and D8. | Proposed |
 | V6 | The HTTP API is versioned. | Agreed |
 | V7 | A user can list and retire entries, through the server. | Proposed |
-| V8 | A compaction job runs on a schedule. It moves retired entries to history, purges them when due and removes old table versions. The indexer thread does its writes. Until it runs, search skips retired entries. | Agreed |
+| V8 | A compaction job runs on a schedule, on its own thread and in batches. It moves retired entries to history and removes their search data, deletes the active-store row of a moved entry once the purge period has passed (7 days by default), and removes old table versions. Reads continue throughout. While a batch runs the indexer thread's writes wait, and they go ahead between batches. Until a retired entry is moved, search skips it. | Agreed |
 | V9 | The store accepts a new entry only as active and with an unused ID. Only a retirement changes an existing entry. | Agreed |
 
 ## 8. Models and installation
