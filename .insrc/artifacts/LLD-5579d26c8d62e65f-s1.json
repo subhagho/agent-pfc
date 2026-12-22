@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1797870980146-9ofwsp",
+    "runId": "wf-1797921517344-vmynq2",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-21T16:44:43.614Z",
+    "createdAt": "2026-12-22T06:42:27.172Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 503199,
+    "elapsedMs": 229581,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
@@ -29,9 +29,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "c4d3192ec405daffff803fc52a2b23cc05cac9e509843e32c53c90b5ac633444",
-        "at": "2026-12-21T16:44:43.720Z",
+        "number": 2,
+        "contentHash": "ba5243243a909c6b3ad01e17186ff8c987f59e8ddce59dc859c33f8994c20537",
+        "at": "2026-12-22T06:42:27.262Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,25 +40,25 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-21T17:27:35.151Z"
+        "at": "2026-12-22T06:44:10.325Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
-    }
+    },
+    "revision": 2
   },
   "body": {
     "summary": {
-      "prose": "This story makes the memory durable. A new LanceDB package keeps each entry as one row, so a new entry is stored only when it is active and its id is unused, and a retirement changes only that entry. The rules for what a change may do, and for applying the same change again after a failure, are written once as pure functions in core/common, and both the LanceDB store and an in-memory test store follow them. User ids are never put into a table or file name: an entry is kept as ASCII-escaped JSON, so an id that UTF-8 cannot encode comes back exactly, and only a reversible hex key of the lower-cased id is a column.",
+      "prose": "This story makes the memory durable. A LanceDB backend keeps each entry as one row, so a new entry is stored only when it is active and its id is unused, and a retirement changes only that entry. The rules for what a change may do, and for applying the same change again after a failure, are pure functions in core/common that both the LanceDB store and an in-memory test store follow, in one fixed order of checks. User ids are never put into a table or file name: an entry is kept as ASCII-escaped JSON, and only a reversible hex key of the lower-cased user id and of the exact module path are columns. The story also fixes the shape that later stories rely on: history with its scope columns, a vector column that may be null in a blank stub, one list of store_meta keys, one writer guard for every writing method, and a filter builder for a list of ids.",
       "audience": "technical"
     },
     "hldContextSlice": {
@@ -215,13 +215,13 @@
             {
               "name": "change",
               "type": "Change",
-              "purpose": "One step of a session: additions with their vectors and terms, retirements, and the checkpoint it leaves the session at.",
+              "purpose": "One step of a session: additions with their vectors, terms and links, retirements, and the checkpoint it leaves the session at.",
               "optional": false
             }
           ],
           "returns": {
             "type": "ChangeResult",
-            "meaning": "applied with the new checkpoint; unchanged with the checkpoint held, when this change was applied before; out_of_sequence with the checkpoint held (absent when the store holds none for the session), when the change does not follow it. Nothing is written for the last two."
+            "meaning": "applied with the new checkpoint; unchanged with the checkpoint held, when this change was applied before; out_of_sequence with the checkpoint held (absent when the store holds none for the session). Nothing is written for the last two."
           },
           "errors": [
             {
@@ -238,11 +238,13 @@
             "The change was built by its constructor, so it holds only active additions with distinct ids, one embedding identity and distinct retirements."
           ],
           "postconditions": [
+            "The checks run in one fixed order: first unchanged or out_of_sequence, decided from the checkpoints alone, then the identity pin, then ids, scopes and mode. So a change already applied is unchanged even when its vectors are of an identity the store has since replaced.",
             "Additions are applied before retirements, so a change may retire an entry it adds.",
             "The entries table changes in one table version: a reader sees every row of the change or none.",
-            "Only a retirement changes a stored row, and it changes only status, retired_at and replaced_by of that entry's record.",
-            "Terms are written first, entries second and the checkpoint last, and every write is repeatable, so after a failure at any point applying the same change again stores nothing twice.",
-            "The first change with additions pins the embedding identity; a later one with another identity is refused."
+            "Only a retirement changes a stored row, and it changes only status, retired_by and the retired fields (retired_at, replaced_by) held inside that entry's record.",
+            "Rows that other stories derive are written before the entries, the entries in one merge, and the checkpoint last; every write is repeatable, so after a failure at any point applying the same change again stores nothing twice.",
+            "The first change with additions pins the embedding identity; a later one with another identity is refused.",
+            "A change is identified by its to_checkpoint alone: a different change that carries an applied to_checkpoint is treated as the same change."
           ]
         },
         {
@@ -323,7 +325,7 @@
           ],
           "returns": {
             "type": "tuple[Entry, ...]",
-            "meaning": "Every active entry the eligibility includes, ordered by id, none retired."
+            "meaning": "Every active entry the eligibility includes, ordered by entry id as text, none retired."
           },
           "errors": [
             {
@@ -379,7 +381,7 @@
             "Called only by the single indexer thread."
           ],
           "postconditions": [
-            "The project record round-trips exactly, including paths that UTF-8 cannot encode."
+            "The project record round-trips exactly as the Project definition admits it; every text in it is text that UTF-8 can encode, as the definitions require."
           ]
         },
         {
@@ -388,7 +390,7 @@
           "parameters": [],
           "returns": {
             "type": "None",
-            "meaning": "Unchanged by this story; delete_project and its postconditions stay on ProjectStore for s8, which adds the method to the LanceDB store."
+            "meaning": "Unchanged by this story; delete_project and its postconditions stay on ProjectStore for s8, which adds the method to the LanceDB store and changes its return type."
           },
           "errors": [],
           "preconditions": [],
@@ -402,12 +404,13 @@
           "parameters": [],
           "returns": {
             "type": "None",
-            "meaning": "Unchanged for the members s3 and s7 build; checkpoint, apply and their postconditions move to EntryWriter."
+            "meaning": "Unchanged for the members s3, s5 and s7 build; checkpoint, apply and their postconditions move to EntryWriter."
           },
           "errors": [],
           "preconditions": [],
           "postconditions": [
-            "A class that has every member of the parts satisfies EntryStore; the protocol check follows the protocol's bases, not only its own members."
+            "A class that has every member of the parts satisfies EntryStore.",
+            "The protocol check has two forms: assert_matches, for a fake, follows a protocol's bases and requires exactly the protocol's members; assert_implements, for a backend class, follows the bases and requires every member with the same signature but allows extra members such as close or private helpers."
           ]
         },
         {
@@ -458,8 +461,8 @@
           "preconditions": [],
           "postconditions": [
             "Pure: reads nothing and writes nothing.",
-            "An entry written, or retired, by this same change is skipped, which is what makes a repeated change complete and not fail on its own earlier writes.",
-            "A change whose to_checkpoint equals held is unchanged; one whose from_checkpoint differs from held is out of sequence; both are decided before the entries are examined."
+            "A change whose to_checkpoint equals held is unchanged; one whose from_checkpoint differs from held is out of sequence; both are decided before the pin and the entries are examined.",
+            "An entry written, or retired, by this same change is skipped, which is what makes a repeated change complete and not fail on its own earlier writes."
           ]
         },
         {
@@ -520,12 +523,12 @@
           ],
           "returns": {
             "type": "bool",
-            "meaning": "The visibility rule of sc2, unchanged: personal keys only for the same user compared in lower case, global always, otherwise own project and, for a module key, a listed module."
+            "meaning": "The visibility rule of sc2, unchanged: personal keys only for the same user compared in lower case, global always, otherwise own project and, for a module key, a listed module compared as exact text."
           },
           "errors": [],
           "preconditions": [],
           "postconditions": [
-            "Used as it is by the in-memory store; the LanceDB store builds the same rule as a filter, and the contract test holds the two equal."
+            "Used as it is by the in-memory store; the LanceDB store builds the same rule as a filter, and the contract test holds the two equal, including for two module paths that differ only in case."
           ]
         },
         {
@@ -547,7 +550,34 @@
           "preconditions": [],
           "postconditions": [
             "Selects exactly the rows whose scope key Eligibility.includes accepts.",
-            "Every literal in it is a project id with single quotes doubled, a hex module key or a hex user key."
+            "Every literal in it is a project id with single quotes doubled, an exact hex module key or a lower-cased hex user key."
+          ]
+        },
+        {
+          "name": "id_filter",
+          "signature": "def id_filter(ids: Sequence[str]) -> str",
+          "parameters": [
+            {
+              "name": "ids",
+              "type": "Sequence[str]",
+              "purpose": "Entry ids to select; each a validated identifier.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "str",
+            "meaning": "A filter expression selecting the rows whose id is in the list, built from fixed words and quoted tokens with single quotes doubled."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "An id is not a validated identifier text."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Used by every read that takes a list of ids; an id holding a single quote cannot end the quoted token.",
+            "An empty list selects nothing."
           ]
         },
         {
@@ -557,7 +587,7 @@
             {
               "name": "text",
               "type": "str",
-              "purpose": "A user id or a module path.",
+              "purpose": "A user id.",
               "optional": false
             }
           ],
@@ -570,6 +600,53 @@
           "postconditions": [
             "Lower-casing is value.lower(), the rule UserId already compares on, so two ids that are equal give one key.",
             "Never a hash and never part of a table or file name."
+          ]
+        },
+        {
+          "name": "exact_key",
+          "signature": "def exact_key(text: str) -> str",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "str",
+              "purpose": "A module path.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "str",
+            "meaning": "The hex of the UTF-8 of the text exactly as given, with no case folding; its alphabet is 0-9 and a-f."
+          },
+          "errors": [],
+          "preconditions": [],
+          "postconditions": [
+            "Two module paths that differ only in case give two keys, as Eligibility.includes treats them as two modules."
+          ]
+        },
+        {
+          "name": "key_text",
+          "signature": "def key_text(key: str) -> str",
+          "parameters": [
+            {
+              "name": "key",
+              "type": "str",
+              "purpose": "A key made by safe_key or exact_key.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "str",
+            "meaning": "The text the key was made from, in the case the key holds; surrogates passed through."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "The key holds a character outside 0-9 and a-f or an odd number of digits."
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Used by tests and diagnostics; no read of the store depends on it."
           ]
         },
         {
@@ -602,14 +679,15 @@
           "preconditions": [],
           "postconditions": [
             "Opens no network connection and holds no credentials.",
-            "Tables named for fixed words only; the directory is the only path the caller supplies."
+            "Tables named for fixed words only; the directory is the only path the caller supplies.",
+            "s5 adds the mode check and s9 adds the process lock and close to this function; neither changes what is described here."
           ]
         }
       ]
     },
     "dataModelChanges": [
       {
-        "entity": "EntryStore",
+        "entity": "EntryStore, ProjectStore and the new protocols",
         "change": "invariant-change",
         "details": "Split into EntryWriter (checkpoint, apply), EntryLookup (entry, active_entries) and the members that stay for later stories (names, search, similar, compact). EntryStore inherits the first two, so it is every member it had plus the lookup methods; no postcondition is dropped. ProjectStore is split the same way into ProjectRegistry and delete_project.",
         "schemaDiff": "+ class EntryWriter(Protocol): checkpoint, apply\n+ class EntryLookup(Protocol): entry, active_entries\n+ class ProjectRegistry(Protocol): projects, save_project\n~ class EntryStore(EntryWriter, EntryLookup, Protocol): names, search, similar, compact\n~ class ProjectStore(ProjectRegistry, Protocol): delete_project",
@@ -631,7 +709,7 @@
       {
         "entity": "StoredEntry and ChangePlan",
         "change": "new",
-        "details": "A new module core/common/change_rules.py with StoredEntry (an Entry and the keys of the changes that wrote and retired it), ChangePlan, plan_change and change_key. Pure: it imports only core/common and core/utils and the standard library's json and hashlib.",
+        "details": "A new module core/common/change_rules.py with StoredEntry (an Entry and the keys of the changes that wrote and retired it), PlannedEntry, ChangePlan, plan_change and change_key. Pure: it imports only core/common and core/utils and the standard library's json and hashlib.",
         "schemaDiff": "+ StoredEntry(entry, written_by: str, retired_by: str | None)\n+ PlannedEntry(addition: Addition, retirement: Retirement | None)\n+ ChangePlan(change_key, pin: EncoderFingerprint | None, additions: tuple[PlannedEntry, ...], retirements: tuple[Retirement, ...])",
         "callSites": [
           "src/agent_pfc/core/common/storage.py",
@@ -641,8 +719,8 @@
       {
         "entity": "entries table",
         "change": "new",
-        "details": "One row per entry, active or retired, until compaction moves a retired one to history (s7). The entry is kept as ASCII-escaped JSON with a format number, built by the encoder and decoder core/common already has, so every value is rebuilt through its own constructor. Only keys a filter needs are columns. The vector column is a fixed-size list of the pinned dimension and type.",
-        "schemaDiff": "entries(id string, status string, reach string, project string?, module_key string?, user_key string?, entry_json string, written_by string, retired_by string?, vector fixed_size_list<float16|float32|float64>[dimension])",
+        "details": "One row per entry, active or retired, until compaction moves a retired one to history (s7). The entry is kept as ASCII-escaped JSON with a format number, built by the encoder and decoder core/common already has. Only keys a filter needs are columns: module_key is the exact hex of the module path, user_key the lower-cased hex of the personal scope user. The vector column is a fixed-size list of the pinned dimension and type and may be null, which only a blank stub of s7 has. s3 adds its own name columns to this table.",
+        "schemaDiff": "entries(id string, status string, reach string, project string?, module_key string?, user_key string?, entry_json string, written_by string, retired_by string?, vector fixed_size_list<float16|float32|float64>[dimension]?)",
         "callSites": [
           "src/agent_pfc/core/common/contract_codec.py",
           "src/agent_pfc/core/common/entries.py",
@@ -652,21 +730,59 @@
       {
         "entity": "terms table",
         "change": "new",
-        "details": "One row per related term of an entry, kept with its vector because Addition carries terms today. Written before the entries, so a term of an entry not yet stored is never read. s2 decides what happens to this table when it adds the phrase graph.",
+        "details": "One row per related term of an entry, kept with its vector because Addition carries terms. Written before the entries, so a term of an entry not yet stored is never read. s2 keeps this table as the record of an entry's related terms and derives its phrases from it.",
         "schemaDiff": "terms(entry_id string, term_key string, term_json string, vector fixed_size_list[dimension])  -- keyed by (entry_id, term_key)",
         "callSites": [
           "src/agent_pfc/core/common/storage.py"
         ]
       },
       {
-        "entity": "history, checkpoints, projects and store_meta tables",
+        "entity": "history table",
         "change": "new",
-        "details": "history is created empty with the entries' columns less the vector, plus retired_at; s1 only reads it, to refuse an id that compaction has moved there, and s7 writes it and must keep written_by and retired_by. checkpoints holds one row per agent and session. projects holds one row per project as JSON. store_meta holds the format number and the pinned embedding identity.",
-        "schemaDiff": "history(id, entry_json, written_by, retired_by, retired_at)\ncheckpoints(agent, session_id, checkpoint_json)\nprojects(id, project_json, active bool)\nstore_meta(key, value)",
+        "details": "Created empty with the entries' scope columns, so that s5 can read user_key, s7 can write it and s8 can delete by project without any of them changing the table. It has no vector and no name columns. s1 only reads it, to refuse an id that compaction has moved there; s7 writes it and keeps written_by and retired_by.",
+        "schemaDiff": "history(id string, status string, reach string, project string?, module_key string?, user_key string?, entry_json string, written_by string, retired_by string?, retired_at string)",
+        "callSites": [
+          "src/agent_pfc/core/common/entries.py",
+          "src/agent_pfc/core/common/users.py"
+        ]
+      },
+      {
+        "entity": "checkpoints, projects and store_meta tables",
+        "change": "new",
+        "details": "checkpoints holds one row per agent and session. projects holds one row per project as JSON. store_meta holds one list of keys for all stories: format (the stored format number, 1), pin (the pinned embedding identity) from s1, generation from s6, index_format from s2 and last_compacted from s7.",
+        "schemaDiff": "checkpoints(agent, session_id, checkpoint_json)\nprojects(id, project_json, active bool)\nstore_meta(key, value)  -- keys: format, pin, generation, index_format, last_compacted",
         "callSites": [
           "src/agent_pfc/core/common/checkpoints.py",
           "src/agent_pfc/core/common/projects.py",
           "src/agent_pfc/core/common/embedding.py"
+        ]
+      },
+      {
+        "entity": "writer guard",
+        "change": "new",
+        "details": "One non-blocking lock inside the store process that every writing method of the LanceDB store takes. s1 gives it to apply and save_project; later stories add rebuild_from_entries (s2), replace_vectors (s6), compact (s7) and delete_project (s8) and list each in the table WRITE_METHODS of the store test. It detects overlapping writes and says nothing about which thread called; the single indexer thread remains a precondition.",
+        "schemaDiff": "+ WRITE_METHODS: apply, save_project (s1); rebuild_from_entries (s2); replace_vectors (s6); compact (s7); delete_project (s8)",
+        "callSites": [
+          "tests/test_store_lancedb.py"
+        ]
+      },
+      {
+        "entity": "protocol checks",
+        "change": "field-add",
+        "details": "tests/protocol_checks.py gains assert_implements and a helper that collects a protocol's members through its bases; assert_matches follows the bases too. The test that lists the store's writing methods is a table, so a story that adds one adds a row.",
+        "schemaDiff": "+ assert_implements(cls, protocol): every member of the protocol and its bases with the same signature; extra members allowed\n~ assert_matches(fake, protocol): follows the bases",
+        "callSites": [
+          "tests/protocol_checks.py",
+          "tests/test_storage_interfaces.py"
+        ]
+      },
+      {
+        "entity": "BACKEND_LIBRARIES",
+        "change": "field-modify",
+        "details": "The architecture test's list of backend libraries gains pyarrow beside llama_cpp and lancedb, so that only core/store_lancedb may import Arrow, as the HLD states.",
+        "schemaDiff": "- BACKEND_LIBRARIES = (llama_cpp, lancedb)\n+ BACKEND_LIBRARIES = (llama_cpp, lancedb, pyarrow)",
+        "callSites": [
+          "tests/test_architecture.py"
         ]
       }
     ],
@@ -674,569 +790,361 @@
       {
         "contractId": "sc1",
         "role": "implements",
-        "howDetails": "s1 reopens the write definitions once: it splits EntryStore and ProjectStore into the parts named above, adds the pure rules that both stores follow, and implements them in the LanceDB store. It keeps Change, Addition, Retirement, ChangeResult and Checkpoint as they are. It does not add the graph field the sc1 sketch lists, because GraphChange is owned by s2; s2 adds an optional graph field with an empty default to Change, which changes no call. entry(id) takes an eligibility, so a personal entry cannot be read by another user."
+        "howDetails": "s1 reopens the write definitions once: it splits EntryStore and ProjectStore into the parts named above, adds the pure rules that both stores follow, and implements them in the LanceDB store. It keeps Change, Addition, Retirement, ChangeResult and Checkpoint as they are. The sc1 sketch lists an optional graph field on Change; s2 puts an entry's links on Addition instead, so Change has no graph field, and this is raised as an HLD proposal. entry(id) takes an eligibility, so a personal entry cannot be read by another user. The order of checks in apply is fixed here."
       },
       {
         "contractId": "sc2",
         "role": "implements",
-        "howDetails": "Eligibility.includes is the rule and stays as it is; there is no new Visibility type. s1 adds StoreMode and StoreSettings, and the LanceDB store builds the same rule as visibility_filter, which the contract test holds equal to Eligibility.includes over the same entries. Every read of this story takes an Eligibility."
+        "howDetails": "Eligibility.includes is the rule and stays as it is; there is no new Visibility type. s1 adds StoreMode and StoreSettings, and the LanceDB store builds the same rule as visibility_filter, which the contract test holds equal to Eligibility.includes over the same entries, module paths compared as exact text. Every read of this story takes an Eligibility."
       }
     ],
     "errorPaths": {
       "errorCases": [
         {
-          "scenario": "An addition uses an id that is already stored, as active, retired or in history, and was not written by this same change",
-          "detection": "plan_change finds the id in the stored mapping with a written_by that differs from change_key(change.to_checkpoint).",
-          "response": "Raise Failure(invalid_input) 'additions.entry.id is already used', naming the field and not the id; write nothing.",
-          "userImpact": "The indexer reports a refused change; the session checkpoint does not advance.",
+          "scenario": "An addition names an id that is already stored, whether active, retired or moved to history, by a different change",
+          "detection": "plan_change looks the id up in the stored entries it is given, which include the history table's ids, and finds a record whose written_by differs from this change's key",
+          "response": "Failure(invalid_input) naming the field entries.id, without the id value; nothing is written",
+          "userImpact": "The change is rejected whole and the session checkpoint stays where it was, so the caller sees the refusal and can rebuild the change",
           "recoverable": true
         },
         {
-          "scenario": "A retirement names an entry that is not stored, or that a different change already retired",
-          "detection": "plan_change finds no stored entry for the id, or a stored entry whose status is retired and whose retired_by differs from this change's key.",
-          "response": "Raise Failure(invalid_input) naming 'retirements.entry_id'; write nothing.",
-          "userImpact": "The change is refused whole; nothing else in it is applied.",
+          "scenario": "An addition is not active, or a retirement names an entry that is not stored or is retired by a different change",
+          "detection": "The Change constructor refuses a non-active addition; plan_change finds no stored record, or one whose retired_by differs from this change's key",
+          "response": "Failure(invalid_input) naming the field; nothing is written",
+          "userImpact": "The change is rejected whole",
           "recoverable": true
         },
         {
-          "scenario": "A change carries a vector of an embedding identity other than the one the store pinned",
-          "detection": "plan_change compares the addition's fingerprint with the pinned one and they differ.",
-          "response": "Raise Failure(invalid_input) naming 'additions.vector.fingerprint'; write nothing.",
-          "userImpact": "Entries embedded by another model are never mixed in; the caller must re-embed (s6).",
+          "scenario": "A change carries vectors of an embedding identity other than the one the store pinned",
+          "detection": "plan_change compares the change's identity with the pinned one, after the unchanged and out_of_sequence decision",
+          "response": "Failure(invalid_input) naming the field vector.fingerprint, without the fingerprint; nothing is written",
+          "userImpact": "Entries of another model never mix; the model change has to go through s6's replace-all step",
           "recoverable": true
         },
         {
-          "scenario": "A personal entry is added to a store whose mode does not accept personal entries",
-          "detection": "plan_change sees addition.entry.scope.key.is_personal while accepts_personal is false.",
-          "response": "Raise Failure(invalid_input) naming 'additions.entry.scope.user'; write nothing.",
-          "userImpact": "A server store never holds a personal entry.",
+          "scenario": "A personal entry arrives at a store whose mode does not accept personal entries",
+          "detection": "plan_change checks the reach of each addition against accepts_personal",
+          "response": "Failure(invalid_input) naming the field entry.scope; nothing is written",
+          "userImpact": "The change is rejected whole; a server-mode store never holds a personal entry",
           "recoverable": true
         },
         {
-          "scenario": "The library fails while a change is being written, after the terms but before the checkpoint, or between any two writes",
-          "detection": "The call into the library raises an exception that is not a Failure.",
-          "response": "Raise Failure(backend_failed) with a message naming the table that could not be written and never repeating text from the change. The checkpoint was not advanced.",
-          "userImpact": "The caller applies the same change again: the terms are written again under the same keys, rows already written by this change are skipped, and the checkpoint advances.",
+          "scenario": "The library fails, or the disk is full, part way through a change",
+          "detection": "The backend wraps every library call and catches its exceptions at the method boundary",
+          "response": "Failure(backend_failed) with the cause chained; the checkpoint was not advanced, and the derived rows and entries already written are keyed so that applying the same change again overwrites them",
+          "userImpact": "Nothing is lost and nothing is stored twice; the change is applied again on the next run",
           "recoverable": true
         },
         {
-          "scenario": "A second write is started while one is running",
-          "detection": "A non-blocking acquire of the store's write lock fails inside apply or save_project.",
-          "response": "Raise Failure(backend_failed) 'a write is already in progress'; the running write is not disturbed.",
-          "userImpact": "A caller that breaks the single-writer rule is told at once, not left to corrupt the order of checkpoints.",
-          "recoverable": true
-        },
-        {
-          "scenario": "A change does not follow the session's checkpoint",
-          "detection": "held is not None or from_checkpoint is not None, and the two are not equal.",
-          "response": "Return out_of_sequence with the held checkpoint; write nothing. This is a result, not a failure.",
-          "userImpact": "The caller learns where the store stands and sends the right change.",
+          "scenario": "A second write starts while a write is in progress",
+          "detection": "The writer guard is non-blocking and finds itself held",
+          "response": "Failure(backend_failed) naming the field store.writer; the write in progress is not disturbed",
+          "userImpact": "The call fails at once instead of waiting; this detects overlapping writes only, not which thread made the call",
           "recoverable": true
         },
         {
           "scenario": "The folder holds a stored format number this version does not know",
-          "detection": "open_store reads store_meta and the format value is not 1.",
-          "response": "Raise Failure(backend_failed) 'the stored format is not known'; open nothing.",
-          "userImpact": "A store written by a newer version is not read wrongly.",
+          "detection": "open_store reads store_meta.format and compares it with the numbers it supports",
+          "response": "Failure(backend_failed) naming the field store_meta.format; the folder is not changed",
+          "userImpact": "The store does not open, so an older program cannot damage a newer store",
           "recoverable": false
         },
         {
-          "scenario": "A stored row cannot be decoded into an Entry",
-          "detection": "decode_value raises a Failure while building the entry from entry_json.",
-          "response": "Raise Failure(backend_failed) 'a stored entry cannot be read', naming the table and not the id or the text.",
-          "userImpact": "A damaged row stops the read that reached it and is reported; no entry is invented or repaired.",
+          "scenario": "A stored record cannot be decoded",
+          "detection": "The record decoder refuses the JSON or its format number",
+          "response": "Failure(backend_failed) naming the field entry_json, without the text",
+          "userImpact": "The read fails; the store is not repaired silently",
           "recoverable": false
         },
         {
-          "scenario": "A vector's type cannot be held by a table column",
-          "detection": "The dtype of the pinned fingerprint is not float16, float32 or float64 when the entries table is created.",
-          "response": "Raise Failure(invalid_input) naming 'additions.vector.fingerprint'; nothing is pinned and no table is created.",
-          "userImpact": "An unsupported embedding type is refused at the first write and not found later at search.",
+          "scenario": "A filter would be built from an id that is not a validated identifier",
+          "detection": "id_filter checks each id with the identifier rule before it quotes it",
+          "response": "Failure(invalid_input) naming the field ids",
+          "userImpact": "No query is built from raw text",
           "recoverable": true
         }
       ],
       "edgeCases": [
         {
-          "input": "A user id of mixed case, with a namespace and a backslash, such as DOMAIN\\Alice",
-          "expected": "The entry reads back with the id exactly as detected; the user_key is the hex of the lower-cased text; an eligibility for domain\\alice sees it."
+          "input": "The same change is applied twice with no failure between",
+          "expected": "The second call returns unchanged with the held checkpoint and writes nothing"
         },
         {
-          "input": "A user id holding a lone surrogate that UTF-8 cannot encode",
-          "expected": "The entry reads back with the same id; the escaped JSON and the surrogate-passing hex key never reach Arrow as raw text, so nothing is refused."
+          "input": "A change is applied again after a failure that stored its terms and some of its entries but not its checkpoint",
+          "expected": "The entries written by this change's key are skipped, the others are written, the checkpoint advances, and no row is stored twice"
         },
         {
-          "input": "A user id that equals another only in case, stated by two sources of one entry",
-          "expected": "Both are kept as detected inside the entry; only the personal scope user is mirrored in user_key."
+          "input": "A change that was already applied is applied again after the store's embedding identity was replaced",
+          "expected": "unchanged, because the checkpoint comparison runs before the identity pin"
         },
         {
-          "input": "A module path or project id that holds a single quote",
-          "expected": "A module path is a hex key in the filter; a project id is quoted with its quote doubled, so no input can end the quoted token."
+          "input": "A change adds an entry and retires it in the same change",
+          "expected": "The entry is stored once, already retired, with written_by and retired_by both set to the change's key"
         },
         {
           "input": "A change with no additions and no retirements",
-          "expected": "The checkpoint advances and the result is applied; no entry row is written."
+          "expected": "applied; only the checkpoint advances"
         },
         {
-          "input": "A change that adds an entry and retires it in the same change",
-          "expected": "The entry is stored once, already retired, with written_by and retired_by both set to the change's key; active_entries never returns it."
+          "input": "A user id such as 'Alice' and 'alice'",
+          "expected": "One user_key, the lower-cased hex; the entry still comes back with the user id exactly as detected"
         },
         {
-          "input": "The same change applied again after it was fully applied",
-          "expected": "The result is unchanged with the held checkpoint; nothing is written."
+          "input": "A user id holding a lone surrogate",
+          "expected": "The ASCII-escaped record holds it and user_key is the hex of its surrogate-passing UTF-8; reading back returns the same user id"
         },
         {
-          "input": "The same change applied again after the entries were written but the checkpoint was not",
-          "expected": "Every addition and retirement is recognised as this change's and skipped; the checkpoint advances; the result is applied."
+          "input": "Two module paths that differ only in case",
+          "expected": "Two module keys; a caller eligible for one sees only that module's entries, as Eligibility.includes does"
         },
         {
-          "input": "The first change with additions, on an empty folder",
-          "expected": "The store pins the embedding identity, creates the entries and terms tables at its dimension and type, and then writes."
+          "input": "A project id holding a single quote",
+          "expected": "The filter doubles the quote, so it cannot end the quoted token"
         },
         {
-          "input": "A reader opened before a change is written",
-          "expected": "It sees the earlier version until it reads again, and then sees the whole change."
+          "input": "An empty list of ids",
+          "expected": "id_filter selects nothing"
         },
         {
-          "input": "A reopened store, read after a restart",
-          "expected": "An entry added before the restart is found by its id with every field equal to the one added."
+          "input": "A store folder that does not exist",
+          "expected": "open_store creates it and writes format 1 into store_meta"
         },
         {
-          "input": "An entry id that exists only in history",
-          "expected": "An addition of that id is refused as used; entry(id) returns None, as history is not read by s1."
+          "input": "A store that holds no entries and no pin",
+          "expected": "The first change with additions pins the identity of its first vector"
         }
       ],
-      "invariantsToPreserve": [
-        {
-          "text": "A new entry is stored only as active with an unused id, and only a retirement changes a stored entry.",
-          "source": "c1"
-        },
-        {
-          "text": "A user id is kept exactly as detected, is never hashed or derived, and is encoded into safe names by the store itself, inside its own backend.",
-          "source": "c7"
-        },
-        {
-          "text": "The storage library is imported only by its backend package; core/common names no product and does no I/O.",
-          "source": "c10"
-        }
-      ]
+      "invariantsToPreserve": []
     },
     "testStrategy": {
-      "testFramework": "pytest",
       "testLevels": [
         {
           "level": "unit",
-          "purpose": "Prove each pure rule with plain values and no database.",
+          "purpose": "The pure rules, with no store: the order of checks, the repeat of a change, the keys and the filters.",
           "subjects": [
-            "plan_change and change_key in src/agent_pfc/core/common/change_rules.py, every refusal and every repeat case",
-            "StoreSettings.accepts_personal for each StoreMode",
-            "safe_key and key_text: reversible, lower-cased, safe alphabet, surrogates passed through",
-            "visibility_filter: fixed words and quoted tokens only, hostile project ids and module paths",
-            "the row builders and parsers of the backend: an Entry survives encode and decode exactly, including ids UTF-8 cannot encode",
-            "the protocol check, so that it follows a protocol's bases"
+            "plan_change: unchanged and out_of_sequence are decided before the identity pin, and the pin before ids, scopes and mode",
+            "plan_change: a change repeated after a part write skips what its own key wrote or retired, and refuses an id used by another change",
+            "plan_change: a personal entry is refused when accepts_personal is false",
+            "change_key: equal checkpoints give equal keys",
+            "safe_key lower-cases and exact_key does not; key_text reverses both, including a lone surrogate, and refuses a non-hex key",
+            "visibility_filter equals Eligibility.includes over a table of scope keys, including two module paths that differ only in case and a project id holding a single quote",
+            "id_filter: quotes doubled, empty list selects nothing, a non-identifier refused",
+            "StoreSettings.accepts_personal for each mode",
+            "assert_matches and assert_implements follow bases, and assert_implements allows extra members"
           ],
           "fixturesNeeded": [
-            "tests/project_builders.py for entries, scopes, sources and checkpoints",
-            "tests/fake_embedder.py for vectors of one identity"
+            "tests/fake_embedder.py",
+            "tests/fixtures: entries of each scope, user ids with namespace, mixed case and a lone surrogate"
           ]
         },
         {
           "level": "contract",
-          "purpose": "Hold the in-memory store and the LanceDB store to one behaviour with one set of tests.",
+          "purpose": "One shared test of the write contract run against the in-memory store and the LanceDB store, so both are held to the same rules.",
           "subjects": [
-            "tests/test_store_contract.py: one module whose fixture runs every test against the in-memory store and the LanceDB store",
-            "add and find by id, refuse a used id, refuse a non-active addition, retire, visibility for each kind of scope and for personal entries, projects round trip, checkpoint and out-of-sequence, the repeated change, the pinned identity, the mode that refuses personal entries",
-            "visibility_filter against Eligibility.includes over a set of entries in every scope kind"
+            "apply of a new active entry, found by entry(id) with an Eligibility",
+            "apply refuses a used id, a non-active addition, another identity and a personal entry in server mode, and writes nothing",
+            "retirement changes status, retired_by and the retired fields only, and the entry leaves active_entries",
+            "the same change twice is unchanged; a change from the wrong checkpoint is out_of_sequence",
+            "entry and active_entries return only what the Eligibility includes, equal for both stores",
+            "every user id comes back exactly as detected"
           ],
           "fixturesNeeded": [
-            "tests/memory_store.py: the in-memory store that implements EntryWriter, EntryLookup and ProjectRegistry through plan_change",
-            "tmp_path for the LanceDB folder"
+            "in-memory store in tests/memory_store.py",
+            "a temporary directory for the LanceDB store"
           ]
         },
         {
           "level": "integration",
-          "purpose": "Prove what only the real library can show: persistence across a restart, one table version per change, readers seeing whole changes, one writer, and recovery from a failure between writes.",
+          "purpose": "The LanceDB backend on disk: durability, atomic visibility, failures part way, and the shape of the tables.",
           "subjects": [
-            "tests/test_store_lancedb.py: close and reopen the store and read every entry again",
-            "a thread writes many changes while another reads, and every read equals a whole number of changes",
-            "a second concurrent write is refused and the first completes",
-            "a failure injected into each private write step in turn (terms, pin, entries, checkpoint), then the same change applied again leaves no row twice and advances the checkpoint",
-            "the stored files and table names contain no part of any user id",
-            "an unknown stored format is refused on open"
+            "close and reopen: an applied entry is found by id",
+            "a failure injected between the derived rows, the entries and the checkpoint, then the same change applied again: nothing stored twice and the checkpoint advances",
+            "a reader thread reading while a change is applied sees all of the change or none",
+            "a second write during a write fails at once with the writer guard, for every method in the WRITE_METHODS table",
+            "no table name or path holds a user id: table names are a fixed set and the directory holds no encoded user id",
+            "history, terms and store_meta have the stated columns and keys; entries.vector accepts a null",
+            "open_store refuses an unknown format number and creates format 1 in an empty folder"
           ],
           "fixturesNeeded": [
-            "tmp_path",
-            "monkeypatch of the store's private write methods"
+            "lancedb installed",
+            "a temporary directory",
+            "fault injection through a wrapper over the table calls"
           ]
         },
         {
           "level": "unit",
-          "purpose": "Keep the architecture rules true for the new packages and the new dependency.",
+          "purpose": "The architecture and the protocols hold.",
           "subjects": [
-            "tests/test_architecture.py: rows for core.store_lancedb, core.retrieval and core.maintenance, each with an 'Added by' comment, and the two pinned-set tests",
-            "only core.store_lancedb imports lancedb or pyarrow",
-            "core/common/change_rules.py and store_mode.py import only core/common and core/utils and the standard library's json and hashlib"
-          ],
-          "fixturesNeeded": []
+            "tests/test_architecture.py: only core/store_lancedb imports lancedb or pyarrow, core/common imports nothing outside core/common and core/utils",
+            "tests/test_storage_interfaces.py: the fakes match the split protocols; the LanceDB store implements them",
+            "tests/test_settings.py and tests/test_config.py when a settings field changes"
+          ]
         }
       ],
       "acceptanceMapping": [
         {
           "criterionId": "ac1",
           "provingTests": [
-            "tests/test_store_contract.py: an added active entry is found by its id with every field equal, for both stores",
-            "tests/test_store_lancedb.py: the store is closed, opened again and the same entry is found by its id"
+            "tests/test_store_contract.py::test_added_entry_found_by_id (both stores)",
+            "tests/test_store_lancedb.py::test_entry_found_after_reopen"
           ]
         },
         {
           "criterionId": "ac2",
           "provingTests": [
-            "tests/test_change_rules.py: a used id and an id used only in history are refused naming additions.entry.id, and the message never holds the id",
-            "tests/test_store_contract.py: after each refused change both stores hold exactly what they held before, including the checkpoint",
-            "tests/test_storage_definitions.py: an Addition of a retired entry is refused by its own definition"
+            "tests/test_change_rules.py::test_used_id_refused",
+            "tests/test_change_rules.py::test_non_active_addition_refused",
+            "tests/test_store_contract.py::test_refusal_changes_nothing (both stores)"
           ]
         },
         {
           "criterionId": "ac3",
           "provingTests": [
-            "tests/test_store_contract.py: after a retirement entry() returns the retired entry with retired_at and replaced_by and active_entries no longer holds it; every other entry equals what it was",
-            "tests/test_store_lancedb.py: the rewritten row differs from the old one only in status, retired_by and the retired fields of entry_json"
+            "tests/test_store_contract.py::test_retirement_changes_only_retirement_fields (both stores)",
+            "tests/test_store_contract.py::test_retired_entry_not_in_active_entries (both stores)"
           ]
         },
         {
           "criterionId": "ac4",
           "provingTests": [
-            "tests/test_store_lancedb.py: a reader thread reading while a writer thread applies changes sees only whole changes",
-            "tests/test_store_lancedb.py: a second write started during a write is refused with backend_failed and the first completes",
-            "tests/test_store_lancedb.py: a failure injected after each write step, then the same change applied again, leaves no entry or term twice and advances the checkpoint",
-            "tests/test_store_lancedb.py: apply and save_project are the only methods of the store that write, found by reading the class's public members"
+            "tests/test_store_lancedb.py::test_reader_sees_whole_change_or_none",
+            "tests/test_store_lancedb.py::test_write_methods_take_the_guard (every row of WRITE_METHODS)",
+            "tests/test_store_lancedb.py::test_part_failure_then_repeat_stores_nothing_twice"
           ]
         },
         {
           "criterionId": "ac5",
           "provingTests": [
-            "tests/test_store_contract.py: an entry whose scope user and source speakers are DOMAIN\\Alice, a mixed-case id and an id with a lone surrogate comes back equal, and an eligibility in another case sees the personal entry",
-            "tests/test_store_keys.py: safe_key is reversible, equal for ids equal in case, and uses only 0-9 and a-f",
-            "tests/test_store_lancedb.py: after storing such entries, no file or table name under the store's folder contains the id, its lower-cased form, its hex key or a hash of it"
+            "tests/test_store_contract.py::test_user_id_round_trips_exactly (both stores; namespace, mixed case, lone surrogate)",
+            "tests/test_store_lancedb.py::test_no_table_or_path_holds_a_user_id",
+            "tests/test_store_keys.py::test_safe_key_and_exact_key_reversible",
+            "tests/test_store_keys.py::test_visibility_filter_equals_includes"
           ]
         }
-      ]
+      ],
+      "testFramework": "pytest"
     },
     "alternativesConsidered": [
       {
         "id": "a1",
-        "name": "Whole entry as one encoded record, shared write rules, narrow ports",
-        "oneLineSummary": "Each entry is one row holding the entry as ASCII-escaped JSON plus a few filter columns; the rules for applying a change are pure functions in core/common that the fake and the backend both call; the existing protocols are split into the parts s1 builds and the parts later stories build.",
-        "approach": "The entries table has one row per entry: the id, the status, the scope columns that a filter needs (reach, project, a module key, and a user key), the vector, the entry itself as JSON through the encoder that core/common already has (every character outside ASCII escaped, so text UTF-8 cannot encode survives), the key of the change that wrote it, and the key of the change that retired it. A pure function in core/common, plan_change, takes a change and what the store holds and returns either the result to give back (unchanged, out of sequence) or the rows to write; it raises the refusals. Both the in-memory store and the LanceDB store call it, so the rules exist once. Writes go to the terms table first, then to the entries table in one merge_insert that adds the new rows and rewrites the retired ones, and the checkpoint last, so a reader sees a change in the entries table all at once. The existing EntryStore is split into EntryWriter (checkpoint, apply) and EntryLookup (entry, active_entries) for this story; its search, similar, names and compact members stay for s3 and s7. ProjectStore is split the same way into ProjectRegistry (projects, save_project) and the delete that s8 adds.\n\nThe store mode is a small frozen setting in core/common whose accepts_personal is computed from the mode, so the two cannot disagree.",
+        "name": "Whole entry as one encoded record, shared write rules, narrow ports, one writer guard",
+        "oneLineSummary": "Each entry is one row holding the entry as ASCII-escaped JSON plus filter columns; pure rules in core/common decide every change; the protocols are split; one writer guard serves every writing method.",
+        "approach": "Each entry is one row: id, status, the scope columns a filter needs (reach, project, an exact hex module key, a lower-cased hex user key), the entry as ASCII-escaped JSON through the encoder core/common already has, the key of the change that wrote it, the key of the change that retired it, and a vector that may be null only in a blank stub. plan_change decides first unchanged or out_of_sequence from the checkpoints, then the identity pin, then ids, scopes and mode, and both the in-memory store and the LanceDB store call it. The history table is created with the scope columns so later stories can read and write it without a change. One non-blocking writer guard is taken by every writing method of the store, each named by the story that adds it, and it detects overlapping writes only. Filters are built by small builders for the visibility rule and for a list of ids, which hold only fixed words, doubled-quote project ids and hex keys. store_meta keeps one list of keys for all stories. The protocol check follows a protocol's bases and has a form that allows extra members for backend classes.",
         "pros": [
-          "The write rules exist once and both stores follow them, so the contract test checks the backend's I/O and not a second copy of the rules.",
-          "Text UTF-8 cannot encode is kept exactly, because only ASCII ever reaches a column.",
-          "One merge_insert keeps additions and retirements in one table version, so a reader sees all of a change or none.",
-          "A change to what an entry holds changes the JSON and a format number, not the table.",
-          "Reuses the encoder and decoder core/common already has, which build every value through its own constructor."
+          "The write rules exist once, so the fake and the backend cannot drift",
+          "Later stories find the columns they read already in place, so none needs another to change a table",
+          "A user id that UTF-8 cannot encode survives because only the escaped record and a hex key hold it",
+          "Exact module keys make the filter equal to Eligibility.includes"
         ],
         "cons": [
-          "A filter can only use the few columns that were chosen when the table was made; adding one later needs a migration of the table.",
-          "Reading an entry decodes JSON each time, which a column store would not.",
-          "Splitting the protocols changes storage.py and the protocol check used by two existing tests."
+          "Decoding the JSON record is needed for any field that is not a column",
+          "The pinned vector dimension fixes the column type at the first write",
+          "A larger first story, since it carries columns and rules that later stories use"
         ],
         "costEstimate": "L"
       },
       {
         "id": "a2",
         "name": "Every entry field as its own column",
-        "oneLineSummary": "The entries table has a typed column for each field of the entry, including nested lists of sources and entities as Arrow structs.",
-        "approach": "The table schema mirrors Entry: text, kind, status, reach, project, module path, retired_at, replaced_by, provenance, and lists of structs for sources and named entities. A user id is a column in each place it occurs: the personal user in the scope and the speaker in each source. Rules for applying a change stay inside the backend, written against the table rows, and the fake repeats them against its own dictionaries. The existing protocols are left whole.\n\nA query can then filter or project on any field with no decoding, and the table can be read by other tools.",
+        "oneLineSummary": "The entries table has a typed column for every field of the entry, including nested lists as Arrow structs.",
+        "approach": "The table mirrors Entry: text, kind, status, reach, project, module path, retired_at, replaced_by, provenance, and lists of structs for sources and named entities. A user id is a column wherever it occurs. The rules for applying a change stay inside the backend against the table rows and the fake repeats them. The existing protocols are left whole.",
         "pros": [
-          "Any field can be filtered or read without decoding a record.",
-          "Schema evolution uses the table's own column add."
+          "A query can filter or project on any field with no decoding",
+          "The table can be read by other tools"
         ],
         "cons": [
-          "Arrow refuses a lone surrogate, so a user id that UTF-8 cannot encode could not be stored as a column; the design would still need an encoding for every user id column, which is the encoded record again.",
-          "A large schema of nested structs to build and keep equal to the Entry definition, and every new field of Entry changes both.",
-          "The rules live in the backend and are repeated in the fake, so the two can drift apart.",
-          "Keeping the protocols whole means the LanceDB store would have to give search and compact before s3 and s7 exist."
+          "Arrow refuses a lone-surrogate string, so user ids still need an encoded form",
+          "The write rules are repeated in the backend and the fake and can drift",
+          "Keeping the protocols whole makes the store provide search and compact before s3 and s7 exist"
         ],
         "costEstimate": "L",
-        "reasonRejected": "Every entry field as its own column still needs the user ids encoded, because Arrow refuses a lone surrogate, which brings back the encoded record. It repeats the write rules in the fake and the backend so they can drift apart, and keeping the protocols whole would make the store provide search and compact before s3 and s7 exist."
+        "reasonRejected": "Partial on ac2, ac5, sc1, k11 and k12: it repeats the rules in the backend and the fake, and a user id column still needs an encoded form."
       },
       {
         "id": "a3",
         "name": "Smallest: one record per entry, rules inside the backend, protocols unsplit",
-        "oneLineSummary": "The same record shape as a1, but the rules for applying a change are written in the backend only, the fake copies them, and EntryStore stays one protocol.",
-        "approach": "One LanceDB class implements the existing EntryStore as it is. Methods that belong to later stories (search, similar, names, compact) are present and raise a Failure saying they are not built yet. The rules of apply are written inside the class against the table; the fake in tests repeats them. Nothing in core/common changes except the store mode setting.\n\nThis touches the fewest files and leaves storage.py alone.",
+        "oneLineSummary": "The same record shape, but the rules sit in the backend, the fake copies them and EntryStore stays one protocol.",
+        "approach": "One LanceDB class implements the existing EntryStore as it is. Methods that belong to later stories are present and raise a Failure saying they are not built. The rules of apply are written inside the class against the table, and the fake in tests repeats them. Nothing in core/common changes except the store mode setting.",
         "pros": [
-          "The smallest change in core/common: one new setting and no change to the protocols.",
-          "No new shared module for the rules."
+          "Touches the fewest files and leaves storage.py alone"
         ],
         "cons": [
-          "A store whose search and compact raise 'not built' meets the protocol only in name, so a caller cannot tell a missing capability from a working one until it fails.",
-          "The rules are written twice, in the backend and in the fake, so the contract test checks two copies against each other.",
-          "s3 and s7 would each have to replace stubbed methods in a class they do not own."
+          "Two copies of the write rules that can drift",
+          "A store whose search and compact raise 'not built' meets the protocol in name only",
+          "s3 and s7 would replace stubs in a class they do not own"
         ],
-        "costEstimate": "M",
-        "reasonRejected": "The smallest shape leaves two copies of the write rules, one in the backend and one in the fake, and a store whose search and compact raise 'not built', so the protocol is met in name only and s3 and s7 would have to replace stubs in a class they do not own."
+        "costEstimate": "S",
+        "reasonRejected": "Partial on ac2, ac4, sc1, k4 and k11: two copies of the rules, stubs that later stories must replace, and no history shape for s7."
       }
     ],
     "chosenAlternative": "a1",
     "openQuestions": [
-      "Does the LanceDB store need a lock that stops a second process opening the same folder for writing? The design guards the writer inside one process only; a lock file would be opened in s9, which owns opening the store, unless you want it here.",
-      "The terms table keeps the flat related terms Addition carries today. s2 adds the phrase graph that replaces them: should s2 stop writing terms then, or keep both? s2 decides when its LLD is designed.",
-      "The LLD refines the HLD sketches of sc1 and sc2 in four places (entry() takes an eligibility, Change has no graph field from s1, there is no Visibility type, and the write rules live in core/common/change_rules.py). Record them as an amendment to the HLD, or accept them as LLD detail?"
-    ],
-    "erDefinition": {
-      "id": "store-tables-s1",
-      "narrative": "The tables s1 creates and how they refer to each other: an entry row carries the whole entry and the keys of the changes that wrote and retired it, its terms are rows of their own, history holds entries compaction has moved, and checkpoints, projects and store_meta are small tables of their own.",
-      "classes": {
-        "Entry": {
-          "description": "One row per entry, active or retired, with its vector and the entry as ASCII-escaped JSON.",
-          "attributes": {
-            "id": {
-              "description": "The entry id, unique over entries and history.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "status": {
-              "description": "active or retired.",
-              "range": "string",
-              "required": true
-            },
-            "reach": {
-              "description": "global, project or module.",
-              "range": "string",
-              "required": true
-            },
-            "project": {
-              "description": "The project id, absent for global reach.",
-              "range": "string"
-            },
-            "module_key": {
-              "description": "Hex of the lower-cased module path, absent unless module reach.",
-              "range": "string"
-            },
-            "user_key": {
-              "description": "Hex of the lower-cased user id of a personal entry, absent otherwise; the only user column and the only one a filter uses.",
-              "range": "string"
-            },
-            "entry_json": {
-              "description": "The whole entry, every character outside ASCII escaped, with a format number.",
-              "range": "string",
-              "required": true
-            },
-            "written_by": {
-              "description": "The key of the change that added the entry.",
-              "range": "string",
-              "required": true
-            },
-            "retired_by": {
-              "description": "The key of the change that retired the entry.",
-              "range": "string"
-            },
-            "vector": {
-              "description": "The entry's vector of the pinned identity.",
-              "range": "string",
-              "required": true
-            }
-          }
-        },
-        "Term": {
-          "description": "A related term of one entry with its vector, written before the entry.",
-          "attributes": {
-            "entry_id": {
-              "description": "The entry the term points to.",
-              "range": "Entry",
-              "required": true,
-              "minimum_cardinality": 1,
-              "maximum_cardinality": 1
-            },
-            "term_key": {
-              "description": "Hex of the term text; with entry_id it is the identity of the row.",
-              "range": "string",
-              "required": true
-            },
-            "term_json": {
-              "description": "The term text, ASCII-escaped.",
-              "range": "string",
-              "required": true
-            },
-            "vector": {
-              "description": "The term's vector.",
-              "range": "string",
-              "required": true
-            }
-          }
-        },
-        "HistoryEntry": {
-          "description": "An entry compaction moved out of the entries table; created empty by s1, written by s7.",
-          "attributes": {
-            "id": {
-              "description": "The entry id it had.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "entry_json": {
-              "description": "The entry as it was when retired.",
-              "range": "string",
-              "required": true
-            },
-            "written_by": {
-              "description": "Kept so that a repeated change is still recognised.",
-              "range": "string",
-              "required": true
-            },
-            "retired_by": {
-              "description": "Kept for the same reason.",
-              "range": "string"
-            },
-            "retired_at": {
-              "description": "When it was retired; the purge rule reads it.",
-              "range": "string",
-              "required": true
-            }
-          }
-        },
-        "Checkpoint": {
-          "description": "Where the store holds one session; advanced last.",
-          "attributes": {
-            "agent": {
-              "description": "The agent of the session.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "session_id": {
-              "description": "The session.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "checkpoint_json": {
-              "description": "The checkpoint as JSON.",
-              "range": "string",
-              "required": true
-            }
-          }
-        },
-        "Project": {
-          "description": "A registered project kept as JSON.",
-          "attributes": {
-            "id": {
-              "description": "The project id.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "project_json": {
-              "description": "The project with its registrations, ASCII-escaped.",
-              "range": "string",
-              "required": true
-            },
-            "active": {
-              "description": "Whether the project has a path.",
-              "range": "boolean",
-              "required": true
-            }
-          }
-        },
-        "StoreMeta": {
-          "description": "Store-wide facts: the format number and the pinned embedding identity.",
-          "attributes": {
-            "key": {
-              "description": "format or fingerprint.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "value": {
-              "description": "The value as text.",
-              "range": "string",
-              "required": true
-            }
-          }
-        }
-      }
-    },
-    "companions": [
-      {
-        "kind": "diagram-mermaid",
-        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/er-model.html",
-        "title": "ER model"
-      }
+      "Where does the process lock for a second process on the same folder live? It is handed to s9, which also moves the file lock from core/models to core/utils so both can share it.",
+      "Departures from the sc1 text that an amendment cannot express: entry(id) takes an Eligibility, and delete_project stays on ProjectStore. The HLD still shows them in the old form until it is corrected; this LLD is the record.",
+      "dm2 and cd1 are partial: the invariants the protocol split and the BACKEND_LIBRARIES change might break are named only in the s1 bundles, and plan_change, change_key, id_filter and exact_key are new names this story owns.",
+      "The HLD proposal to remove the graph field from sc1 is raised in this run; confirm that an amendment record exists before the HLD is treated as corrected."
     ]
   },
   "citations": [
     {
       "id": "c1",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#7-service-and-storage",
-      "quotedText": "V2 There is one store, in LanceDB, owned by agent-pfc and not shared with insrc. V3 One indexer thread ... is the only writer. V9 The store accepts a new entry only as active and with an unused ID."
+      "ref": "docs/REQUIREMENTS.md#7-service-and-storage"
     },
     {
       "id": "c5",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#16-deployment",
-      "quotedText": "D4 Personal entries are marked in the same index (E3) and are never sent to the server. D12 Every module is designed for all three deployment modes (D1) ... Building is phased."
+      "ref": "docs/REQUIREMENTS.md#16-deployment"
     },
     {
       "id": "c6",
       "kind": "code",
-      "ref": "src/agent_pfc/core/common/storage.py",
-      "quotedText": "class EntryStore(Protocol): Keeps entries with their vectors and related terms, and finds them."
+      "ref": "src/agent_pfc/core/common/storage.py"
     },
     {
       "id": "c7",
       "kind": "code",
-      "ref": "src/agent_pfc/core/common/users.py",
-      "quotedText": "A user id is kept exactly as it was detected, namespace and domain included ... It is never hashed, trimmed or derived."
+      "ref": "src/agent_pfc/core/common/users.py"
     },
     {
       "id": "c10",
       "kind": "convention",
-      "ref": "CLAUDE.md#coding-guidelines-non-negotiable",
-      "quotedText": "Backend-specific details, such as llama.cpp or LanceDB, stay inside their backend. Keep pure logic apart from I/O."
+      "ref": "CLAUDE.md#coding-guidelines-non-negotiable"
     },
     {
       "id": "c13",
       "kind": "analyze-bundle",
-      "ref": "s1 bundle 1: store-related definitions, protocols and fakes that exist; no LanceDB code yet",
-      "quotedText": "No store backend exists. core/common holds storage.py (StoredVector, Term, Addition, Change, ChangeStatus, ChangeResult, CompactionResult, Lookup, ScoredEntry, Matches, ProjectStore, EntryStore)."
+      "ref": "src/agent_pfc/core/common/projects.py:73-82"
     },
     {
       "id": "c14",
       "kind": "analyze-bundle",
-      "ref": "s1 bundle 2: the domain types an entry is made of and how a user id is compared",
-      "quotedText": "UserId (users.py) accepts any text without a control character, so a lone surrogate that UTF-8 cannot encode is allowed; two ids are equal when value.lower() is equal."
+      "ref": "src/agent_pfc/core/utils/validation.py:44-48"
     },
     {
       "id": "c15",
       "kind": "analyze-bundle",
-      "ref": "s1 bundle 3: package conventions and dependency rules for a new backend package",
-      "quotedText": "tests/test_architecture.py holds the ALLOWED table, the NAMESPACES set, BACKEND_LIBRARIES = (llama_cpp, lancedb) and two pinned-set tests whose rows need an 'Added by' comment."
+      "ref": "tests/protocol_checks.py"
     },
     {
       "id": "c16",
       "kind": "analyze-bundle",
-      "ref": "s1 bundle 4: what LanceDB 0.42.1 does that the store design relies on, measured outside the project",
-      "quotedText": "A table add and a merge_insert each commit exactly one table version. Arrow refuses a lone-surrogate string with UnicodeEncodeError."
+      "ref": "tests/test_architecture.py:514"
     },
     {
       "id": "c17",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/contract_codec.py",
-      "quotedText": "Decoding builds each value through its own definition, so a value that could not be built in code cannot arrive from the wire."
+      "kind": "prior-artifact",
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/LLD.md"
     },
     {
       "id": "c18",
-      "kind": "code",
-      "ref": "src/agent_pfc/core/common/projects.py",
-      "quotedText": "def includes(self, key: ScopeKey) -> bool: Whether entries with this key apply."
+      "kind": "prior-artifact",
+      "ref": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/HLD.md"
     },
     {
       "id": "c19",
-      "kind": "code",
-      "ref": "tests/protocol_checks.py",
-      "quotedText": "def assert_matches(fake: type, protocol: type) -> None: `fake` has the protocol's public members, each with the same signature."
+      "kind": "step-output",
+      "ref": "design.story s1 run, steps s1 to s8"
     }
   ]
 }
