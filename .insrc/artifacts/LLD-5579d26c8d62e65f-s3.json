@@ -1,20 +1,20 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1797876028501-csyrp4",
+    "runId": "wf-1797930108115-6ee83n",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-21T18:07:33.203Z",
+    "createdAt": "2026-12-22T09:09:50.813Z",
     "attribution": {
       "outputs": [
         {
           "role": "(client)",
           "tier": "core",
           "runner": "cli-claude",
-          "model": "unknown"
+          "model": "claude-sonnet-5-5"
         }
       ]
     },
-    "elapsedMs": 424452,
+    "elapsedMs": 482402,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
@@ -29,9 +29,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "1840dec2e192397e79464f83def1ebe04e780d21751fbd237b3eabb918746bf2",
-        "at": "2026-12-21T18:07:33.309Z",
+        "number": 2,
+        "contentHash": "b1de62e6252e1cb3aa000b9e5e291fedfb12eb3b0ac0f8aed4f8dd8792cd7f72",
+        "at": "2026-12-22T09:09:50.914Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,26 +40,26 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-21T18:13:14.748Z"
+        "at": "2026-12-22T09:19:29.080Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
-    }
+    },
+    "revision": 2
   },
   "body": {
     "summary": {
-      "prose": "This story lets an agent ask the store about a phrase and get a short, ranked list of entries, with a count of how many matches the limits cut. Entries are found three ways: by the closeness of their text to the phrase, by the closeness of the phrases attached to them, and by the official names that come with the phrase, spelled loosely. A name that matches exactly puts its entry first. One pure retrieval package scores the candidates, merges them, applies the optional score threshold and the count limit and counts what was cut, so the in-memory store and the LanceDB store only fetch candidates and cannot rank differently. Retired entries and entries outside the caller's scope are never returned, and scope never changes the order.",
-      "audience": "product"
+      "prose": "This story lets an agent ask the store about a phrase and get a short ranked list of entries, with a count of how many matches the limits cut. Entries are found three ways: by the closeness of their text, through the phrases that lead to them, and by the official names that come with the phrase, spelled loosely; an exact name ranks first. The store only fetches candidates through narrow reads, and one pure merge and one pure limit rule, shared by both stores, order and cut them, so scope never changes the order. The duplicate check that module 5 sends keeps its Matches result and EntryStore.similar, which gains an eligibility and is built from the same reads.",
+      "audience": "technical"
     },
     "hldContextSlice": {
       "frameworkSummary": "Alternative a2: ports, pure policy and a thin backend. The protocols in src/agent_pfc/core/common (storage.py and new modules beside it) are reopened once to hold what the linking spec requires: entries and their history, shared phrase nodes, and edges that carry the 32-bit relationship word from relations.py, with batched reads of a node's neighbours. A new pure-logic package, core/retrieval, applies the rules of Q11 to Q14 and Q16 over those ports: the fetch and result limits and the count of what they cut, the optional score threshold, the walk with its best-path score and per-hop factor, the pairing of an exception with the rule it limits, and the preferred-only filter for competing entries. A second small pure package, core/maintenance, holds the rules for what compaction moves and purges, which phrases become orphans after a deletion, and in what order a project's data is deleted. The only package that imports LanceDB is a new backend package, core/store_lancedb, which implements the ports with tables, vector and keyword search and atomic changes. An in-memory implementation of the same ports lives in tests, and one shared contract test runs against both, so the backend is held to the rules by the same checks as the fake.",
@@ -272,30 +272,33 @@
           ],
           "returns": {
             "type": "tuple[Retrieved, ...]",
-            "meaning": "One Retrieved for each lookup, in order: the ranked entries that passed the limits, and how many were cut by the score threshold and by the count limits."
+            "meaning": "One Retrieved for each lookup, in order: the ranked entries that passed the limits, and how many matches the threshold and the count limit cut."
           },
           "errors": [
             {
-              "type": "Failure(backend_failed)",
-              "condition": "A port cannot read its table."
+              "type": "Failure(invalid_input)",
+              "condition": "settings is not a RetrievalSettings, a lookup is not a Lookup, or a name of a lookup has no letter or digit left after normalizing; nothing is read"
             },
             {
-              "type": "Failure(invalid_input)",
-              "condition": "settings is not a RetrievalSettings, or a lookup is not a Lookup."
+              "type": "Failure(backend_failed)",
+              "condition": "A port cannot read its table, or a source returns more than the fetch limit"
             }
           ],
-          "preconditions": [],
+          "preconditions": [
+            "The Retrieval was built with an EntrySearch, a GraphReader and an EntryLookup of one store"
+          ],
           "postconditions": [
-            "Scores are cosine similarities of unit vectors, plus the exact-name bonus, and are comparable across all lookups of one call.",
-            "The order of entries is by score from high to low, with the entry id breaking ties, and never depends on scope.",
-            "No retired entry and no entry the eligibility does not include is returned.",
-            "Each source is asked for at most settings.candidates matches, and no result list is longer than settings.max_results.",
-            "With min_score None no entry is cut by score."
+            "Scores are cosine similarities of unit vectors, plus the exact-name bonus, and are comparable across all lookups of one call",
+            "Entries are ordered by score from high to low with the entry id breaking ties, and the order never depends on scope",
+            "No retired entry and no entry the eligibility does not include is returned",
+            "Each source is asked for at most settings.candidates matches, and no result holds more than settings.max_results entries",
+            "With min_score None no entry is cut by score",
+            "The store takes no recorder; the caller records the counts from the results"
           ]
         },
         {
           "name": "EntrySearch.nearest_entries",
-          "signature": "def nearest_entries(self, eligibility: Eligibility, vector: StoredVector, kind: EntryKind | None, limit: int) -> tuple[ScoredEntry, ...]",
+          "signature": "def nearest_entries(self, eligibility: Eligibility, vector: StoredVector, kind: EntryKind | None, limit: int, scope: ScopeKey | None = None) -> tuple[ScoredEntry, ...]",
           "parameters": [
             {
               "name": "eligibility",
@@ -320,6 +323,12 @@
               "type": "int",
               "purpose": "At most this many entries.",
               "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "ScopeKey | None",
+              "purpose": "When given, only entries whose scope key equals it; the eligibility must include it. Used by similar.",
+              "optional": true
             }
           ],
           "returns": {
@@ -329,17 +338,17 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "limit is below one."
+              "condition": "limit is below one, or scope is given and the eligibility does not include it"
             },
             {
               "type": "Failure(backend_failed)",
-              "condition": "The entries table cannot be read."
+              "condition": "The entries table cannot be read"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Reads the table at its last committed version.",
-            "Filters on the status and on the visibility rule before it takes the nearest, so the other entries cannot take a place."
+            "Reads the table at its last committed version",
+            "Filters on status, visibility and scope inside the query before it takes the nearest, so other entries cannot take a place and a scope narrowing cannot starve the list"
           ]
         },
         {
@@ -372,21 +381,21 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "limit is below one or offset is below zero."
+              "condition": "limit is below one or offset is below zero"
             },
             {
               "type": "Failure(backend_failed)",
-              "condition": "The phrases table cannot be read."
+              "condition": "The phrases table cannot be read"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Names no entry and applies no scope: a phrase is shared by every project, and the entries it leads to are filtered where they are read."
+            "Applies no scope and names no entry, so its keys are not a result: a caller must pass them through GraphReader.phrases(keys, eligibility), and only phrases that come back from it may be followed"
           ]
         },
         {
           "name": "EntrySearch.entries_named",
-          "signature": "def entries_named(self, eligibility: Eligibility, vector: StoredVector, names: Sequence[str], kind: EntryKind | None, limit: int) -> tuple[ScoredEntry, ...]",
+          "signature": "def entries_named(self, eligibility: Eligibility, vector: StoredVector, names: Sequence[str], kind: EntryKind | None, limit: int, scope: ScopeKey | None = None) -> tuple[ScoredEntry, ...]",
           "parameters": [
             {
               "name": "eligibility",
@@ -417,27 +426,33 @@
               "type": "int",
               "purpose": "At most this many entries.",
               "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "ScopeKey | None",
+              "purpose": "When given, only entries whose scope key equals it; the eligibility must include it.",
+              "optional": true
             }
           ],
           "returns": {
             "type": "tuple[ScoredEntry, ...]",
-            "meaning": "Active, included entries that carry one of the names, spelled exactly or loosely, each scored with its cosine similarity to the vector. Entries with an exact name come first, then those found loosely, each group by similarity."
+            "meaning": "Active, included entries that carry one of the names, spelled exactly or loosely, each scored with its cosine similarity to the vector; entries with an exact name key come first, then the loose ones, each group by similarity."
           },
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "limit is below one, or a name is empty after normalizing."
+              "condition": "limit is below one, a name has no letter or digit left after normalizing, or scope is given and the eligibility does not include it"
             },
             {
               "type": "Failure(backend_failed)",
-              "condition": "The entries table or its keyword index cannot be read."
+              "condition": "The entries table or its keyword index cannot be read"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Matches only tagged names, never entry text.",
-            "Returns an empty tuple, not a failure, when no name is given or none matches.",
-            "The same status and visibility filters as nearest_entries."
+            "Matches only tagged names, never entry text",
+            "Returns an empty tuple when no name is given or none matches",
+            "The same status, visibility and scope filters as nearest_entries"
           ]
         },
         {
@@ -447,7 +462,7 @@
             {
               "name": "ids",
               "type": "Sequence[str]",
-              "purpose": "Entry ids, such as those at the ends of index edges.",
+              "purpose": "Entry ids, the same text as Entry.id (there is no separate id type), such as those at the ends of index edges.",
               "optional": false
             },
             {
@@ -463,13 +478,204 @@
           },
           "errors": [
             {
+              "type": "Failure(invalid_input)",
+              "condition": "an id fails the identifier check of Entry.id"
+            },
+            {
               "type": "Failure(backend_failed)",
-              "condition": "The entries table cannot be read."
+              "condition": "The entries table cannot be read"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "A batch form of EntryLookup.entry with the same rules, read once."
+            "A batch form of EntryLookup.entry with the same rules, read once, and unlike active_entries it takes ids and returns active entries only"
+          ]
+        },
+        {
+          "name": "EntryStore.similar",
+          "signature": "def similar(self, eligibility: Eligibility, scope: ScopeKey, lookup: Lookup, fetch_limit: int) -> Matches",
+          "parameters": [
+            {
+              "name": "eligibility",
+              "type": "Eligibility",
+              "purpose": "Whose view this is; it must include scope.",
+              "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "ScopeKey",
+              "purpose": "The one scope to look in; entries of any other scope are not returned.",
+              "optional": false
+            },
+            {
+              "name": "lookup",
+              "type": "Lookup",
+              "purpose": "The vector and official names of the new entry.",
+              "optional": false
+            },
+            {
+              "name": "fetch_limit",
+              "type": "int",
+              "purpose": "The most entries in each list.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Matches",
+            "meaning": "by_text holds the entries of exactly this scope found by vector and by name, merged and ranked; by_terms holds those reached through phrases; each is at most fetch_limit long and holds an entry once, and an entry may be in both."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "fetch_limit is below one, a name of the lookup has no letter or digit left, or the eligibility does not include the scope"
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "A table cannot be read"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Each store implements it by calling similar_matches with its own EntrySearch, GraphReader and EntryLookup, so the rule is written once",
+            "Matches is unchanged, so DuplicateCheckResponse in the wire contract is unchanged",
+            "Applies no threshold and returns no retired entry"
+          ]
+        },
+        {
+          "name": "similar_matches",
+          "signature": "def similar_matches(search: EntrySearch, graph: GraphReader, lookup_port: EntryLookup, eligibility: Eligibility, scope: ScopeKey, lookup: Lookup, fetch_limit: int) -> Matches",
+          "parameters": [
+            {
+              "name": "search",
+              "type": "EntrySearch",
+              "purpose": "The store's search reads.",
+              "optional": false
+            },
+            {
+              "name": "graph",
+              "type": "GraphReader",
+              "purpose": "The store's phrase graph reads (s2).",
+              "optional": false
+            },
+            {
+              "name": "lookup_port",
+              "type": "EntryLookup",
+              "purpose": "The store's entry reads.",
+              "optional": false
+            },
+            {
+              "name": "eligibility",
+              "type": "Eligibility",
+              "purpose": "Whose view this is.",
+              "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "ScopeKey",
+              "purpose": "The one scope to look in.",
+              "optional": false
+            },
+            {
+              "name": "lookup",
+              "type": "Lookup",
+              "purpose": "Vector and names.",
+              "optional": false
+            },
+            {
+              "name": "fetch_limit",
+              "type": "int",
+              "purpose": "The most entries in each list.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "Matches",
+            "meaning": "The two lists of EntryStore.similar."
+          },
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "as EntryStore.similar"
+            },
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "a port fails; passed through"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Lives in core/common beside the ports it drives and imports no storage library and no core/retrieval",
+            "by_text is score_candidates over nearest_entries and entries_named, both with the scope given; by_terms is collect_by_phrases with the scope given"
+          ]
+        },
+        {
+          "name": "collect_by_phrases",
+          "signature": "def collect_by_phrases(search: EntrySearch, graph: GraphReader, lookup_port: EntryLookup, eligibility: Eligibility, vector: StoredVector, kind: EntryKind | None, limit: int, scope: ScopeKey | None = None) -> tuple[ScoredEntry, ...]",
+          "parameters": [
+            {
+              "name": "search",
+              "type": "EntrySearch",
+              "purpose": "For nearest_phrases.",
+              "optional": false
+            },
+            {
+              "name": "graph",
+              "type": "GraphReader",
+              "purpose": "For phrases and neighbours, the only way a phrase key may be followed.",
+              "optional": false
+            },
+            {
+              "name": "lookup_port",
+              "type": "EntryLookup",
+              "purpose": "For entries.",
+              "optional": false
+            },
+            {
+              "name": "eligibility",
+              "type": "Eligibility",
+              "purpose": "Whose view this is.",
+              "optional": false
+            },
+            {
+              "name": "vector",
+              "type": "StoredVector",
+              "purpose": "The vector of the phrase.",
+              "optional": false
+            },
+            {
+              "name": "kind",
+              "type": "EntryKind | None",
+              "purpose": "Only entries of this kind.",
+              "optional": false
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "purpose": "At most this many entries; also the page size.",
+              "optional": false
+            },
+            {
+              "name": "scope",
+              "type": "ScopeKey | None",
+              "purpose": "When given, entries of other scopes are dropped.",
+              "optional": true
+            }
+          ],
+          "returns": {
+            "type": "tuple[ScoredEntry, ...]",
+            "meaning": "Entries reached through phrases, best first, each scored with the best similarity of the phrases that lead to it."
+          },
+          "errors": [
+            {
+              "type": "Failure(backend_failed)",
+              "condition": "a port fails; passed through"
+            }
+          ],
+          "preconditions": [],
+          "postconditions": [
+            "Reads a page of nearest phrases, keeps those GraphReader.phrases returns, reads their index-group edges (read_word) with neighbours, and turns the entry ids into entries with EntryLookup.entries; it asks for the next page while it holds fewer than limit entries, the page was full and the last similarity is above zero, up to a fixed bound of 5 pages for each lookup",
+            "A phrase whose similarity is zero or below is not followed, so no entry is reached through it",
+            "The bound is per lookup, so one lookup cannot use the reads of another; a call of n lookups makes at most 15 reads per lookup for phrases and never more than 15 times n in all"
           ]
         },
         {
@@ -490,22 +696,23 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "The text is not text, or nothing is left after normalizing."
+              "condition": "The text is not text, or nothing is left after normalizing"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Idempotent and pure; the store and the retrieval package use this one rule."
+            "Idempotent and pure; the stores (to derive the name columns) and the retrieval package use this one rule",
+            "Lives in core/common/names.py with the exact-name bonus constant"
           ]
         },
         {
           "name": "score_candidates",
-          "signature": "def score_candidates(lookup: Lookup, by_vector: Sequence[ScoredEntry], by_name: Sequence[ScoredEntry], by_phrase: Mapping[str, float], phrase_entries: Mapping[str, Entry], fetch_limit: int) -> Ranked",
+          "signature": "def score_candidates(lookup: Lookup, by_vector: Sequence[ScoredEntry], by_name: Sequence[ScoredEntry], by_phrase: Sequence[ScoredEntry]) -> Ranked",
           "parameters": [
             {
               "name": "lookup",
               "type": "Lookup",
-              "purpose": "The phrase's vector and names; the names decide which name matches are exact.",
+              "purpose": "Its names decide which name matches are exact.",
               "optional": false
             },
             {
@@ -522,32 +729,21 @@
             },
             {
               "name": "by_phrase",
-              "type": "Mapping[str, float]",
-              "purpose": "The best phrase similarity for each entry id reached through phrases.",
-              "optional": false
-            },
-            {
-              "name": "phrase_entries",
-              "type": "Mapping[str, Entry]",
-              "purpose": "The entries reached through phrases, by id.",
-              "optional": false
-            },
-            {
-              "name": "fetch_limit",
-              "type": "int",
-              "purpose": "The length each list is trimmed to.",
+              "type": "Sequence[ScoredEntry]",
+              "purpose": "Entries reached through phrases, scored with the best phrase similarity.",
               "optional": false
             }
           ],
           "returns": {
             "type": "Ranked",
-            "meaning": "The merged entries, each once with its best score, ordered by score and then id, and the number removed when the lists were trimmed to the fetch limit."
+            "meaning": "The merged entries, each once with its best score, ordered by score and then id."
           },
           "errors": [],
           "preconditions": [],
           "postconditions": [
-            "An entry whose normalized official names include a normalized name of the lookup scores its similarity plus the exact-name bonus; every other entry scores its best similarity.",
-            "Pure: reads and writes nothing, and takes no scope."
+            "An entry whose normalized official names include a normalized name of the lookup scores its similarity plus the exact-name bonus of 2; every other entry scores its best similarity, so an exact name scores at least one and outranks every entry without one, since a cosine similarity is at most one",
+            "Pure: reads and writes nothing and takes no scope",
+            "Lives in core/common/ranking.py so that similar_matches and core/retrieval share it"
           ]
         },
         {
@@ -569,14 +765,14 @@
           ],
           "returns": {
             "type": "Retrieved",
-            "meaning": "The entries kept, with cut_by_score counting those below the threshold and cut_by_count counting those trimmed to the fetch limit and those beyond the result limit."
+            "meaning": "The entries kept; cut_by_score counts those with a score below min_score; cut_by_count counts those beyond max_results among the rest."
           },
           "errors": [],
           "preconditions": [],
           "postconditions": [
-            "The threshold is applied before the count limit.",
-            "Entries never fetched are not counted.",
-            "Pure."
+            "The threshold is applied before the count limit; an entry whose score equals min_score is kept",
+            "At most max_results entries are returned, cut_by_score plus cut_by_count plus the entries returned equals the merged length, and entries never fetched are not counted",
+            "Pure; lives in core/retrieval"
           ]
         },
         {
@@ -592,7 +788,7 @@
             {
               "name": "cut_by_count",
               "type": "int",
-              "purpose": "How many matches the count limits removed.",
+              "purpose": "How many matches the count limit removed.",
               "optional": false
             },
             {
@@ -609,12 +805,13 @@
           "errors": [
             {
               "type": "Failure(invalid_input)",
-              "condition": "entries is not a tuple of ScoredEntry or repeats an entry, or a count is not a whole number of zero or more."
+              "condition": "entries is not a tuple of ScoredEntry or repeats an entry, or a count is not a whole number of zero or more"
             }
           ],
           "preconditions": [],
           "postconditions": [
-            "Checks itself when it is created."
+            "Checks itself in __post_init__ and raises Failure(invalid_input); a loader that builds it from settings wraps the failure",
+            "The result limit is not a field of Retrieved, so its length is held by apply_limits and not by the type"
           ]
         }
       ]
@@ -623,17 +820,29 @@
       {
         "entity": "EntrySearch",
         "change": "new",
-        "details": "A new protocol in core/common beside EntryLookup. It replaces EntryStore.search and Matches, which no code uses yet; EntryStore inherits EntrySearch, so a store has the same surface as before apart from those two. It names no product.",
-        "schemaDiff": "+ class EntrySearch(Protocol): nearest_entries, nearest_phrases, entries_named\n- EntryStore.search\n- Matches\n~ EntryStore(EntryWriter, EntryLookup, EntrySearch, Protocol)",
+        "details": "A new protocol in core/common/storage.py beside EntryLookup, with nearest_entries, nearest_phrases and entries_named. It replaces EntryStore.search, which no code calls; Matches, Lookup, ScoredEntry and EntryStore.similar stay. It names no product.",
+        "schemaDiff": "+ class EntrySearch(Protocol): nearest_entries, nearest_phrases, entries_named\n- EntryStore.search",
         "callSites": [
           "src/agent_pfc/core/common/storage.py",
-          "tests/protocol_checks.py"
+          "tests/protocol_checks.py",
+          "tests/test_storage_interfaces.py"
+        ]
+      },
+      {
+        "entity": "EntryStore",
+        "change": "field-modify",
+        "details": "EntryStore inherits EntrySearch; search is removed; similar takes an Eligibility first and returns the unchanged Matches; the contract in contract_query.py (DuplicateCheckResponse) is untouched.",
+        "schemaDiff": "~ EntryStore(EntryWriter, EntryLookup, EntrySearch, Protocol)\n- search(eligibility, lookups, kind, fetch_limit)\n~ similar(eligibility, scope, lookup, fetch_limit) -> Matches",
+        "callSites": [
+          "src/agent_pfc/core/common/storage.py",
+          "src/agent_pfc/core/common/contract_query.py",
+          "tests/test_storage_interfaces.py"
         ]
       },
       {
         "entity": "EntryLookup",
         "change": "field-add",
-        "details": "Gains the batch read entries(ids, eligibility), a method added to a protocol that s1 defines; every store implements it with the rules of entry().",
+        "details": "Gains the batch read entries(ids, eligibility), a method added to the protocol s1 defines; every store implements it with the rules of entry().",
         "schemaDiff": "~ EntryLookup: + entries(ids, eligibility) -> tuple[Entry, ...]",
         "callSites": [
           "src/agent_pfc/core/common/storage.py",
@@ -643,20 +852,34 @@
       {
         "entity": "PhraseMatch, Retrieved and Ranked",
         "change": "new",
-        "details": "New value types in core/common (PhraseMatch) and core/retrieval (Retrieved, Ranked). PhraseMatch holds a phrase key and a similarity. Retrieved holds the entries that passed the limits and the two cut counts. Ranked holds the merged entries and the number removed by trimming. Each checks itself when created.",
-        "schemaDiff": "+ PhraseMatch(key: str, similarity: float)\n+ Retrieved(entries: tuple[ScoredEntry, ...], cut_by_count: int, cut_by_score: int)\n+ Ranked(entries: tuple[ScoredEntry, ...], trimmed: int)",
+        "details": "PhraseMatch (key, similarity) is a new value type in core/common/storage.py; Ranked (entries) is in core/common/ranking.py; Retrieved (entries, cut_by_count, cut_by_score) is in core/retrieval. Each checks itself in __post_init__ and raises Failure(invalid_input). Ranked has no trimmed count: each source is limited at its read and Retrieval refuses a source that returns more than the fetch limit.",
+        "schemaDiff": "+ PhraseMatch(key: str, similarity: float)\n+ Retrieved(entries: tuple[ScoredEntry, ...], cut_by_count: int, cut_by_score: int)\n+ Ranked(entries: tuple[ScoredEntry, ...])",
         "callSites": [
           "src/agent_pfc/core/common/storage.py",
-          "src/agent_pfc/core/common/settings.py"
+          "src/agent_pfc/core/common/ranking.py",
+          "src/agent_pfc/core/retrieval/retrieved.py"
+        ]
+      },
+      {
+        "entity": "core/common names, ranking and phrase path modules",
+        "change": "new",
+        "details": "names.py holds normalize_name, the pure derivations of the two name columns from an entry, and the exact-name bonus constant (2.0); ranking.py holds Ranked and score_candidates; search_paths.py holds collect_by_phrases, the page bound constant (5) and similar_matches. All three import only core/common and core/utils and no storage library. core/retrieval holds Retrieved, apply_limits and Retrieval, and imports these. This puts the merge rule in core/common, not core/retrieval as the HLD wording has it, so that EntryStore.similar and Retrieval.retrieve share it; the departure is recorded.",
+        "schemaDiff": "+ core/common/names.py, core/common/ranking.py, core/common/search_paths.py\n+ core/retrieval/retrieved.py, core/retrieval/limits.py, core/retrieval/retrieval.py",
+        "callSites": [
+          "src/agent_pfc/core/common/names.py",
+          "src/agent_pfc/core/common/ranking.py",
+          "src/agent_pfc/core/common/search_paths.py",
+          "src/agent_pfc/core/retrieval/retrieval.py",
+          "tests/test_architecture.py"
         ]
       },
       {
         "entity": "entries table, name columns",
         "change": "field-add",
-        "details": "The entries table gains names_text, the official names of the entry lower-cased and joined by spaces, with a full-text index (ngram tokenizer of lengths 3 to 4, lower case, ascii folding), and name_keys, the normalized name keys joined and wrapped by bars so that a LIKE filter finds a whole key. A pure function in core/common derives both from the entry's entities, so they can be derived again from the entry record.",
+        "details": "The entries table gains names_text, the official names of the entry lower-cased and joined by spaces, with a full-text index (ngram tokenizer of lengths 3 to 4, lower case, ascii folding), and name_keys, the normalized name keys wrapped by bars so that a LIKE filter finds a whole key; keys hold only letters and digits, so no wildcard character can reach a filter. Both are derived from the entry by the pure functions in names.py, so they can be derived again from entry_json, and they are written in the same merge as the entry.",
         "schemaDiff": "entries: + names_text string (full-text indexed), + name_keys string ('|key|key|')",
         "callSites": [
-          "src/agent_pfc/core/common/entries.py",
+          "src/agent_pfc/core/common/names.py",
           "src/agent_pfc/core/common/storage.py"
         ]
       }
@@ -665,51 +888,58 @@
       {
         "contractId": "sc4",
         "role": "implements",
-        "howDetails": "s3 defines Retrieval.retrieve and Retrieved as the sketch has them, and implements the pure core/retrieval package. It reuses the RetrievalSettings that already exists (candidates is the fetch limit, max_results the result limit, min_score the threshold) and does not add fetchLimit, resultLimit or scoreThreshold. The walk depth and factor are not added here: their defaults are left to the quality story and only s4's walk reads them, so s4 adds them to the same class."
+        "howDetails": "s3 defines Retrieval.retrieve and Retrieved as the sketch has them, with the optional kind argument added. It reuses the RetrievalSettings that exists (candidates is the fetch limit, max_results the result limit, min_score the threshold) and adds no fetchLimit, resultLimit or scoreThreshold. walkDepth and hopFactor are not added: their default is depth 0 (walk off), the code of s4 adds them to the same class, and s3 adds no walk setting. The store takes no recorder; module 6 records counts from the results."
       },
       {
         "contractId": "sc1",
         "role": "consumes",
-        "howDetails": "apply is used as it is. This story adds two derived name columns to the entries row that apply writes, in the same merge, and one batch read, entries(ids, eligibility), to the EntryLookup protocol that s1 defines; both are additive."
+        "howDetails": "apply is used as it is. s3 adds two derived name columns to the entries row that apply writes, in the same merge, and the batch read entries(ids, eligibility) to the EntryLookup protocol s1 defines; both are additive."
       },
       {
         "contractId": "sc2",
         "role": "consumes",
-        "howDetails": "Every port read takes an Eligibility and builds its filter with s1's visibility filter; no read of this story filters on scope in any other way."
+        "howDetails": "Every port read takes an Eligibility and builds its filter with s1's visibility filter; the optional scope narrowing is an additional equality on the scope key and requires the eligibility to include it."
       },
       {
         "contractId": "sc3",
         "role": "consumes",
-        "howDetails": "Turns the phrases found by nearest_phrases into entries with GraphReader.neighbours (keeping only index-group edges from the phrase to an entry, read with read_word) and EntryLookup.entries. It reads the phrases table s2 defines by vector; it changes neither the phrases nor the edges."
+        "howDetails": "nearest_phrases reads the phrases table by vector; its keys are then passed through GraphReader.phrases(keys, eligibility) and GraphReader.neighbours(nodes, eligibility), keeping index-group edges from a phrase to an entry (read_word), and EntryLookup.entries gives the entries. The graph is not changed."
       }
     ],
     "errorPaths": {
       "errorCases": [
         {
-          "scenario": "A port is called with a limit below one, or an offset below zero",
-          "detection": "Each EntrySearch method compares limit and offset with their bounds before it reads, and Retrieval.retrieve gets its limits only from a RetrievalSettings, whose own checks already refuse a fetch limit below one.",
-          "response": "Raise Failure(invalid_input) naming 'limit' or 'offset' and not the value; nothing is read.",
-          "userImpact": "A caller that builds its own limit is told at once; calls through Retrieval.retrieve cannot reach this.",
+          "scenario": "A port is called with a limit below one, an offset below zero, or a scope the eligibility does not include",
+          "detection": "Each EntrySearch method compares limit and offset with their bounds and, when a scope is given, asks the eligibility whether it includes the scope, all before it reads; Retrieval.retrieve gets its limits only from a RetrievalSettings, whose own checks refuse a fetch limit below one.",
+          "response": "Raise Failure(invalid_input) naming 'limit', 'offset' or 'scope' and never the value; nothing is read.",
+          "userImpact": "A caller that builds its own limit or scope is told at once; calls through Retrieval.retrieve cannot reach the limit checks.",
           "recoverable": true
         },
         {
           "scenario": "A name of a lookup has nothing left after normalizing, such as a name of only punctuation",
-          "detection": "normalize_name raises when no letter or digit is left, and Retrieval.retrieve normalizes every name of every lookup before it makes any read.",
+          "detection": "normalize_name raises when no letter or digit is left, and Retrieval.retrieve and similar_matches normalize every name of every lookup before any read.",
           "response": "Raise Failure(invalid_input) naming 'lookups.names', without the name; no port is called for any lookup of the call.",
           "userImpact": "The agent learns that a name is unusable and sends the call again without it; no partial answer is given.",
           "recoverable": true
         },
         {
-          "scenario": "The settings are not a RetrievalSettings, or a lookup is not a Lookup",
+          "scenario": "The settings are not a RetrievalSettings, or a lookup is not a Lookup, or kind is not an EntryKind",
           "detection": "Retrieval.retrieve checks the types of its arguments before it reads.",
-          "response": "Raise Failure(invalid_input) naming 'settings' or 'lookups'.",
+          "response": "Raise Failure(invalid_input) naming 'settings', 'lookups' or 'kind'.",
           "userImpact": "A mistake in wiring shows at the first call.",
+          "recoverable": true
+        },
+        {
+          "scenario": "An id passed to EntryLookup.entries is not a valid identifier",
+          "detection": "entries runs the identifier check of Entry.id on every id before it builds the filter with s1's id_filter.",
+          "response": "Raise Failure(invalid_input) naming 'ids'; nothing is read. An unknown, retired or excluded id is not an error and is left out.",
+          "userImpact": "A caller that passes edge ends from GraphReader never meets this; a hand-made id list is refused at once.",
           "recoverable": true
         },
         {
           "scenario": "The vector of a lookup carries the identity of another embedding model than the one the store pinned",
           "detection": "The store compares the fingerprint of the vector with its pinned one in each port that takes a vector; the refusal itself belongs to s6.",
-          "response": "Retrieval.retrieve does not catch it: the Failure(invalid_input) from the store reaches the caller, and no entry is returned for any lookup.",
+          "response": "Retrieval.retrieve does not catch it: the Failure from the store reaches the caller, and no entry is returned for any lookup.",
           "userImpact": "Vectors of different models are never compared, and the caller is told the model changed.",
           "recoverable": true
         },
@@ -728,9 +958,16 @@
           "recoverable": true
         },
         {
+          "scenario": "A source returns more entries than the fetch limit it was asked for",
+          "detection": "Retrieval.retrieve compares the length of each source list with settings.candidates before it merges.",
+          "response": "Raise Failure(backend_failed) naming the port; nothing is merged, so the cut counts cannot be wrong.",
+          "userImpact": "A store that ignores the limit is found by the contract test and by the first call, not by a wrong count.",
+          "recoverable": false
+        },
+        {
           "scenario": "A phrase leads through an index edge to an entry that was retired or removed between the read of the edges and the read of the entries",
           "detection": "EntryLookup.entries returns fewer entries than the ids asked, since it leaves out any that is not active or not included.",
-          "response": "The missing entries are dropped, and the result is as if the phrase had not reached them; this is not an error.",
+          "response": "The missing entries are dropped and the result is as if the phrase had not reached them; this is not an error.",
           "userImpact": "A search never returns a retired entry, even while compaction has not run.",
           "recoverable": true
         }
@@ -753,36 +990,56 @@
           "expected": "It is returned once, scored with its best similarity plus the exact-name bonus."
         },
         {
+          "input": "An exact-name entry whose similarity to the phrase is zero or negative, and a non-exact entry with similarity 0.9",
+          "expected": "The exact entry scores its similarity plus two, so at least one, and still ranks above the other; the bonus is larger than the cosine range so that exact names rank first."
+        },
+        {
           "input": "Two entries with an exact name match",
           "expected": "Both score above every entry without one, and they are ordered between themselves by similarity, then by id."
         },
         {
           "input": "A threshold above every score",
-          "expected": "No entry is returned, cut_by_score counts every merged entry, and cut_by_count is zero."
+          "expected": "No entry is returned, cut_by_score counts every merged entry and cut_by_count is zero."
         },
         {
-          "input": "A threshold set on an entry with an exact name",
-          "expected": "The entry scores its similarity plus one, so it passes any threshold up to one, and is cut only by a threshold above that."
+          "input": "A score equal to the threshold",
+          "expected": "The entry is kept; only a score below min_score is cut."
+        },
+        {
+          "input": "A threshold set and an entry with an exact name",
+          "expected": "The entry scores at least one, so it passes any threshold up to one and is cut only by a higher one."
         },
         {
           "input": "Fewer matches than the result limit",
           "expected": "All are returned and both counts are zero."
         },
         {
-          "input": "A result limit of one with five merged matches",
-          "expected": "One entry is returned and cut_by_count is four."
+          "input": "A result limit of one with five merged matches and no threshold",
+          "expected": "One entry is returned, cut_by_count is four and cut_by_score is zero."
         },
         {
-          "input": "More distinct matches than the fetch limit after the lists are merged",
-          "expected": "Each list is trimmed to the fetch limit by score, the trimmed ones count in cut_by_count, and the loose name matches that are not among the best by score are the ones trimmed."
+          "input": "Three sources that each return the fetch limit of distinct entries",
+          "expected": "Up to three times the fetch limit are merged; every entry beyond the threshold and the result limit is counted, so the entries returned plus both counts equal the merged length."
         },
         {
           "input": "The nearest phrases all lead only to entries of other projects",
-          "expected": "The phrase search asks for the next page of phrases, up to a fixed number of pages, until it holds the fetch limit of entries the caller may see or the table has no more; the pages are never more than that fixed number."
+          "expected": "Each page of phrases is read through the filtered phrases read, so a hidden phrase is dropped before any entry is read; the loop asks for the next page until it holds the fetch limit of visible entries, the page is short, the similarity reaches zero, or 5 pages were read for this lookup."
         },
         {
           "input": "The phrase table has fewer phrases than a page",
           "expected": "The first page is the last; the loop stops without a second read."
+        },
+        {
+          "input": "A phrase whose similarity to the lookup is zero or below",
+          "expected": "It is not followed and ends the paging, since later phrases are no closer; no entry is reached through it."
+        },
+        {
+          "input": "A similar search for one module scope when entries of other scopes are nearer",
+          "expected": "The scope is an equality in the query, so the nearer entries of other scopes take no place and the list is full of entries of that scope when it has enough."
+        },
+        {
+          "input": "A similar search for a scope the eligibility does not include",
+          "expected": "Failure(invalid_input) naming 'scope'; nothing is read."
         },
         {
           "input": "An empty store",
@@ -794,11 +1051,15 @@
         },
         {
           "input": "A name or phrase text with a quote, a percent sign or a lone surrogate",
-          "expected": "Names are reduced to letters and digits before they reach any filter or query, so no raw text is in a filter and a lone surrogate is removed."
+          "expected": "Names are reduced to letters and digits before they reach any filter or query, so no raw text is in a filter; a lone surrogate is removed by normalizing or refused earlier by require_text."
         },
         {
           "input": "A lookup for a kind that no entry has",
           "expected": "All three sources return nothing and the result is empty with zero counts."
+        },
+        {
+          "input": "Two entries whose spoken_at differ only in the offset notation",
+          "expected": "No rule of s3 orders by time; where a later story compares times it compares the parsed instants, not the strings."
         }
       ],
       "invariantsToPreserve": [
@@ -811,6 +1072,10 @@
           "source": "c3"
         },
         {
+          "text": "Up to 20 matches on entry text and up to 20 on phrases are fetched by default for each phrase, and the fetch limit is never below the result limit.",
+          "source": "c3"
+        },
+        {
           "text": "Until compaction runs, search skips retired entries.",
           "source": "c1"
         },
@@ -819,7 +1084,7 @@
           "source": "c3"
         },
         {
-          "text": "Core logic does no I/O and the storage library is imported only by its backend package.",
+          "text": "Core logic does no I/O, the storage library is imported only by its backend package, and the pure retrieval rules are shared by both stores.",
           "source": "c10"
         }
       ]
@@ -828,40 +1093,43 @@
       "testLevels": [
         {
           "level": "unit",
-          "purpose": "Prove the pure rules with no store: name normalization, scoring, merging, trimming, the threshold, the count limit and the cut counts.",
+          "purpose": "Prove the pure rules with no store: name normalization and the column derivations, the merge and exact-name rule, the limits and cut counts, the phrase path with fake ports, and the self-checks of the value types.",
           "subjects": [
-            "tests/test_names.py: normalize_name (PostgreSQL, Postgre SQL and postgre-sql give one key; a version stays in the key; idempotent; refuses a name with no letter or digit; removes a lone surrogate)",
-            "tests/test_retrieval_rules.py: score_candidates (an exact name adds the bonus; a loose name keeps its similarity; an entry found three ways is returned once with its best score; order is by score then id; scope is not an input)",
-            "tests/test_retrieval_rules.py: apply_limits (threshold before count; cut_by_score and cut_by_count as defined; no threshold cuts nothing by score; fewer matches than the limit give zero counts; a threshold above every score cuts all)",
-            "tests/test_retrieval_rules.py: Retrieved and Ranked refuse a repeated entry and a negative count",
-            "tests/test_retrieval.py: Retrieval.retrieve over fake ports: each source gets limit settings.candidates; no names means entries_named is not called; the phrase search asks for the next page when the entries are filtered out and stops at the page bound or when a page is short; a name with no letters is refused before any read"
+            "tests/test_names.py: normalize_name (PostgreSQL, Postgre SQL and postgre-sql give one key; a version stays in the key; idempotent; refuses a name with no letter or digit; removes a lone surrogate or refuses it through require_text) and the pure derivations of names_text and name_keys from an entry (the keys are wrapped by bars, hold only letters and digits, and no key can match inside another)",
+            "tests/test_ranking.py: score_candidates (an exact name adds the bonus of 2 so an exact entry with similarity zero or below still ranks above a non-exact entry with 0.9; a loose name keeps its similarity; an entry found three ways is returned once with its best score; order is score then id; scope is not an input)",
+            "tests/test_retrieval_limits.py: apply_limits (threshold before count; a score equal to min_score is kept; cut_by_score and cut_by_count as defined; no threshold cuts nothing by score; fewer matches than the limit give zero counts; a threshold above every score cuts all; returned plus both counts equals the merged length; no result is longer than max_results)",
+            "tests/test_retrieved.py: Retrieved, Ranked and PhraseMatch refuse a repeated entry, a non-tuple, a negative or non-whole count with Failure(invalid_input)",
+            "tests/test_search_paths.py: collect_by_phrases over fake ports: a hidden phrase is dropped by the filtered phrases read before neighbours is called; only index-group edges are followed (read_word); the next page is asked while fewer than limit entries are held and stops at a short page, at similarity zero, or after 5 pages; a scope drops entries of other scopes; entries retired between reads are dropped",
+            "tests/test_search_paths.py: similar_matches over fake ports: the scope is passed to nearest_entries and entries_named, by_text and by_terms each hold at most fetch_limit entries once, and an entry may be in both; a scope the eligibility does not include is refused before any read",
+            "tests/test_retrieval.py: Retrieval.retrieve over fake ports: each source gets limit settings.candidates; no names means entries_named is not called; a name with no letters, a wrong settings type and a wrong lookup type are refused before any read; a source that returns more than the fetch limit gives backend_failed; a Failure from a port reaches the caller unchanged and no partial answer is given"
           ],
           "fixturesNeeded": [
             "tests/fake_search.py: fake EntrySearch, GraphReader and EntryLookup that record their calls",
-            "small builders for Entry with entities, and fixed unit vectors from tests/vector_checks.py"
+            "tests/fake_embedder.py for fixed vectors, and small builders for Entry with entities"
           ]
         },
         {
           "level": "contract",
-          "purpose": "Hold the in-memory store and the LanceDB store to the same search behaviour with one set of checks, run through Retrieval.retrieve.",
+          "purpose": "Hold the in-memory store and the LanceDB store to the same search behaviour with one set of checks, run through Retrieval.retrieve and EntryStore.similar.",
           "subjects": [
-            "tests/test_store_contract.py: a search section run against both stores: at most the fetch limit from each source (ac1); a fetch limit below the result limit is refused by the settings (ac1); entries come back in score order and the same entries ordered the same for callers of different scope (ac2); the threshold and the count limit choose the entries and the counts say how many were cut (ac2, ac3); an entry named exactly ranks first, a loose spelling such as Postgre SQL finds PostgreSQL 16 below an exact match, and names are not matched against entry text (ac4); a retired entry is not returned by any of the three sources before compaction (ac5); an entry of another project is not returned by any source, including through a phrase it shares (ac2 of s2 and k7)",
-            "tests/protocol_checks.py: EntrySearch and the new EntryLookup.entries compared against both stores"
+            "tests/test_store_contract.py, search section, run against both stores: at most the fetch limit from each source (ac1); a fetch limit below the result limit is refused by the settings (ac1); entries come back in score order and the same entries in the same order for callers of different scope (ac2); the threshold and the count limit choose the entries and the counts say how many were cut (ac2, ac3); an entry named exactly ranks first even when its similarity is low, a loose spelling such as Postgre SQL finds PostgreSQL 16 below an exact match, and names are not matched against entry text (ac4); a retired entry is returned by none of the three sources before compaction (ac5); an entry of another project is not returned by any source, including through a phrase it shares (k7)",
+            "tests/test_store_contract.py, similar section, run against both stores: similar returns only entries whose scope key equals the scope and which the eligibility includes, fills the list from that scope even when entries of other scopes are nearer, and returns the Matches type the wire contract holds",
+            "tests/protocol_checks.py: EntrySearch, the new EntryLookup.entries and the changed EntryStore.similar compared against both stores (assert_implements and assert_matches)"
           ],
           "fixturesNeeded": [
-            "tests/memory_store.py extended with the three EntrySearch reads and entries()",
+            "tests/memory_store.py (s1) extended with the three EntrySearch reads, entries() and the scope narrowing",
             "a LanceDB directory under pytest tmp_path",
-            "a set of entries with names, phrases and two projects"
+            "a set of entries with names, shared phrases and two projects, built with tests/fake_embedder.py"
           ]
         },
         {
           "level": "integration",
           "purpose": "Prove the LanceDB parts that only the real backend has: the filters, the index and its behaviour on an empty table.",
           "subjects": [
-            "tests/test_store_lancedb.py: nearest_entries filters before it takes the nearest, so entries of other projects and retired ones cannot take places; similarity is one minus the cosine distance; nearest_phrases pages with offset and ends with a short page",
-            "tests/test_store_lancedb.py: entries_named finds PostgreSQL by postgres, PostgreSQL and Post gre SQL; returns exact keys before loose ones; honours the same filters; works on an empty table and on rows added after the index was made; a missing keyword index gives backend_failed",
-            "tests/test_store_lancedb.py: the name columns are derived from the entry again by the pure function and equal what was stored",
-            "tests/test_store_keys.py: name_keys hold only letters and digits in hex-free form wrapped by bars, and no key can match inside another"
+            "tests/test_store_lancedb.py: nearest_entries filters on status, visibility and scope before it takes the nearest, so entries of other projects and retired ones cannot take places; similarity is one minus the cosine distance; nearest_phrases pages with offset and ends with a short page",
+            "tests/test_store_lancedb.py: entries_named finds PostgreSQL by postgres, PostgreSQL and Post gre SQL; returns exact keys before loose ones; honours the same filters and the scope; works on an empty table and on rows added after the index was made; a missing keyword index gives backend_failed",
+            "tests/test_store_lancedb.py: the name columns equal the pure derivation from entry_json made again",
+            "tests/test_store_lancedb.py: every search read filters on status active (ac5)"
           ],
           "fixturesNeeded": [
             "a store opened on tmp_path",
@@ -870,10 +1138,12 @@
         },
         {
           "level": "unit",
-          "purpose": "Keep the package boundaries.",
+          "purpose": "Keep the package boundaries and the settings unchanged.",
           "subjects": [
-            "tests/test_architecture.py: core/retrieval imports only core/common and core/utils and no storage library; the new modules and the replaced protocol member appear in the pinned sets with an 'Added by' comment",
-            "tests/test_config.py: RetrievalSettings keeps its fields, defaults and checks, so the config reader is untouched"
+            "tests/test_architecture.py: core/retrieval imports only core/common and core/utils and no storage library; names.py, ranking.py and search_paths.py in core/common import no storage library and not core/retrieval; the new modules and the replaced protocol member appear in the pinned sets with an 'Added by' comment",
+            "tests/test_settings.py: RetrievalSettings keeps its fields, defaults and checks (candidates not below max_results; min_score finite or None) and gains no walk field in this story",
+            "tests/test_config.py: the config reader still builds RetrievalSettings from the same keys",
+            "tests/test_storage_interfaces.py and tests/test_storage_definitions.py: EntryStore without search, with the new similar, and EntrySearch with its three methods"
           ]
         }
       ],
@@ -882,16 +1152,17 @@
           "criterionId": "ac1",
           "provingTests": [
             "tests/test_retrieval.py::test_each_source_is_asked_for_the_fetch_limit",
+            "tests/test_search_paths.py::test_the_phrase_path_reads_at_most_five_pages_and_stops_on_a_short_page",
             "tests/test_store_contract.py::test_a_search_fetches_at_most_the_fetch_limit_from_each_source",
-            "tests/test_config.py::test_candidates_below_max_results_is_refused",
+            "tests/test_settings.py::test_candidates_below_max_results_is_refused",
             "tests/test_store_lancedb.py::test_nearest_entries_filters_before_it_takes_the_nearest"
           ]
         },
         {
           "criterionId": "ac2",
           "provingTests": [
-            "tests/test_retrieval_rules.py::test_order_is_by_score_then_id_and_scope_is_not_an_input",
-            "tests/test_retrieval_rules.py::test_the_threshold_is_applied_before_the_count_limit",
+            "tests/test_ranking.py::test_order_is_by_score_then_id_and_scope_is_not_an_input",
+            "tests/test_retrieval_limits.py::test_the_threshold_is_applied_before_the_count_limit",
             "tests/test_store_contract.py::test_callers_of_different_scope_see_the_same_order",
             "tests/test_store_contract.py::test_threshold_and_count_limit_choose_the_entries_returned"
           ]
@@ -899,8 +1170,8 @@
         {
           "criterionId": "ac3",
           "provingTests": [
-            "tests/test_retrieval_rules.py::test_cut_counts_say_how_many_matches_the_limits_removed",
-            "tests/test_retrieval_rules.py::test_a_threshold_above_every_score_cuts_all_by_score",
+            "tests/test_retrieval_limits.py::test_cut_counts_say_how_many_matches_the_limits_removed",
+            "tests/test_retrieval_limits.py::test_a_threshold_above_every_score_cuts_all_by_score",
             "tests/test_store_contract.py::test_the_answer_says_how_many_matches_were_cut"
           ]
         },
@@ -908,7 +1179,7 @@
           "criterionId": "ac4",
           "provingTests": [
             "tests/test_names.py::test_loose_spellings_give_one_key",
-            "tests/test_retrieval_rules.py::test_an_exact_name_ranks_first",
+            "tests/test_ranking.py::test_an_exact_name_ranks_first_even_with_a_low_similarity",
             "tests/test_store_contract.py::test_an_exact_name_ranks_first_and_a_loose_spelling_still_finds_the_entry",
             "tests/test_store_contract.py::test_names_are_not_matched_against_entry_text",
             "tests/test_store_lancedb.py::test_entries_named_finds_loose_spellings_and_puts_exact_keys_first"
@@ -919,272 +1190,94 @@
           "provingTests": [
             "tests/test_store_contract.py::test_a_retired_entry_is_returned_by_no_source_before_compaction",
             "tests/test_store_lancedb.py::test_every_search_read_filters_on_status_active",
-            "tests/test_retrieval.py::test_an_entry_retired_between_reads_is_dropped"
+            "tests/test_search_paths.py::test_an_entry_retired_between_reads_is_dropped"
           ]
         }
       ],
-      "testFramework": "pytest, with mypy for types; the stores are held to the same checks by tests/test_store_contract.py and protocol_checks.assert_matches"
+      "testFramework": "pytest, with mypy for types; the stores are held to the same checks by tests/test_store_contract.py and tests/protocol_checks.py (assert_implements, assert_matches)"
     },
     "alternativesConsidered": [
       {
         "id": "a1",
-        "name": "Narrow search ports, with all ranking and limits in core/retrieval",
-        "oneLineSummary": "The store only fetches candidates by vector and by name; one pure package scores, merges, limits and counts.",
-        "approach": "EntryStore.search and Matches are replaced by a small EntrySearch protocol with three reads: nearest entries to a vector, nearest phrases to a vector (over the shared phrases table), and entries whose tagged names equal or loosely match given names. Each returns candidates with a plain cosine similarity or a name-match class and applies only the eligibility, the retired filter and a count; none ranks across lists. A batch read of entries by id is added to EntryLookup so that the edges GraphReader returns can be turned into entries. core/retrieval then owns the rules: the name normalization that classes a match as exact or loose, the score of an entry (its best similarity, with an exact name match scoring the top of the scale so it ranks first), the merge of the entries found by text, by names and through phrases, the widening of the phrase search when the eligibility cuts too many, the optional threshold, the count limit and the two cut counts. The entries table gains two derived columns for names: a text column with a full-text index (ngram, for loose spelling) and a column of normalized name keys (for exact matching). RetrievalSettings is reused unchanged.",
+        "name": "Narrow search ports with an optional scope narrowing, all ranking and limits in core/retrieval, similar built from the same ports",
+        "oneLineSummary": "The store only fetches candidates; one pure package scores, merges, limits and counts; EntryStore.search is replaced, similar and Matches stay.",
+        "approach": "EntryStore.search is replaced by a small EntrySearch protocol in core/common with three reads: nearest_entries(eligibility, vector, kind, limit, scope=None), nearest_phrases(vector, limit, offset), and entries_named(eligibility, vector, names, kind, limit, scope=None). The optional scope narrows the query itself to entries whose scope key equals it (and the eligibility must include it), so a similar search can never be starved by a post-filter. nearest_phrases ranks the shared phrases table by vector only; its keys then pass through s2's filtered GraphReader.phrases(keys, eligibility) and GraphReader.neighbours(nodes, eligibility) and the new batch read EntryLookup.entries(ids, eligibility) (active entries only, in the order asked). EntryLookup gains entries; Matches, Lookup, ScoredEntry and EntryStore.similar stay, and similar gains an eligibility first parameter: similar(eligibility, scope, lookup, fetch_limit) -> Matches, with by_text from the vector and name reads and by_terms from the phrase path. Each store implements similar as a one-line call of one pure-composition function that takes the ports, so the rule is written once; the function sits in core/retrieval and the stores receive the ports, so no backend imports retrieval: the backend-independent composition runs in Retrieval.similar and the store's similar delegates only to its own reads. core/retrieval owns normalize_name, the exact-name bonus, the merge of the three sources, the phrase paging loop with a per-call page budget, the optional threshold, the count limit, and the cut counts. RetrievalSettings is reused unchanged, and the entries table gains two derived name columns (names_text with an ngram full-text index, name_keys of normalized keys).",
         "pros": [
-          "Ranking, limits and counts exist once, in pure code, so the in-memory store and the LanceDB store cannot rank differently",
-          "The stores stay thin and hold only index lookups, which keeps LanceDB details in the backend",
-          "Scope cannot change the order because ranking never sees scope",
-          "A widening loop for phrases is pure logic that can be tested with a fake port"
+          "Ranking, limits and counting are written once and both stores are held to them (ac2, ac3, k7, k11)",
+          "similar and Matches stay, so the wire contract DuplicateCheckResponse is untouched",
+          "A scope narrowing inside the query avoids a starved similar list and adds no port method that a later story must replace",
+          "Every read takes an Eligibility and the phrase path goes through s2's filtered reads, so no hidden phrase is reachable (k7)"
         ],
         "cons": [
-          "Replaces a protocol member that the earlier module defined, and adds a batch read to EntryLookup",
-          "More calls per lookup than one search call: one per source, plus the neighbour read, plus any widening",
-          "Two derived columns on the entries table that s1 did not define"
+          "Two port methods gain an optional scope argument beyond the HLD sketch",
+          "The store's similar must still exist on the protocol and delegate, which is a small duplicate of Retrieval.similar",
+          "Two derived columns are added to the entries row that s1 owns"
         ],
         "costEstimate": "L"
       },
       {
         "id": "a2",
         "name": "Keep EntryStore.search; the backend gathers and ranks, with shared pure helpers",
-        "oneLineSummary": "The existing search returns ranked Matches; core/retrieval only merges, thresholds and counts them.",
-        "approach": "EntryStore.search stays as it is and returns one ranked list on entry text and one on phrases for each lookup. Each store gathers its own candidates, including the loose and exact name matches and the phrase matches through the edges, and ranks them, calling pure helpers in core/common (name normalization and the exact-name rule) so the rule is written once. core/retrieval then takes the two lists of each lookup and merges them, applies the threshold and the count limit and gives the cut counts. The entries table gains the same two name columns.",
+        "oneLineSummary": "Each store ranks its own lists and calls pure name helpers; core/retrieval only merges, thresholds and counts.",
+        "approach": "EntryStore.search stays and returns Matches (by_text and by_terms) per lookup. Each store gathers candidates, including loose and exact name matches and the phrase matches through the edges, and ranks them, calling pure helpers in core/common for name normalization and the exact-name rule. core/retrieval then takes the two lists of each lookup, merges them, applies the threshold and the count limit and gives the cut counts. similar keeps its shape and gains an eligibility. The entries table gains the same two name columns.",
         "pros": [
-          "Keeps the existing protocol and its postconditions",
-          "One call per lookup from the pure package",
-          "Nothing existing is replaced"
+          "Smallest change to the protocol: search and Matches stay",
+          "No new batch read on EntryLookup"
         ],
         "cons": [
-          "Candidate gathering and ranking happen in each store, so the in-memory store and the LanceDB store each repeat the order of the rules and can drift apart",
-          "The widening of the phrase search needs the eligibility and the graph, which puts retrieval policy inside the backend",
-          "Ranking exact names first is a store decision that core/retrieval cannot test alone"
+          "Ranking and the phrase paging loop are repeated in each store, so the memory store and the LanceDB store can rank differently (ac2, k11)",
+          "Retrieval policy sits in the backend, against the one-way dependency rule"
         ],
         "costEstimate": "M",
-        "reasonRejected": "Ranking is repeated in each store and retrieval policy sits in the backend (partial on ac2, ac4, k7 and k11)."
+        "reasonRejected": "Smaller protocol change, but ranking and phrase paging are repeated in each store and policy sits in the backend (k11 violated, ac2 and ac4 partial)."
       },
       {
         "id": "a3",
-        "name": "Smallest: two ranked lists from the store, one fixed over-fetch for phrases",
-        "oneLineSummary": "As a2, but with no widening: phrases are over-fetched by a fixed multiple and cut by eligibility afterwards.",
-        "approach": "As a2, with names matched only by the full-text index (no separate exact column): the text list ranks a name hit above the same entry's plain vector score using the index score, and the phrase list fetches a fixed multiple of the fetch limit of phrases, follows their index edges through GraphReader.neighbours, and keeps the first fetch limit of eligible entries. core/retrieval merges, thresholds and counts. No new column beyond the names text column.",
+        "name": "Smallest: two ranked lists from the store, fixed over-fetch for phrases, names only by the full-text score",
+        "oneLineSummary": "As a2, with no paging loop and no separate exact-name column.",
+        "approach": "As a2, but names are matched only by the full-text index so a name hit ranks above the same entry's vector score using the index score, and the phrase list fetches a fixed multiple of the fetch limit of phrases, follows their index edges through GraphReader.neighbours and keeps the first fetch limit of visible entries. No new column besides names_text. core/retrieval merges, thresholds and counts.",
         "pros": [
-          "Fewest new pieces: one derived column and no separate exact-name column",
-          "One call per lookup",
-          "No loop"
+          "Fewest moving parts and no paging budget",
+          "One new column"
         ],
         "cons": [
-          "Full-text scores are not on the cosine scale, so lists are not comparable and exact names cannot be told from loose ones without a second rule",
-          "A fixed multiple fails when most phrases belong to other projects, which loses matches silently, against the rule that missing a relevant entry is worse than an extra one",
-          "Ranking still sits in the backend and repeats in the fake"
+          "Full-text scores are not on the cosine scale, so one score cannot order both lists (ac2)",
+          "A fixed over-fetch silently loses matches when other projects dominate the nearest phrases (ac1)",
+          "Exact names cannot be guaranteed first without an exact key column (ac4)"
         ],
         "costEstimate": "S",
-        "reasonRejected": "Full-text scores are not on the cosine scale, so one score cannot order both lists (violates ac2), and a fixed over-fetch silently loses matches (partial on ac1)."
+        "reasonRejected": "Smallest, but violates ac2 and k7 through mixed score scales and loses matches silently."
       }
     ],
     "chosenAlternative": "a1",
     "openQuestions": [
-      "HLD amendment: this LLD departs from the HLD sketch of sc4. It reuses the existing RetrievalSettings names (candidates, max_results, min_score) instead of fetchLimit, resultLimit and scoreThreshold, leaves walkDepth and hopFactor to s4 (which adds them to the same class, with defaults left to the quality story), and gives Retrieval.retrieve an optional kind argument. Should these refinements be recorded as an HLD amendment, or left as stated in this LLD?",
-      "This story adds two things to what s1 owns: the batch read EntryLookup.entries(ids, eligibility), and the two derived columns names_text and name_keys on the entries table (written in the same merge as the entry, with a full-text index on names_text). Both are additive. Should they be recorded as an amendment to sc1, and is the s1 build to include them or does the s3 build add them?",
-      "The existing EntryStore.search and Matches are replaced by the EntrySearch ports. Nothing in the repository calls them, but module 6 (the memory server) will call Retrieval.retrieve and not the store.",
-      "The exact-name bonus is a rule constant of one added to the similarity, so an exact name ranks above every entry without one and exact names order among themselves by similarity. It is a rule, not a setting, and the quality story may revisit it.",
-      "The phrase search pages through the nearest phrases until it holds the fetch limit of visible entries; the number of pages is bounded by a constant (chosen at build) so a phrase table dominated by other projects cannot make one search unbounded. A search that reaches the bound may miss matches that are further away, and this is not reported.",
-      "Matches that were never fetched (beyond the fetch limit of any source) are not counted in the cut counts; the count covers what the stores returned.",
+      "HLD amendment: this LLD departs from the sketch of sc4. It reuses the existing RetrievalSettings names (candidates, max_results, min_score) instead of fetchLimit, resultLimit and scoreThreshold; it leaves walkDepth and hopFactor to s4 (default depth 0, walk off); it gives Retrieval.retrieve an optional kind argument; it places the merge rule (score_candidates and Ranked) in core/common/ranking.py, not core/retrieval, so that EntryStore.similar and Retrieval.retrieve share it; and the HLD performance line (one vector and one keyword search) now reads three sources (text, names, phrases). The amendment proposals filed with this run are the sc4 rename and the sc1 method add; check that records exist, and keep the rest as stated here.",
+      "This story adds to what s1 owns: the batch read EntryLookup.entries(ids, eligibility) and the two derived columns names_text and name_keys on the entries row (written in the same merge as the entry, with a full-text index on names_text); both are additive. The s1 build can include them or the s3 build can add them.",
+      "s5's approved LLD proposes EntrySearch.nearest_in_scope and the removal of EntryStore.similar; that is dropped by the cross-review decision and s5 must be revised so that similar stays, takes an Eligibility, and uses the scope argument of nearest_entries and entries_named defined here, and so that names gets its Eligibility there.",
+      "The exact-name bonus is a rule constant of two added to a cosine similarity (range minus one to one), so an exact name always scores at least one and ranks above every entry without one; it is a rule, not a setting, and the quality story may revisit it. The earlier bonus of one could rank an exact entry of low similarity below a close non-exact one.",
+      "The phrase path pages through the nearest phrases until it holds the fetch limit of visible entries; it stops after 5 pages for each lookup, at a short page or when similarity reaches zero. A search that reaches the bound may miss matches that are further away, and this is not reported. The value 5 is a rule constant chosen here and may change at build.",
+      "Matches that were never fetched (beyond the fetch limit of any source) are not counted in the cut counts; the counts cover what the stores returned.",
+      "The meaning of Matches.by_terms changes: it now holds entries reached through phrases, not entries matched on the vectors of related terms; module 5's duplicate check reads it as before but over phrases.",
       "A store directory built before this story has no name columns; since nothing is released, an older directory is refused by the format check of s1 and made again, and no migration is written.",
-      "The new symbols (EntrySearch and its three methods, PhraseMatch, Ranked, normalize_name, score_candidates, apply_limits, EntryLookup.entries) have no existing definition to check against; they are named in the data model and are checked when built.",
-      "The invariants cite the requirements and project rules, not behaviour found in code.",
-      "The test framework (pytest and mypy) is taken from pyproject and the tests directory, not reported by an analyze bundle.",
-      "The other Epic constraints (k1 to k5, k9, k10, k12) are not each scored against every alternative.",
+      "The new symbols (EntrySearch and its three methods, PhraseMatch, Ranked, Retrieved, normalize_name, score_candidates, apply_limits, collect_by_phrases, similar_matches, EntryLookup.entries) have no existing definition to check against; they are named in the data model and are checked when built (checklist cd1, dm1 partial).",
+      "The invariants cite the requirements and the project rules, not behaviour found in code (checklist ep3 partial).",
+      "The test framework (pytest and mypy) is taken from pyproject and the tests directory read by hand, not reported by an analyze bundle (checklist ts2 partial).",
       "The refusal of a vector of another embedding model belongs to s6; this story only lets the store's Failure reach the caller.",
       "Loose matching uses the library's ngram full-text index, which was measured only on tiny tables on macOS; large tables, Linux and Windows, many unindexed rows and the effect of optimize are not checked.",
-      "From s1's LLD, still open: the lock against a second writer process (s9?), and whether to record an HLD amendment for the refinements of s1 and s2."
-    ],
-    "erDefinition": {
-      "id": "store-search-s3",
-      "narrative": "What search reads: an entry carries two derived columns for names and a vector, and a phrase leads to entries through index edges.",
-      "classes": {
-        "Entry": {
-          "description": "An entry row of the store, with the columns search uses.",
-          "attributes": {
-            "id": {
-              "description": "The entry id.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "status": {
-              "description": "active or retired; search reads only active.",
-              "range": "string",
-              "required": true
-            },
-            "names_text": {
-              "description": "Official names lower-cased and joined by spaces; full-text indexed for loose matching.",
-              "range": "string"
-            },
-            "name_keys": {
-              "description": "Normalized name keys joined and wrapped by bars; matched for exact names.",
-              "range": "string"
-            },
-            "vector": {
-              "description": "The entry vector searched by closeness.",
-              "range": "string",
-              "required": true
-            }
-          }
-        },
-        "Phrase": {
-          "description": "A phrase held once for every project.",
-          "attributes": {
-            "phrase_key": {
-              "description": "Hex of the normalized phrase text.",
-              "range": "string",
-              "required": true,
-              "identifier": true
-            },
-            "vector": {
-              "description": "The phrase vector searched by closeness.",
-              "range": "string",
-              "required": true
-            }
-          }
-        },
-        "IndexEdge": {
-          "description": "An index edge from a phrase to an entry; search follows only these.",
-          "attributes": {
-            "source_ref": {
-              "description": "The phrase the edge leaves.",
-              "range": "Phrase",
-              "required": true,
-              "minimum_cardinality": 1,
-              "maximum_cardinality": 1
-            },
-            "target_ref": {
-              "description": "The entry the edge reaches.",
-              "range": "Entry",
-              "required": true,
-              "minimum_cardinality": 1,
-              "maximum_cardinality": 1
-            },
-            "word": {
-              "description": "The 32-bit relationship word; search keeps edges whose group is index.",
-              "range": "integer",
-              "required": true
-            }
-          }
-        }
-      }
-    },
-    "sequenceDefinition": {
-      "id": "retrieve-s3",
-      "narrative": "The order of reads when one phrase is searched: the three sources, the turn of phrases into entries, then the pure ranking and limits.",
-      "participants": [
-        {
-          "id": "Caller",
-          "label": "Caller",
-          "description": "The memory server, which asks for one result for each phrase."
-        },
-        {
-          "id": "Retrieval",
-          "label": "Retrieval",
-          "description": "The pure retrieval package in core/retrieval."
-        },
-        {
-          "id": "Search",
-          "label": "EntrySearch",
-          "description": "The port that finds candidates by vector, by phrase and by name."
-        },
-        {
-          "id": "Graph",
-          "label": "GraphReader",
-          "description": "The port that returns the edges at a batch of phrases."
-        },
-        {
-          "id": "Lookup",
-          "label": "EntryLookup",
-          "description": "The port that reads entries by id."
-        }
-      ],
-      "messages": [
-        {
-          "from": "Caller",
-          "to": "Retrieval",
-          "label": "retrieve(lookups, eligibility, settings)",
-          "kind": "call",
-          "description": "One call for all phrases of a query."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Search",
-          "label": "nearest_entries(eligibility, vector, kind, limit)",
-          "kind": "call",
-          "description": "Entries by the closeness of their text, filtered by status and scope first."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Search",
-          "label": "entries_named(eligibility, vector, names, kind, limit)",
-          "kind": "call",
-          "description": "Entries by tagged name, exact keys first then loose, only when the lookup has names."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Search",
-          "label": "nearest_phrases(vector, limit, offset)",
-          "kind": "call",
-          "description": "The nearest phrases, one page at a time."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Graph",
-          "label": "neighbours(phrases, eligibility)",
-          "kind": "call",
-          "description": "The edges at those phrases, leaving out entries that are retired or not visible."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Lookup",
-          "label": "entries(ids, eligibility)",
-          "kind": "call",
-          "description": "The entries at the ends of the index edges."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Retrieval",
-          "label": "score_candidates, then apply_limits",
-          "kind": "recurse",
-          "description": "The pure steps that score, merge, apply the threshold and the count limit and count what was cut."
-        },
-        {
-          "from": "Retrieval",
-          "to": "Caller",
-          "label": "one Retrieved for each lookup",
-          "kind": "return",
-          "description": "Entries kept, and the two cut counts."
-        }
-      ]
-    },
-    "companions": [
-      {
-        "kind": "diagram-mermaid",
-        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/er-model.html",
-        "title": "ER model"
-      },
-      {
-        "kind": "diagram-mermaid",
-        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/sequence-diagram.html",
-        "title": "Sequence diagram"
-      }
+      "The diagrams er-model.html and sequence-diagram.html in the S003 folder describe the earlier design; this revision authors no diagram definition, so they are stale and should be regenerated or removed.",
+      "Scope of other stories touched, flagged for their revisions (checklist sbdry5 partial): s1 owns the entries row and the EntryLookup protocol that gain columns and a method here; s2's filtered phrases read is consumed as defined; s4 adds the walk fields to RetrievalSettings; s5 changes names and drops nearest_in_scope; s6 adds the identity check to the three vector reads."
     ]
   },
   "citations": [
     {
       "id": "c1",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#7-the-entry-and-its-scope"
+      "ref": "docs/REQUIREMENTS.md#7-service-and-storage"
     },
     {
       "id": "c3",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#13-store"
+      "ref": "docs/REQUIREMENTS.md#5-querying"
     },
     {
       "id": "c4",
@@ -1207,6 +1300,11 @@
       "ref": "src/agent_pfc/core/common/users.py"
     },
     {
+      "id": "c8",
+      "kind": "doc",
+      "ref": "docs/REQUIREMENTS.md#13-modules-to-design"
+    },
+    {
       "id": "c10",
       "kind": "convention",
       "ref": "CLAUDE.md#coding-guidelines-non-negotiable"
@@ -1214,7 +1312,7 @@
     {
       "id": "c13",
       "kind": "analyze-bundle",
-      "ref": "What search definitions already exist: Lookup, ScoredEntry, Matches and EntryStore.search (s1 bundle 1)"
+      "ref": "s1 bundle 1: the search definitions that exist today and who uses them"
     },
     {
       "id": "c14",
@@ -1234,7 +1332,7 @@
     {
       "id": "c17",
       "kind": "analyze-bundle",
-      "ref": "What LanceDB 0.42.1 does that vector and keyword search rely on (s1 bundle 6, measured in a scratch environment)"
+      "ref": "What LanceDB 0.42.1 does that vector and keyword search rely on (measured in a scratch environment during the first s3 design)"
     }
   ]
 }
