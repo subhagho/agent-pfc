@@ -1,1 +1,0 @@
-362	{"artifactId":"LLD-e1ddcb7e9b738236-s1","entry":{"id":"9b3ba8455e9944f2b46f344d2b40ee2e","actor":{"id":"insrc:approval","kind":"system","properties":{}},"timestamp":"2026-12-21T07:32:10.931Z","operation":"approve","revision":{"number":1,"contentHash":"3f499e03d22b4e162381c8414841bc6b6052302cb2a6b0798a2a1f912a81f919"},"status":{"from":"draft","to":"approved"}}}
