@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "design.story",
-    "runId": "wf-1797876857418-jizsc0",
+    "runId": "wf-1797963791068-21mc8l",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-21T18:21:04.802Z",
+    "createdAt": "2026-12-22T18:32:13.639Z",
     "attribution": {
       "outputs": [
         {
@@ -14,7 +14,7 @@
         }
       ]
     },
-    "elapsedMs": 407111,
+    "elapsedMs": 542215,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
@@ -29,9 +29,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "a2d5d0a21f87ddf4716f492103c1dde67ea4a9dacc2e261bba2f7ac3ab99ea9f",
-        "at": "2026-12-21T18:21:04.906Z",
+        "number": 2,
+        "contentHash": "002c0688f1b6b3b8062847a0cc98e4980ff419e8bac25ca72fee7e2b40f4eb98",
+        "at": "2026-12-22T18:32:13.729Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -40,26 +40,26 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-21T18:23:40.661Z"
+        "at": "2026-12-23T04:04:43.214Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
-    }
+    },
+    "revision": 2
   },
   "body": {
     "summary": {
-      "prose": "This story makes a search reach past the direct matches. From the entries and phrases a search finds, a walk follows the edges that carry meaning, one batched read per hop, and scores each entry it reaches by its best path: the score of where the path began, lowered by a factor at every hop, up to a depth. Depth and factor are two new retrieval settings. An entry that is limited by an exception always comes back with that exception, outside the result limit, so an agent does not act on a rule without its exception. Entries that compete are cut to the preferred one before the limits are applied: the asking user's own entry, then the one stated latest.",
-      "audience": "technical"
+      "audience": "technical",
+      "prose": "This story lets a search reach past its direct matches. When a walk depth is set, the search starts from the entries and phrases it found, follows only edges that carry meaning, one batched read per hop, and scores each entry it reaches by its best path: the score of where the path began, lowered by a factor at every hop, up to the depth, and never more than a per-call budget of edges. The walk is off by default (depth 0). An entry that is limited by an exception always comes back with that exception, outside the result limit, so an agent does not act on a rule without its exception. Entries that compete are cut to the preferred one before the limits are applied: the asking user's own entry, then the one stated latest. All of it is pure code in core/retrieval over the existing graph and entry ports, and it works with the walk off."
     },
     "hldContextSlice": {
       "frameworkSummary": "Alternative a2: ports, pure policy and a thin backend. The protocols in src/agent_pfc/core/common (storage.py and new modules beside it) are reopened once to hold what the linking spec requires: entries and their history, shared phrase nodes, and edges that carry the 32-bit relationship word from relations.py, with batched reads of a node's neighbours. A new pure-logic package, core/retrieval, applies the rules of Q11 to Q14 and Q16 over those ports: the fetch and result limits and the count of what they cut, the optional score threshold, the walk with its best-path score and per-hop factor, the pairing of an exception with the rule it limits, and the preferred-only filter for competing entries. A second small pure package, core/maintenance, holds the rules for what compaction moves and purges, which phrases become orphans after a deletion, and in what order a project's data is deleted. The only package that imports LanceDB is a new backend package, core/store_lancedb, which implements the ports with tables, vector and keyword search and atomic changes. An in-memory implementation of the same ports lives in tests, and one shared contract test runs against both, so the backend is held to the rules by the same checks as the fake.",
@@ -229,20 +229,21 @@
           ],
           "postconditions": [
             "A word with the history group is HISTORY, whatever else it holds.",
-            "Specializes with negates reads EXCEPTION with the source narrower; generalizes with negates reads EXCEPTION with the target narrower; specializes or generalizes alone reads REFINEMENT; same with negates reads COMPETING.",
-            "Specializes together with generalizes, or a negates with neither of those nor same, reads RELATED with no narrower end.",
+            "A word with the index group and no meaning group is INDEX.",
+            "Specializes with negates reads EXCEPTION with the source narrower; generalizes with negates reads EXCEPTION with the target narrower; specializes or generalizes alone reads REFINEMENT with the same ends; same with negates reads COMPETING.",
+            "Specializes together with generalizes, a negates with none of those nor same, and any other meaning word read RELATED with no narrower end; a word with no group reads NONE.",
             "Unknown bits do not change the reading and are not refused.",
             "The same word always gives the same reading; nothing is read from a store."
           ]
         },
         {
           "name": "RetrievalSettings",
-          "signature": "@dataclass(frozen=True, kw_only=True) class RetrievalSettings: candidates: int = 20; max_results: int = 5; min_score: float | None = None; walk_depth: int = DEFAULT_WALK_DEPTH; hop_factor: float = DEFAULT_HOP_FACTOR",
+          "signature": "@dataclass(frozen=True, kw_only=True) class RetrievalSettings: candidates: int = 20; max_results: int = 5; min_score: float | None = None; walk_depth: int = DEFAULT_WALK_DEPTH; hop_factor: float = DEFAULT_HOP_FACTOR; walk_edge_budget: int = DEFAULT_WALK_EDGE_BUDGET",
           "parameters": [
             {
               "name": "walk_depth",
               "type": "int",
-              "purpose": "How many meaning edges a path may follow from a direct match; 0 turns the walk off.",
+              "purpose": "How many meaning edges a path may follow from a start; 0 turns the walk off, and it is off by default.",
               "optional": true
             },
             {
@@ -250,34 +251,41 @@
               "type": "float",
               "purpose": "What a score is multiplied by at each meaning edge; above 0 and not above 1.",
               "optional": true
+            },
+            {
+              "name": "walk_edge_budget",
+              "type": "int",
+              "purpose": "The most edges the walk of one lookup looks at, so the cost of a lookup is finite whatever the graph holds; a whole number of one or more.",
+              "optional": true
             }
           ],
           "returns": {
             "type": "RetrievalSettings",
-            "meaning": "The settings, with walk_depth and hop_factor taken from named constants in settings.py when the configuration does not give them."
+            "meaning": "The settings, with the three walk fields taken from named constants in settings.py when the configuration does not give them: DEFAULT_WALK_DEPTH is 0, DEFAULT_HOP_FACTOR is 0.5 and DEFAULT_WALK_EDGE_BUDGET is 500, all provisional until the quality story."
           },
           "errors": [
             {
               "type": "Failure(invalid_configuration)",
-              "condition": "walk_depth is not a whole number from 0 to MAX_WALK_DEPTH, or hop_factor is not a number above 0 and not above 1; the message names the field and never the value."
+              "condition": "walk_depth is not a whole number from 0 to MAX_WALK_DEPTH (5), hop_factor is not a number above 0 and not above 1, or walk_edge_budget is not a whole number of one or more (a boolean is refused); the message names the field and never the value."
             }
           ],
           "preconditions": [
             "The existing checks on candidates, max_results and min_score still hold."
           ],
           "postconditions": [
-            "The loader reads [retrieval] walk_depth and [retrieval] hop_factor by the field names, with no change to its code.",
-            "The quality story changes the two DEFAULT_ constants in settings.py, or a user sets the two values; no logic changes."
+            "The loader reads [retrieval] walk_depth, hop_factor and walk_edge_budget by the field names, with no change to its code.",
+            "The quality story changes the three DEFAULT_ constants in settings.py, or a user sets the values; no logic changes.",
+            "With the defaults the walk does not run, so a caller that sets nothing gets the direct matches of s3, the preferred-only filter and the exception pairing."
           ]
         },
         {
           "name": "GraphView",
-          "signature": "class GraphView: def __init__(self, reader: GraphReader, eligibility: Eligibility) -> None; def neighbours(self, nodes: Sequence[NodeRef]) -> tuple[Edge, ...]",
+          "signature": "class GraphView: def __init__(self, reader: GraphReader, eligibility: Eligibility) -> None; def neighbours(self, nodes: Sequence[NodeRef]) -> tuple[Edge, ...]; @property def reads(self) -> int",
           "parameters": [
             {
               "name": "reader",
               "type": "GraphReader",
-              "purpose": "The port of sc3 that reads the edges at a batch of nodes.",
+              "purpose": "The port of s2 that reads the edges at a batch of nodes.",
               "optional": false
             },
             {
@@ -295,7 +303,7 @@
           ],
           "returns": {
             "type": "tuple[Edge, ...]",
-            "meaning": "Every edge that touches one of the nodes, as the reader returns them; nodes read before in the same call come from memory."
+            "meaning": "Every edge that touches one of the nodes, as the reader returns them; nodes read before in the same call come from memory. reads counts the reader calls made."
           },
           "errors": [
             {
@@ -313,13 +321,67 @@
           ]
         },
         {
+          "name": "phrase_starts",
+          "signature": "def phrase_starts(search: EntrySearch, graph: GraphReader, eligibility: Eligibility, vector: StoredVector, limit: int) -> tuple[Reached, ...]",
+          "parameters": [
+            {
+              "name": "search",
+              "type": "EntrySearch",
+              "purpose": "For nearest_phrases.",
+              "optional": false
+            },
+            {
+              "name": "graph",
+              "type": "GraphReader",
+              "purpose": "For phrases, the only way a phrase key may be followed.",
+              "optional": false
+            },
+            {
+              "name": "eligibility",
+              "type": "Eligibility",
+              "purpose": "Whose view this is.",
+              "optional": false
+            },
+            {
+              "name": "vector",
+              "type": "StoredVector",
+              "purpose": "The vector of the lookup.",
+              "optional": false
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "purpose": "The size of the one page of phrases read; RetrievalSettings.candidates.",
+              "optional": false
+            }
+          ],
+          "returns": {
+            "type": "tuple[Reached, ...]",
+            "meaning": "The phrases of the nearest page that lead to an entry the asker may see and whose similarity is above zero, each as a Reached with its similarity as score, best first, ties by key."
+          },
+          "errors": [
+            {
+              "type": "Failure",
+              "condition": "A port raises; it is passed on unchanged."
+            }
+          ],
+          "preconditions": [
+            "The walk is on: walk_depth is above zero. With the walk off this function is not called and nothing is read."
+          ],
+          "postconditions": [
+            "Reads exactly one page, nearest_phrases(vector, limit, 0), and never asks for a next page: the walk refines what s3 found and does not hunt for more phrases, so its cost is two reads for each lookup, whatever the store holds.",
+            "Passes every key through GraphReader.phrases, so a phrase that leads to no entry the asker may see is never a start.",
+            "s3's search flow is not touched: s3's phrase path and this read are independent."
+          ]
+        },
+        {
           "name": "walk_meaning",
-          "signature": "def walk_meaning(starts: Sequence[Reached], view: GraphView, settings: RetrievalSettings) -> tuple[Reached, ...]",
+          "signature": "def walk_meaning(starts: Sequence[Reached], view: GraphView, settings: RetrievalSettings) -> WalkResult",
           "parameters": [
             {
               "name": "starts",
               "type": "Sequence[Reached]",
-              "purpose": "The direct matches: entries and matched phrases, each with its score from s3.",
+              "purpose": "The direct matches: the entries of s3's result and the phrases of phrase_starts, each with its score.",
               "optional": false
             },
             {
@@ -331,30 +393,31 @@
             {
               "name": "settings",
               "type": "RetrievalSettings",
-              "purpose": "walk_depth, hop_factor and candidates (which bounds how many nodes one hop expands).",
+              "purpose": "walk_depth, hop_factor, walk_edge_budget and candidates (which bounds how many nodes one hop expands).",
               "optional": false
             }
           ],
           "returns": {
-            "type": "tuple[Reached, ...]",
-            "meaning": "Every entry reached, the starts that are entries included, each with the best score of any path of at most walk_depth meaning edges, ordered by score then id."
+            "type": "WalkResult",
+            "meaning": "reached: every entry id the walk reached, the starts that are entries included, each with the best score of any path, ordered by score and then id; truncated: true when the edge budget stopped the walk before it ended by itself."
           },
           "errors": [
             {
               "type": "Failure",
-              "condition": "A read of the view fails; nothing partial is returned."
+              "condition": "A read of the view fails or an edge holds a word that read_word refuses; nothing partial is returned."
             }
           ],
           "preconditions": [
             "settings has passed its own checks."
           ],
           "postconditions": [
-            "A path follows only edges read as a meaning relationship (the group meaning and not the group history); a replacement is never followed.",
-            "Each meaning edge, in either direction, lowers the score by hop_factor; an index edge is followed only from a phrase reached by a meaning edge to the entry it indexes, and costs nothing.",
-            "An entry's score is the greatest over all its paths, and never above its score as a start.",
-            "Each hop expands at most candidates nodes, the highest scored first, ties by key.",
-            "With walk_depth 0 the result is the starts that are entries, and nothing is read.",
-            "At most walk_depth plus one reads are made."
+            "A path follows only edges read as a meaning relationship (EXCEPTION, REFINEMENT, COMPETING or RELATED, never HISTORY, INDEX or NONE), in either direction, and a replacement is never followed.",
+            "Each meaning edge lowers the score by hop_factor and counts one hop; an index edge is followed only from a phrase to the entries it indexes, costs nothing and counts no hop, and an entry is never walked to its phrases.",
+            "An entry's score is the greatest over its own start score and every path of at most walk_depth meaning edges; a walk can raise an entry's score above its direct score, and scope is never read.",
+            "A node whose score is zero or below is not expanded, and a start of that score is only itself.",
+            "Each hop expands at most candidates nodes, the highest scored first, ties by key, and a node is expanded again only when a path gives it a higher score than it had.",
+            "The walk looks at no more than walk_edge_budget edges: nodes are taken in the order above and each node's edges in the reader's order; when the budget is spent the hop in progress ends, no further hop runs and truncated is true.",
+            "With walk_depth 0 the result is the starts that are entries and nothing is read; otherwise at most walk_depth plus one reads are made, the last for the index edges of the phrases reached at the final hop."
           ]
         },
         {
@@ -372,7 +435,12 @@
             "type": "tuple[Competition, ...]",
             "meaning": "One Competition for each edge that reads COMPETING, ordered by the two ids; each pair once."
           },
-          "errors": [],
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "An edge holds a word that read_word refuses."
+            }
+          ],
           "preconditions": [],
           "postconditions": [
             "Only edges between two entries are read; an edge that reads anything else is ignored.",
@@ -398,13 +466,13 @@
             {
               "name": "asking",
               "type": "UserId | None",
-              "purpose": "The user who asks; an entry one of whose sources was stated by this user is the user's own.",
+              "purpose": "The user who asks; an entry one of whose sources was stated by this user is the user's own. UserId equality ignores case.",
               "optional": true
             }
           ],
           "returns": {
             "type": "Preferred",
-            "meaning": "The entries to keep, in the order they were given, with the preferred entry of each group of competing entries, and the entries dropped, each with the entry kept in its place."
+            "meaning": "The entries to keep, with the preferred entry of each group of competing entries, and the entries dropped, each with the entry kept in its place."
           },
           "errors": [],
           "preconditions": [
@@ -420,11 +488,11 @@
         },
         {
           "name": "pair_exceptions",
-          "signature": "def pair_exceptions(kept: Sequence[EntryId], edges: Sequence[Edge]) -> tuple[ExceptionPair, ...]",
+          "signature": "def pair_exceptions(kept: Sequence[str], edges: Sequence[Edge]) -> tuple[ExceptionPair, ...]",
           "parameters": [
             {
               "name": "kept",
-              "type": "Sequence[EntryId]",
+              "type": "Sequence[str]",
               "purpose": "The ids of the entries returned after the limits.",
               "optional": false
             },
@@ -439,11 +507,16 @@
             "type": "tuple[ExceptionPair, ...]",
             "meaning": "One pair for each edge that reads EXCEPTION where the limited entry (the rule) is one of the kept ids, naming the rule and the entry that limits it."
           },
-          "errors": [],
+          "errors": [
+            {
+              "type": "Failure(invalid_input)",
+              "condition": "An edge holds a word that read_word refuses."
+            }
+          ],
           "preconditions": [],
           "postconditions": [
             "The narrower end of the edge, as read_relationship gives it, is the exception and the other end is the rule.",
-            "An exception whose rule is not kept is not paired; a kept entry that is itself an exception is not paired with the rule it limits.",
+            "An exception whose rule is not kept is not paired; a kept entry that is itself an exception is not paired with the rule it limits unless that rule is also kept.",
             "Each pair appears once, ordered by rule then exception id."
           ]
         },
@@ -460,13 +533,13 @@
             {
               "name": "eligibility",
               "type": "Eligibility",
-              "purpose": "Who asks; every read uses it.",
+              "purpose": "Who asks; every read uses it, and its user is the asking user of the preference.",
               "optional": false
             },
             {
               "name": "settings",
               "type": "RetrievalSettings",
-              "purpose": "Limits, threshold, depth and factor.",
+              "purpose": "Limits, threshold, depth, factor and the walk budget.",
               "optional": false
             },
             {
@@ -478,34 +551,47 @@
           ],
           "returns": {
             "type": "tuple[Retrieved, ...]",
-            "meaning": "One Retrieved for each lookup. entries holds the kept entries, then the exceptions that limit them; exceptions says which limits which."
+            "meaning": "One Retrieved for each lookup. entries holds the kept entries, then the exceptions that limit them; exceptions says which limits which; walk_truncated says the budget stopped the walk."
           },
           "errors": [
             {
               "type": "Failure",
-              "condition": "Any port raises one (invalid input, a store that cannot be read, another embedding identity); it is passed on and no partial result is returned."
+              "condition": "Any port raises one (invalid input, a store that cannot be read, another embedding identity); it is passed on and no partial result is returned for any lookup."
             }
           ],
           "preconditions": [
             "settings has passed its checks."
           ],
           "postconditions": [
-            "For each lookup the order is: direct matches (s3), walk, trim to candidates, competition filter, threshold, count limit, exception pairing.",
+            "For each lookup the order is: direct matches (s3's three sources merged by score_candidates), walk, competition filter, threshold, count limit (s3's apply_limits), exception pairing.",
+            "With walk_depth 0 no walk read is made and the result of the direct matches, the filter and the pairing is what is returned.",
+            "The walk adds at most candidates entries that were not direct matches, the highest scored; the others are dropped and not counted as cut.",
             "A loser of a competition takes no slot and is not counted as cut.",
-            "The kept entries number at most max_results; the exceptions that limit them are added outside max_results and outside the threshold, once each, so a result can be longer than max_results by its exceptions.",
+            "The kept entries number at most max_results; the exceptions that limit them are added outside max_results and outside the threshold, once each, so a result can be longer than max_results by exceptions_added.",
             "An entry is returned once: an exception already kept is not added again, and it is still named in exceptions.",
             "The walk and the pairing read only edges and entries the asker may see.",
-            "Neighbour reads are at most walk_depth plus two for a lookup, and reads of entries by id at most three: the walk's entries, the partners of competitions, the exceptions."
+            "One GraphView serves all the lookups of the call. Neighbour reads are at most walk_depth plus two for a lookup (zero when the walk is off, plus one for the competition and exception edges of the candidates not yet read), phrase reads are two for a lookup with the walk on, and reads of entries by id are at most three: the walk's entries, the partners of competitions, the exceptions."
           ]
         }
       ]
     },
     "dataModelChanges": [
       {
+        "entity": "core/common/relation_readings.py",
+        "change": "new",
+        "details": "A new module that imports relations and nothing else. It holds Reading (INDEX, EXCEPTION, REFINEMENT, COMPETING, RELATED, HISTORY, NONE), End (SOURCE, TARGET), Relationship (reading, narrower) and read_relationship, so the model that writes edges (module 5) and the walk read a word the same way and in one place.",
+        "schemaDiff": "+ Reading, End, Relationship(reading, narrower), read_relationship(word)",
+        "callSites": [
+          "src/agent_pfc/core/common/relations.py",
+          "src/agent_pfc/core/common/relation_rules.py",
+          "tests/test_architecture.py"
+        ]
+      },
+      {
         "entity": "RetrievalSettings",
         "change": "field-add",
-        "details": "Adds walk_depth (int, 0 to MAX_WALK_DEPTH, default DEFAULT_WALK_DEPTH) and hop_factor (float above 0 up to 1, default DEFAULT_HOP_FACTOR). The defaults are provisional named constants: the requirement leaves their values to the quality story's accuracy tests, which compare depths from 0 up.",
-        "schemaDiff": "+ walk_depth: int = DEFAULT_WALK_DEPTH\n+ hop_factor: float = DEFAULT_HOP_FACTOR\n+ MAX_WALK_DEPTH, DEFAULT_WALK_DEPTH, DEFAULT_HOP_FACTOR (module constants)",
+        "details": "Adds walk_depth (whole number 0 to MAX_WALK_DEPTH, default DEFAULT_WALK_DEPTH of 0, so the walk is off), hop_factor (above 0 up to 1, default 0.5) and walk_edge_budget (whole number of one or more, default 500). The defaults are provisional named constants: the requirement leaves their values to the quality story's accuracy tests, which compare depths from 0 up. s3 reused the class and added no walk field, so these are added to the same class here.",
+        "schemaDiff": "+ walk_depth: int = DEFAULT_WALK_DEPTH  (0)\n+ hop_factor: float = DEFAULT_HOP_FACTOR  (0.5)\n+ walk_edge_budget: int = DEFAULT_WALK_EDGE_BUDGET  (500)\n+ MAX_WALK_DEPTH, DEFAULT_WALK_DEPTH, DEFAULT_HOP_FACTOR, DEFAULT_WALK_EDGE_BUDGET (module constants)",
         "callSites": [
           "src/agent_pfc/core/common/settings.py",
           "src/agent_pfc/core/config/loader.py",
@@ -516,57 +602,37 @@
       {
         "entity": "Retrieved",
         "change": "field-add",
-        "details": "Adds exceptions: tuple[ExceptionPair, ...] = (), the pairs of rule and exception among the returned entries. It is a field added to the result s3 owns (sc4); the old shape is read unchanged by a caller that does not use it.",
-        "schemaDiff": "+ exceptions: tuple[ExceptionPair, ...] = ()",
+        "details": "Adds exceptions (tuple of ExceptionPair, default empty: the pairs of rule and exception among the returned entries), exceptions_added (whole number, default 0: how many entries at the end of entries were added only because they limit a kept entry) and walk_truncated (bool, default False). It is a result s3 owns (sc4); the old shape is read unchanged by a caller that does not use the fields.",
+        "schemaDiff": "+ exceptions: tuple[ExceptionPair, ...] = ()\n+ exceptions_added: int = 0\n+ walk_truncated: bool = False",
         "callSites": [
-          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md"
+          "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md",
+          "src/agent_pfc/core/retrieval/retrieved.py"
         ]
       },
       {
         "entity": "Retrieved",
         "change": "invariant-change",
-        "details": "s3 states that entries is never longer than max_results. It becomes: the entries that are not the exception of a pair number at most max_results; the exceptions are added to them.",
+        "details": "s3 states that no result holds more than max_results entries. It becomes: the entries before the last exceptions_added number at most max_results; the exceptions that limit them follow. The type checks that exceptions_added is not above the length of entries and that both ids of every pair are in entries; the count against max_results is held by Retrieval, as the limit is not a field of the type.",
         "callSites": [
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S003/LLD.md"
         ]
       },
       {
-        "entity": "ExceptionPair",
+        "entity": "ExceptionPair, Competition, Preferred, Dropped, Reached, WalkResult",
         "change": "new",
-        "details": "Frozen pair (rule: EntryId, exception: EntryId), in core/retrieval. Both ids appear in the entries of the same Retrieved.",
-        "callSites": []
-      },
-      {
-        "entity": "Competition",
-        "change": "new",
-        "details": "Frozen pair (first: EntryId, second: EntryId) with first the lesser id, so one edge always gives the same pair; built from an edge that reads COMPETING. In core/retrieval, because module 6 passes it with merged results.",
-        "callSites": []
-      },
-      {
-        "entity": "Preferred",
-        "change": "new",
-        "details": "Frozen result of filter_preferred: kept (tuple[ScoredEntry, ...]) and dropped (tuple[Dropped, ...]) where Dropped(loser: EntryId, kept: EntryId) is what the decision log of L16 will record.",
-        "callSites": []
-      },
-      {
-        "entity": "Relationship",
-        "change": "new",
-        "details": "Frozen result of read_relationship: reading (a Reading enum) and narrower (End SOURCE or TARGET, or none). In a new module core/common/relation_readings.py that imports relations and nothing else; the model that writes edges (module 5) and this walk read a word the same way.",
+        "details": "Frozen values in core/retrieval, each checking itself in __post_init__ with Failure(invalid_input): ExceptionPair(rule, exception) of entry ids; Competition(first, second) with first the lesser id; Dropped(loser, kept) and Preferred(kept, dropped), the data the decision log of L16 will record; Reached(node, score) with a NodeRef of s2 and a finite score; WalkResult(reached, truncated). Competition is public because module 6 passes it with merged results.",
+        "schemaDiff": "+ ExceptionPair(rule: str, exception: str)\n+ Competition(first: str, second: str)\n+ Dropped(loser: str, kept: str); Preferred(kept: tuple[ScoredEntry, ...], dropped: tuple[Dropped, ...])\n+ Reached(node: NodeRef, score: float); WalkResult(reached: tuple[Reached, ...], truncated: bool)",
         "callSites": [
-          "src/agent_pfc/core/common/relations.py",
-          "src/agent_pfc/core/common/relation_rules.py"
+          "src/agent_pfc/core/retrieval/walk.py",
+          "src/agent_pfc/core/retrieval/preference.py",
+          "src/agent_pfc/core/retrieval/exceptions.py",
+          "tests/test_architecture.py"
         ]
-      },
-      {
-        "entity": "Reached",
-        "change": "new",
-        "details": "Frozen pair (node: NodeRef, score: float): a start or a node the walk reached, with its best score. In core/retrieval.",
-        "callSites": []
       },
       {
         "entity": "Edge",
         "change": "invariant-change",
-        "details": "No field changes. This story fixes a direction for the word of a meaning edge, read from source to target: the source of specializes is the narrower end, so the source of an exception edge is the exception and its target the rule. Edges already written by s2's tests carry no such pair, so nothing is rewritten. The edge's endpoints, order, cardinality (many edges per node, unique by source, target and word) and ownership (the entries' own record) stay as s2 states.",
+        "details": "No field changes. This story fixes a direction for the word of a meaning edge, read from source to target: the source of specializes is the narrower end, so the source of an exception edge is the exception and its target the rule. The edge's endpoints, order, cardinality (many edges per node, unique by source, target and word) and ownership (derived from the entries' own records) stay as s2 states; edges written in s2's tests carry no such pair, so nothing is rewritten.",
         "callSites": [
           "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S002/LLD.md",
           "src/agent_pfc/core/common/relations.py"
@@ -577,49 +643,86 @@
       {
         "contractId": "sc3",
         "role": "consumes",
-        "howDetails": "Reads only GraphReader.neighbours, in batches through GraphView, and EntryLookup.entries to turn ids into visible active entries. No port is added or changed. The walk relies on neighbours leaving out an edge that touches an entry the asker may not see, so a path never passes through an entry that is hidden from the asker, and on edges between two phrases being returned whatever entries they lead to."
+        "howDetails": "Reads only GraphReader.neighbours, in batches through GraphView, and GraphReader.phrases to filter the phrases of one page of nearest phrases. No port is added or changed. The walk relies on neighbours leaving out an edge whose end the asker may not see, so a path never passes through a hidden entry, and on phrases leaving out a phrase that leads to no visible entry."
       },
       {
         "contractId": "sc4",
         "role": "consumes",
-        "howDetails": "Adds walk_depth and hop_factor to RetrievalSettings as the sketch names them (in snake case), and adds the optional exceptions field to Retrieved with the changed length rule. These are refinements of a contract s3 owns and are recorded as an open question for an HLD amendment; no caller of s3 breaks, because the field has an empty default and a result without exceptions keeps s3's rule."
+        "howDetails": "Composes with s3's Retrieval.retrieve: the three direct sources and score_candidates are unchanged, and the walk, the filter and the pairing are added between the merge and the limits and after them. Adds walk_depth, hop_factor and walk_edge_budget to RetrievalSettings (the HLD sketch calls the first two walkDepth and hopFactor) and the optional exceptions, exceptions_added and walk_truncated to Retrieved, with the changed length rule. These refine a contract s3 owns and are recorded for an HLD clean-up; no caller of s3 breaks because the fields have defaults. The walk is off by default, where the HLD sketch says its defaults are replaced by the quality story."
+      },
+      {
+        "contractId": "sc1",
+        "role": "consumes",
+        "howDetails": "Reads entries by id through EntryLookup.entries(ids, eligibility), added to sc1 by the draft AMD-2 of the s3 run, to turn the entry ids the walk, the competitions and the exceptions name into visible active entries, in at most three reads of a call. The HLD lists s2, s3, s5, s6, s7, s8 and s9 as consumers of sc1 but not s4; a draft amendment is proposed in step s5."
       }
     ],
     "errorPaths": {
       "errorCases": [
         {
-          "scenario": "walk_depth or hop_factor is outside its range in the settings file (a negative depth, a depth above the maximum, a factor of 0, a factor above 1, or not a number)",
+          "scenario": "walk_depth, hop_factor or walk_edge_budget is outside its range in the settings file (a negative depth, a depth above the maximum, a factor of 0 or above 1, a budget below one, a boolean, or not a number)",
           "detection": "The checks in RetrievalSettings.__post_init__ run when the loader builds the settings, before any search; they test the type and the range of each field.",
-          "response": "A Failure of kind invalid_configuration that names the field (retrieval.walk_depth or retrieval.hop_factor) and never repeats the value; the loader adds the file name as it does for every other field.",
+          "response": "A Failure of kind invalid_configuration that names the field (retrieval.walk_depth, retrieval.hop_factor or retrieval.walk_edge_budget) and never repeats the value; the loader adds the file name as it does for every other field.",
           "userImpact": "The memory server does not start with the file as it is, and the message says which setting to correct.",
           "recoverable": true
         },
         {
-          "scenario": "A port raises while the walk runs: a neighbour read, or a read of entries by id, fails or reports another embedding identity",
-          "detection": "GraphView.neighbours and EntryLookup.entries raise a Failure; retrieve does not catch it.",
+          "scenario": "A port raises during retrieve: a neighbour read, a phrase read, a nearest-phrase read or a read of entries by id fails or reports another embedding identity",
+          "detection": "GraphView.neighbours, phrase_starts and EntryLookup.entries raise a Failure; Retrieval.retrieve does not catch it.",
           "response": "The Failure is passed to the caller unchanged and no partial Retrieved is returned for any lookup of the call; the GraphView is dropped with the call.",
-          "userImpact": "The one search fails with the store's reason; the next search starts clean, with no state kept between calls.",
+          "userImpact": "The one search fails with the store's reason; the next search starts clean, because no state is kept between calls.",
           "recoverable": true
         },
         {
           "scenario": "An edge holds a word that is not a whole number of 32 bits, so it cannot be read",
-          "detection": "read_relationship calls read_word, which refuses it.",
-          "response": "The Failure(invalid_input) is passed up and the search fails; the walk does not skip the edge, because a store that holds such a word is broken and a silent skip would hide it.",
-          "userImpact": "The search fails with a message that names the field; the store must be repaired or rebuilt from the entries.",
+          "detection": "read_relationship calls read_word, which refuses it; walk_meaning, find_competitions and pair_exceptions call read_relationship for every edge they look at.",
+          "response": "Failure(invalid_input) is passed up and the search fails; the walk does not skip the edge, because a store that holds such a word is broken and a silent skip would hide it.",
+          "userImpact": "The search fails with a message that names the field; the index must be rebuilt from the entries.",
           "recoverable": true
         },
         {
-          "scenario": "An entry reached by the walk is not returned by the batch read of entries, because it was retired, moved out of the asker's reach or removed between the neighbour read and the entry read",
+          "scenario": "An entry named by the walk, a competition or an exception is not returned by the batch read of entries, because it was retired, moved out of the asker's reach or removed between the neighbour read and the entry read",
           "detection": "The ids asked for in one EntryLookup.entries call are compared with the entries returned; an id with no entry is missing.",
-          "response": "The missing entry is dropped from the candidates and nothing is raised; it is not counted as cut, and an edge to it is never followed again in the call.",
+          "response": "The missing entry is dropped from the candidates and nothing is raised; it is not counted as cut, and an edge to it is not followed again in the call.",
           "userImpact": "The search returns the entries still there, as a search without the walk would after the same change.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The edge budget is spent before the walk ends by itself",
+          "detection": "walk_meaning counts the edges it looks at, node by node, and finds the count would pass walk_edge_budget.",
+          "response": "The hop in progress ends, no further hop runs, the entries already reached keep their scores, and the result carries truncated true, which Retrieval copies into Retrieved.walk_truncated. Nothing is raised.",
+          "userImpact": "A search in a dense graph returns what the budget allowed, and the caller can see that the walk stopped early, so the quality story can tune the budget; no search runs without end.",
+          "recoverable": true
+        },
+        {
+          "scenario": "One read of neighbours returns far more edges than the budget, because a phrase indexes very many entries",
+          "detection": "The budget is counted on edges looked at, not on edges read, so the count passes the budget while the read has already returned its edges.",
+          "response": "The extra edges are not looked at; the read itself is not bounded here because the port of s2 returns every edge at a node, and this is recorded as an open question.",
+          "userImpact": "Memory and time of that one read grow with the graph, but the walk's own work and the result stay bounded.",
+          "recoverable": true
+        },
+        {
+          "scenario": "The graph reader reports that the index is not current, or a store with a different embedding identity is read",
+          "detection": "GraphReader raises Failure(backend_failed) or the identity refusal of s6 on the first read.",
+          "response": "Passed on as in the port error above; with the walk off the pairing read is the first graph read and fails the same way.",
+          "userImpact": "The search fails until the index is rebuilt or the identity is repaired, as every graph read does.",
+          "recoverable": true
+        },
+        {
+          "scenario": "A caller builds a Retrieved whose exceptions_added is above its number of entries, or whose pair names an id not among the entries",
+          "detection": "Retrieved.__post_init__ checks the counts and the ids.",
+          "response": "Failure(invalid_input) naming the field; Retrieval itself never builds such a value.",
+          "userImpact": "A mistake in a caller is found at construction, not in a later read.",
           "recoverable": true
         }
       ],
       "edgeCases": [
         {
-          "input": "walk_depth is 0",
-          "expected": "No neighbour read is made for the walk; the candidates are the direct matches, the competition filter and the limits apply, and exceptions of the kept entries are still paired and returned."
+          "input": "walk_depth is 0, the default",
+          "expected": "No phrase read and no walk read is made; the candidates are the direct matches of s3, the competition filter and the limits apply, and exceptions of the kept entries are still paired and returned, with one neighbour read for the candidates."
+        },
+        {
+          "input": "A start entry or phrase has a score of zero or below",
+          "expected": "It is not expanded and no path starts from it; a start entry stays in the result on its own score, and a phrase of that score is never a start because phrase_starts drops it."
         },
         {
           "input": "The graph has a cycle, for example A overlaps B and B overlaps A, or an entry related to itself",
@@ -627,11 +730,15 @@
         },
         {
           "input": "hop_factor is exactly 1",
-          "expected": "A path of any length scores the same as its start; the best path is then the shortest, and the walk is bounded by walk_depth and by candidates per hop."
+          "expected": "A path of any length scores the same as its start; the best path is then the shortest, and the walk is bounded by walk_depth, by candidates per hop and by the edge budget."
         },
         {
-          "input": "An entry is reached by two paths, one of one hop from a high start and one of three hops from a higher start",
+          "input": "An entry is reached by two paths, one of one hop from a lower start and one of three hops from a higher start",
           "expected": "It takes the greater of the two scores; the path of three hops counts only when walk_depth is at least three."
+        },
+        {
+          "input": "An entry is reached by the walk with a higher score than its own direct match",
+          "expected": "It takes the walk's score, so it can rank above its direct score; scope is not read."
         },
         {
           "input": "A path would pass through an entry the asker may not see",
@@ -639,15 +746,23 @@
         },
         {
           "input": "A replacement edge (history group) joins an old entry to its successor",
-          "expected": "It is not followed, so the walk never returns an entry because of what it replaced; a word that holds both the history and the meaning groups is also not followed."
+          "expected": "It is not followed, so the walk never returns an entry because of what it replaced; a word that holds both the history and the meaning groups reads HISTORY and is not followed."
         },
         {
           "input": "A word with unknown bits that also holds the meaning group",
           "expected": "The walk follows it as a meaning edge; the unknown bits are not refused here, and the reading ignores them."
         },
         {
+          "input": "A start phrase that indexes entries s3 already returned",
+          "expected": "Each entry keeps the greater of its direct score and the phrase's similarity at no cost in hops, so nothing is counted twice and no entry appears twice."
+        },
+        {
+          "input": "The walk reaches more than candidates entries that were not direct matches",
+          "expected": "Only the candidates highest scored are added, the rest are dropped without counting them as cut, and a direct match is never dropped by this rule."
+        },
+        {
           "input": "A rule has two exceptions and one of them is already among the kept entries",
-          "expected": "Both pairs are recorded in exceptions; the exception already kept is not added a second time and the other is added after the kept entries, outside max_results."
+          "expected": "Both pairs are recorded in exceptions; the exception already kept is not added a second time and the other is added after the kept entries, outside max_results, so exceptions_added is one."
         },
         {
           "input": "The exception is reached by the walk with a score below the threshold, or is cut by the count limit, while its rule is kept",
@@ -666,12 +781,12 @@
           "expected": "The one whose sources hold the latest spoken_at is kept; equal times keep the entry with the least id, so the result never depends on the order of the matches."
         },
         {
-          "input": "Both competing entries are the asker's own, or both have a source stated by the asker",
-          "expected": "The own-entry rule does not decide; the latest spoken_at decides, then the least id."
-        },
-        {
           "input": "The asker is unknown (Eligibility.user is None)",
           "expected": "No entry is the asker's own, so the latest spoken_at decides; a personal entry is not visible to such an asker in any case."
+        },
+        {
+          "input": "The asker's user id differs from a source's only in case",
+          "expected": "UserId equality ignores case, so the entry is the asker's own; no id is hashed or guessed."
         },
         {
           "input": "Only the losing entry of a competition matches the query",
@@ -679,23 +794,23 @@
         },
         {
           "input": "A chain of competing entries, A with B and B with C, where A and C are not linked",
-          "expected": "The three form one group and one entry is kept, the preferred of the three; this is a simplification that is recorded as an open question."
+          "expected": "The three form one group and one entry is kept, the preferred of the three; this is a simplification recorded as an open question."
         },
         {
-          "input": "A competing pair where one of the two is also the exception of a kept rule",
-          "expected": "The competition filter runs first, so a dropped exception is not added by the pairing, because the pairing reads only entries kept after the filter and the limits, and the exception is read from the edge, so it is added only if it is visible; if it is also the loser of a competition with a kept entry it is still added, and this is recorded as an open question."
-        },
-        {
-          "input": "An entry that is both the narrower end of an exception edge and a plain match",
+          "input": "An entry is both the narrower end of an exception edge and a plain match",
           "expected": "It is returned on its own score as an ordinary entry; being an exception is shown only through the pair."
         },
         {
           "input": "A very popular phrase reached by the walk that indexes many entries",
-          "expected": "All its edges are read in the one batch, as the reader returns them, and its entries compete as candidates; the trim to candidates keeps the highest scored. How much one read can return is not bounded here, and this is recorded as an open question."
+          "expected": "Its edges are read in the one batch and looked at only up to the edge budget; the entries reached compete as candidates and the walk adds at most candidates of them."
         },
         {
           "input": "Lookups for several phrases of one query",
-          "expected": "Each lookup gets its own walk, filter and result; the GraphView is shared by the lookups of the call, so a node read for one lookup is not read again for another."
+          "expected": "Each lookup gets its own walk, filter, budget and result; the GraphView is shared by the lookups of the call, so a node read for one lookup is not read again for another."
+        },
+        {
+          "input": "A store that has not been written to yet",
+          "expected": "The graph reads give no edges, nothing is walked or paired, and the result is s3's result."
         }
       ],
       "invariantsToPreserve": [
@@ -704,7 +819,7 @@
           "source": "c1"
         },
         {
-          "text": "The graph only indexes entries and is never written by a read; the walk and the pairing change nothing in the store.",
+          "text": "The search index only indexes entries and can be rebuilt from them; the walk and the pairing change nothing in the store.",
           "source": "c4"
         },
         {
@@ -714,47 +829,54 @@
       ]
     },
     "testStrategy": {
+      "testFramework": "pytest, with mypy for types, as the project already runs; test files named test_*.py under tests/, shared builders and fakes in plain modules beside them (project_builders.py, fake_embedder.py, protocol_checks.py), and the store contract module run against both stores through one fixture",
       "testLevels": [
         {
           "level": "unit",
           "purpose": "Prove each pure rule alone with small hand-built inputs: the reading of a word, the best-path walk over a fake graph, the pairing of exceptions, the preferred-only filter and the settings checks.",
           "subjects": [
-            "read_relationship: every group and type combination of L8, the history group winning, specializes with generalizes, negates alone, unknown bits, a word out of range",
-            "walk_meaning: one hop, several hops, best of two paths, a cycle, hop_factor 1, walk_depth 0, a history edge not followed, an index edge followed only from a phrase reached by a meaning edge, the per-hop bound of candidates, the number of reads",
-            "find_competitions and pair_exceptions: direction of the narrower end, a rule not kept, an exception that is itself kept, order of the pairs",
-            "filter_preferred: own entry first, latest spoken_at, least id, a chain of three, an entry not in the list, no asker, independence of the order of the inputs, the score and place the kept entry takes",
-            "RetrievalSettings: defaults come from the named constants, the ranges of walk_depth and hop_factor, the message names the field and not the value",
-            "GraphView: a node is read once, one reader call for the nodes not yet read, none when all were read"
+            "tests/test_relation_readings.py: read_relationship for every group and type combination, the history group winning, specializes with negates and generalizes with negates (the narrower end), specializes with generalizes, negates alone, same with negates as COMPETING, unknown bits, a word out of range",
+            "tests/test_walk.py: walk_meaning with one hop, several hops, the best of two paths, a higher walk score than the direct score, a cycle, hop_factor 1, walk_depth 0 with no read, a history edge not followed, an index edge followed only from a phrase and never from an entry to its phrases, candidates nodes per hop, a start of score zero or below not expanded, the number of reads (at most walk_depth plus one)",
+            "tests/test_walk.py: the edge budget stops the walk at the hop in progress, sets truncated, keeps the scores already reached, and gives the same entries for the same inputs whatever the order the reader returns nodes in",
+            "tests/test_walk.py: phrase_starts reads exactly one page of nearest phrases and one phrases read, drops a phrase of similarity zero or below and a phrase the graph does not return, and makes no read when asked with the walk off by its caller",
+            "tests/test_exceptions.py: find_competitions and pair_exceptions: direction of the narrower end, a rule not kept, an exception that is itself kept, a kept entry that is an exception whose rule is not kept, order of the pairs, once each",
+            "tests/test_preference.py: filter_preferred: own entry first, case-insensitive user match, latest spoken_at, least id, a chain of three, an entry not in the list, no asker, independence of the order of the inputs, the score and place the kept entry takes, and that scope is never read",
+            "tests/test_settings.py: RetrievalSettings defaults come from the named constants and the depth is 0, the ranges of walk_depth, hop_factor and walk_edge_budget, a boolean is refused, the message names the field and not the value",
+            "tests/test_graph_view.py: GraphView reads a node once, makes one reader call for the nodes not yet read, none when all were read, and counts reads",
+            "tests/test_retrieved.py: Retrieved checks exceptions_added against the entries and the ids of the pairs against the entries, and keeps its old shape when the new fields are omitted"
           ],
           "fixturesNeeded": [
-            "tests/fake_graph.py: a fake GraphReader built from a list of edges that counts its calls and applies an eligibility",
+            "tests/fake_graph.py: a fake GraphReader built from a list of edges that counts its calls, applies an eligibility and can return edges in a chosen order",
             "entry builders in tests/project_builders.py with sources of chosen users and times"
           ]
         },
         {
           "level": "integration",
-          "purpose": "Run Retrieval.retrieve with the fake search, graph and entries ports to prove the order of the steps and the numbers it reports.",
+          "purpose": "Run Retrieval.retrieve with the fake search, graph and entries ports to prove the order of the steps, the numbers it reports and the cost bounds.",
           "subjects": [
-            "a direct match, its meaning neighbour and a neighbour of the neighbour, with scores and the depth that stops the walk",
-            "a rule kept with its exception outside max_results and the threshold, with the pair named in exceptions",
-            "competing entries cut before the limits, so the loser takes no slot and is not counted as cut",
-            "only the loser matching, so the preferred entry is returned in its place",
-            "a path through an entry the asker may not see",
-            "several lookups sharing one GraphView",
-            "a failing port, so that nothing partial is returned"
+            "tests/test_retrieval.py: with the default settings (walk off) retrieve returns what s3 returns plus the filter and the pairing, and makes no phrase read and no walk read",
+            "tests/test_retrieval.py: with a depth set, a direct match, its meaning neighbour and a neighbour of the neighbour come back with the scores of the best path, and the depth stops the walk",
+            "tests/test_retrieval.py: the walk adds at most candidates entries that were not direct matches and does not count the rest as cut",
+            "tests/test_retrieval.py: a rule kept with its exception outside max_results and the threshold, the pair named in exceptions and exceptions_added counting it",
+            "tests/test_retrieval.py: competing entries cut before the limits, so the loser takes no slot and is not counted as cut; only the loser matching, so the preferred entry is returned in its place",
+            "tests/test_retrieval.py: a path through an entry the asker may not see, and an entry removed between the neighbour read and the entry read",
+            "tests/test_retrieval.py: several lookups sharing one GraphView, with the reads counted against the bounds of the contract (at most walk_depth plus two neighbour reads, two phrase reads and three entry reads for a lookup)",
+            "tests/test_retrieval.py: a failing port, so that nothing partial is returned for any lookup",
+            "tests/test_retrieval.py: walk_truncated is copied from the walk"
           ],
           "fixturesNeeded": [
-            "tests/fake_search.py from s3, extended with edges",
+            "tests/fake_search.py from s3, extended with edges and phrases",
             "an in-memory EntryLookup with eligibility"
           ]
         },
         {
           "level": "contract",
-          "purpose": "Hold the LanceDB store to the same reads the walk relies on, with the shared contract test of s1 that runs against the fake and the backend.",
+          "purpose": "Hold the in-memory and LanceDB stores to the same reads the walk relies on, with the shared contract test of s1.",
           "subjects": [
-            "neighbours returns the meaning edges of an entry and a phrase in both directions and leaves out an edge that touches an entry the asker may not see",
+            "tests/test_store_contract.py, graph section: neighbours returns the meaning edges of an entry and a phrase in both directions and leaves out an edge that touches an entry the asker may not see",
             "the word of an edge comes back unchanged, so that read_relationship reads what was written",
-            "an exception edge written with the exception as source reads back with the same ends"
+            "an exception edge written with the exception as source reads back with the same ends",
+            "phrases returns a phrase only when it leads to an entry the asker may see, which phrase_starts relies on"
           ],
           "fixturesNeeded": [
             "tests/test_store_contract.py from s1 and the LanceDB store opened in a temporary directory"
@@ -764,8 +886,8 @@
           "level": "unit",
           "purpose": "Keep the architecture rules and the pinned sets that this story touches.",
           "subjects": [
-            "tests/test_architecture.py: core/retrieval and core/common/relation_readings import no storage library and only the modules they may",
-            "tests/test_config.py: the names and defaults of the [retrieval] fields, with the two new fields and their refusals"
+            "tests/test_architecture.py: core/retrieval and core/common/relation_readings import no storage library and only the modules they may, and no thread or clock",
+            "tests/test_config.py: the names and defaults of the [retrieval] fields, with the three new fields and their refusals"
           ]
         }
       ],
@@ -776,7 +898,8 @@
             "tests/test_walk.py::test_walk_scores_entries_by_best_path_and_factor",
             "tests/test_walk.py::test_walk_stops_at_the_depth",
             "tests/test_walk.py::test_walk_does_not_follow_a_replacement",
-            "tests/test_walk.py::test_walk_makes_one_read_per_hop",
+            "tests/test_walk.py::test_walk_makes_at_most_depth_plus_one_reads",
+            "tests/test_walk.py::test_the_edge_budget_stops_the_walk_and_sets_truncated",
             "tests/test_retrieval.py::test_retrieve_returns_entries_reached_by_the_walk"
           ]
         },
@@ -801,368 +924,110 @@
         {
           "criterionId": "ac4",
           "provingTests": [
-            "tests/test_settings.py::test_walk_settings_default_to_the_named_constants",
+            "tests/test_settings.py::test_walk_settings_default_to_the_named_constants_and_the_walk_is_off",
             "tests/test_config.py::test_retrieval_walk_settings_are_read_from_the_file",
             "tests/test_config.py::test_retrieval_walk_settings_are_refused_out_of_range",
+            "tests/test_retrieval.py::test_with_default_settings_no_walk_read_is_made",
             "tests/test_walk.py::test_walk_uses_only_the_settings_it_is_given"
           ]
         }
-      ],
-      "testFramework": "pytest, with mypy for types, as the project already runs; test files named test_*.py under tests/, shared builders and fakes in plain modules beside them, and protocol checks through tests/protocol_checks.py"
+      ]
     },
     "alternativesConsidered": [
       {
         "id": "a1",
-        "name": "Pure walk, pairing and filter over the existing ports, with exceptions outside the count limit",
-        "oneLineSummary": "core/retrieval gains a walk, an exception pairing and a preferred-only filter that read the graph through GraphReader.neighbours and add no port.",
-        "approach": "A new pure module core/common/relation_readings.py reads a word into a reading (exception, refinement, competing, other meaning, history, index) with one stated direction. core/retrieval gains three pure steps, called in order inside Retrieval.retrieve after the direct matches of s3 are merged and before the limits: a walk, which takes the direct matches as its start, makes one batched neighbours read per hop over meaning edges (never history edges), scores each node reached by the best path of parent score times the hop factor, turns the phrases reached into entries through their index edges and EntryLookup.entries, and stops at the depth; a pairing, which finds for each entry kept the entries that limit it and adds them outside the count limit and the threshold, recording the pairs; and a filter, which for each entry that has a competing partner keeps only the preferred one of the pair (the asking user's own, then the latest spoken_at, then the id), giving it the best score of the pair and the place of the loser. The filter takes the competition as data, so module 6 can call the same function on merged results. A graph view caches neighbours for the call, so the pairing and the filter reuse the first read of the walk. RetrievalSettings gains walk_depth and hop_factor with checks; Retrieved gains an optional list of exception pairs. The depth and factor defaults are named constants in settings.py and the configuration can set both.",
+        "name": "Pure walk, pairing and filter over the existing ports; walk off by default and bounded per call",
+        "oneLineSummary": "core/retrieval gains a walk, an exception pairing and a preferred-only filter that read through GraphReader and EntryLookup, with walk depth 0 by default and a per-call edge budget.",
+        "approach": "A pure module core/common/relation_readings.py reads a relationship word into a reading and a narrower end. core/retrieval gains four pure steps run inside Retrieval.retrieve after s3's merge of the direct matches and before the limits: walk_meaning, which starts from the direct entries (scored by s3) and from the phrases of one page of EntrySearch.nearest_phrases that GraphReader.phrases returns, makes one batched neighbours read per hop over meaning edges only, scores each node by its best path (parent score times hop_factor), does not expand a node whose score is zero or below, expands at most candidates nodes per hop, stops at walk_depth or when the per-call edge budget is spent, and turns the phrases it reached into entries through their index edges; filter_preferred, which keeps one entry of each group of competing entries (the asking user's own, then the latest spoken_at, then the least id); and pair_exceptions, which adds the entries that limit the kept ones outside the count limit and the threshold. A GraphView caches reads for the call. RetrievalSettings gains walk_depth (default 0, walk off), hop_factor (default 0.5) and walk_edge_budget (default 500); Retrieved gains exceptions and walk_truncated. The quality story changes the defaults, or a user sets them, with no change of logic. s3's flow is not changed: the phrase starts are read by s4's own function from the same ports.",
         "pros": [
-          "No new port: both stores already implement what the walk reads",
-          "The walk, the pairing and the filter are pure and testable with a fake graph, and the stores cannot differ",
-          "An agent never gets a rule without its exception, because exceptions do not compete for slots",
-          "The filter is one function that module 6 can call on merged results",
-          "One read per hop, and the exception and competing reads cost nothing extra"
+          "Reuses the approved ports and adds none, so s2 and s3 are not reopened",
+          "Pure and testable with fakes; the same functions serve module 6 on merged results",
+          "Off by default as the HLD says, so nothing changes for a caller until depth is set",
+          "The edge budget and the node bound make the cost of a call finite and testable"
         ],
         "cons": [
-          "A result can be longer than max_results by its exceptions, which changes a postcondition of s3",
-          "Adds an optional field to Retrieved, a contract s3 owns",
-          "The best-path walk with re-scoring is more code than a single pass",
-          "The competing entries are found one level out from the entries kept, so a chain of three competing entries may not be resolved"
+          "Adds three settings fields and two fields to Retrieved, which s3 owns, so it needs a stated refinement of sc4",
+          "Reads one page of nearest phrases a second time for the walk when depth is above zero"
         ],
-        "costEstimate": "L"
+        "costEstimate": "M"
       },
       {
         "id": "a2",
-        "name": "Exceptions take result slots like any entry",
-        "oneLineSummary": "As a1, but the paired exception is only given a score and competes for the count limit.",
-        "approach": "As a1, with the walk and the filter the same, but an exception that limits an entry is not added outside the limits: it is scored (the rule's score times the factor) and ranked with every other entry, so the count limit and the threshold can cut it. Retrieved is unchanged, so s3's rule that no list is longer than max_results holds, and no pair list is added.",
+        "name": "Walk from direct entries only, no phrase starts",
+        "oneLineSummary": "The walk starts only from the entries s3 returned and follows entry-to-entry meaning edges.",
+        "approach": "The smallest walk: starts are the ranked entries of s3, and a hop follows only edges whose two ends are entries and that read as meaning. Phrase nodes are never starts and never walked, so no extra read of nearest phrases is needed and the walk needs nothing from the phrase search. The exception pairing and the preferred-only filter are as in a1, and the settings are the same.",
         "pros": [
-          "Keeps s3's postcondition and adds nothing to Retrieved",
-          "Fewer rules: one pass of limits for every entry"
+          "No second read of nearest phrases",
+          "Smallest surface; no phrase handling in the walk"
         ],
         "cons": [
-          "The rule can be returned and its exception cut, so an agent can act on a rule without its exception, which is the harm the story exists to prevent (violates ac2)",
-          "The caller cannot tell which entry limits which"
+          "Phrase-to-phrase meaning edges, which s2 stores and the review kept visible, are never used, so the search cannot reach an entry whose only relation to the query is through a related phrase",
+          "Fails the part of ac1 that speaks of direct matches in the search graph, where a phrase is a node"
         ],
-        "costEstimate": "M",
-        "reasonRejected": "Simplest on sc4 but fails the point of the story: a rule can come back without its exception, because the count limit or the threshold can cut the exception (violates ac2)."
+        "costEstimate": "S",
+        "reasonRejected": "Partial on ac1 and sc3: starting only from entries leaves out phrase nodes, so the phrase-to-phrase meaning edges that s2 stores are never used and an entry related to the query only through a related phrase is never reached."
       },
       {
         "id": "a3",
-        "name": "The walk runs inside the store as a port",
-        "oneLineSummary": "A new port method walks the edges in the backend and returns the entries reached with their scores.",
-        "approach": "EntrySearch gains a walk method that takes the start nodes, the depth and the factor, and each store repeats the hop reads and the best-path scoring inside itself, returning scored entries. core/retrieval keeps only the exception pairing, the filter and the limits.",
+        "name": "Exceptions take result slots like any entry",
+        "oneLineSummary": "As a1, but a paired exception is only scored and competes for the count limit.",
+        "approach": "The walk and the filter are as in a1. An exception that limits an entry is not added outside the limits: it is scored with the rule's score times the factor and ranked with every other entry, so the count limit and the threshold can cut it. Retrieved gets no exceptions field and s3's rule that no list is longer than max_results holds.",
         "pros": [
-          "One call from the retrieval package for the whole walk",
-          "A store could run the hops in one query if the library allows it"
+          "Leaves Retrieved and the length rule of s3 unchanged"
         ],
         "cons": [
-          "The walk is policy (best path, factor, depth) and would be written twice, in the in-memory store and in the LanceDB store, so they can differ",
-          "Puts retrieval rules in the backend package, against the rule that policy is pure in core/retrieval",
-          "The depth and factor reach the backend, so a change of defaults by the quality story touches it"
+          "A rule can come back without its exception when the limits cut the exception, which is what ac2 forbids"
         ],
-        "costEstimate": "M",
-        "reasonRejected": "Violates the rule that retrieval policy is pure in core/retrieval (k11): the walk would be written twice, in the fake and in the LanceDB store, and is partial on sc3, k7 and k10."
+        "costEstimate": "S",
+        "reasonRejected": "Violates ac2: a paired exception that competes for a result slot can be cut by the count limit or the threshold, so a rule can come back without its exception."
+      },
+      {
+        "id": "a4",
+        "name": "The walk runs inside the store as a port",
+        "oneLineSummary": "A new store method walks the edges in the backend and returns the entries reached with their scores.",
+        "approach": "EntrySearch gains a walk method taking the start nodes, depth and factor, and each store repeats the hop reads and the best-path scoring inside itself. core/retrieval keeps only the pairing, the filter and the limits.",
+        "pros": [
+          "The backend could scan edges in fewer round trips"
+        ],
+        "cons": [
+          "The scoring rule would be written twice, in the in-memory store and in the LanceDB store, against the rule that policy is pure in core/retrieval",
+          "Reopens a port that s2 and s3 own"
+        ],
+        "costEstimate": "L",
+        "reasonRejected": "Violates k11 and is partial on sc3 and sc4: the scoring rule would be written twice, in the in-memory store and in the LanceDB store, and a port owned by s2 and s3 would be reopened."
       }
     ],
     "chosenAlternative": "a1",
     "openQuestions": [
-      "HLD amendment. This LLD refines sc4, which s3 owns: it adds walk_depth and hop_factor to RetrievalSettings (the HLD sketch calls them walkDepth and hopFactor), adds an exceptions field to Retrieved, and relaxes s3's rule that no result is longer than max_results, so that a rule's exceptions come back outside the limit. It also fixes, for the first time, which end of an edge is the narrower one (the source of specializes), in a new module core/common/relation_readings.py that module 5, which writes the edges, must follow. These are recorded here as in the s1, s2 and s3 LLDs and no amendment is filed; the user decides whether to file one.",
-      "The shipped values of walk_depth and hop_factor are provisional. The requirement leaves them to the quality story's accuracy tests (depths from 0 up). The build sets MAX_WALK_DEPTH to 5, DEFAULT_WALK_DEPTH to 2 and DEFAULT_HOP_FACTOR to 0.5 as named constants in settings.py and says in a comment that they are provisional; the quality story replaces them without a change of logic.",
-      "s3's retrieve must hand its direct entry matches, and the phrases its phrase search matched, with their scores, to the walk. This changes s3's internal flow (it must keep the phrase matches instead of turning them straight into entries) and so touches a story this one does not own. The change is small and is made in the build of this story; if s3 is built first it needs a follow-up edit.",
-      "The HLD says a walk of depth d costs d neighbour reads. The walk costs at most d plus one (the phrases reached at the last hop must be turned into entries), and the competition and exception steps add one more read for the candidates not yet read, so d plus two, with at most three reads of entries by id. The HLD's performance line should be corrected when the amendment is filed.",
+      "HLD amendments. Step s5 of this run proposes storyBoundary.addConsumer of sc1 for s4, because s4 reads entries by id through EntryLookup.entries (added to sc1 by the draft AMD-2). It is a draft until the user decides. The HLD sc4 sketch also needs a clean-up: it names walkDepth and hopFactor, lists no walk budget, and says a walk of depth d costs d reads, where this LLD states at most d plus two neighbour reads for a lookup. This LLD refines sc4, which s3 owns: three settings fields and three Retrieved fields are added, and the rule that no result is longer than max_results is changed so that a rule's exceptions come back outside it.",
+      "Walk defaults. The walk is off by default (DEFAULT_WALK_DEPTH is 0), as the HLD says, so with defaults a search gets only s3's matches, the preferred-only filter and the exception pairing; ac4 says the defaults apply when the walk runs, and the quality story chooses the depth to switch on. DEFAULT_HOP_FACTOR (0.5) and DEFAULT_WALK_EDGE_BUDGET (500) are provisional named constants in settings.py, replaced by the quality story without a change of logic. MAX_WALK_DEPTH is 5.",
+      "The exact-name bonus of s3 (2) is part of an entry's start score, so a walk from an entry that matched by exact name gives its neighbours scores above the cosine scale. This is intended here, since naming a thing is the strongest match, and the quality story should test it.",
+      "The edge budget bounds what the walk looks at, not what one neighbour read returns: the port of s2 returns every edge at a node, so a very popular phrase makes one read large. Bounding the read needs a limit argument on GraphReader.neighbours, a change to a port s2 owns that is not designed here.",
       "A chain of competing entries (A with B, B with C) is treated as one group of which one entry is kept. Whether a chain should be resolved pairwise instead, and how an exception that is also the loser of a competition should be handled, is not settled by L14; the quality story's tests may show which is right.",
       "'Latest' in L14 is read as the greatest spoken_at of an entry's sources. L15, which says the same and adds that a repeated statement updates a last-said date, is Proposed, so no last-said date is modelled; if L15 is agreed, the preference reads that date instead.",
       "The walk follows an index edge only from a phrase to the entries it indexes, never from an entry to its phrases, because a shared phrase would otherwise give every entry that uses it the score of a match. Whether walking from an entry through its own phrases helps recall is for the quality story to measure.",
-      "How many edges one read can return is not bounded. A very popular phrase reached by the walk can return a large batch; the trim to candidates keeps the result small but not the read. A cap per node is not designed here.",
       "Where the dropped entries of a competition (Preferred.dropped) are recorded for the decision log of L16 is not designed here: this story returns the data and names no writer of the log.",
-      "Proving that every read of the walk goes through the visibility rule belongs to s5; this LLD relies on neighbours and entries leaving out what the asker may not see, and its contract tests only check that the reads the walk uses behave so."
-    ],
-    "erDefinition": {
-      "id": "s4-walk-exception-preference",
-      "narrative": "The result of one lookup holds entries and the pairs that tie an exception to the rule it limits; competitions say which entries are alternatives of one another, and a relationship is the reading of the word an edge carries.",
-      "classes": {
-        "Entry": {
-          "description": "A stored entry, here only as the thing a result, a pair or an edge points at.",
-          "attributes": {
-            "id": {
-              "description": "The entry's id.",
-              "range": "string",
-              "identifier": true,
-              "required": true
-            }
-          }
-        },
-        "Edge": {
-          "description": "One edge of the phrase graph, as sc3 defines it; its word is read, not changed, by this story.",
-          "attributes": {
-            "source": {
-              "description": "The node at the start of the edge; for an exception edge, the exception.",
-              "range": "string",
-              "required": true
-            },
-            "target": {
-              "description": "The node at the end of the edge; for an exception edge, the rule.",
-              "range": "string",
-              "required": true
-            },
-            "word": {
-              "description": "The 32-bit relationship word.",
-              "range": "integer",
-              "required": true
-            }
-          }
-        },
-        "Relationship": {
-          "description": "The reading of an edge's word.",
-          "attributes": {
-            "reading": {
-              "description": "One of INDEX, EXCEPTION, REFINEMENT, COMPETING, RELATED, HISTORY or NONE.",
-              "range": "string",
-              "required": true
-            },
-            "narrower": {
-              "description": "For an exception or a refinement, which end of the edge is narrower: SOURCE or TARGET; empty otherwise.",
-              "range": "string"
-            }
-          }
-        },
-        "ExceptionPair": {
-          "description": "An exception and the rule it limits; both appear in the entries of the same result.",
-          "attributes": {
-            "rule": {
-              "description": "The entry that is limited.",
-              "range": "Entry",
-              "required": true
-            },
-            "exception": {
-              "description": "The entry that limits the rule; it comes back with the rule.",
-              "range": "Entry",
-              "required": true
-            }
-          }
-        },
-        "Competition": {
-          "description": "Two entries that contradict each other at the same level; one of them is kept.",
-          "attributes": {
-            "first": {
-              "description": "The entry with the lesser id.",
-              "range": "Entry",
-              "required": true
-            },
-            "second": {
-              "description": "The other entry.",
-              "range": "Entry",
-              "required": true
-            }
-          }
-        },
-        "Retrieved": {
-          "description": "The result of one lookup, as s3 defines it, with the pairs added by this story.",
-          "attributes": {
-            "entries": {
-              "description": "The kept entries, then the exceptions that limit them.",
-              "range": "Entry",
-              "multivalued": true
-            },
-            "exceptions": {
-              "description": "Which entry limits which, among the returned entries; empty when none do.",
-              "range": "ExceptionPair",
-              "multivalued": true
-            },
-            "cut_by_count": {
-              "description": "How many matches the count limit cut.",
-              "range": "integer",
-              "required": true
-            },
-            "cut_by_score": {
-              "description": "How many matches the threshold cut.",
-              "range": "integer",
-              "required": true
-            }
-          }
-        },
-        "RetrievalSettings": {
-          "description": "The limits of a search, with the walk's depth and factor added.",
-          "attributes": {
-            "candidates": {
-              "description": "How many matches are fetched; never below max_results.",
-              "range": "integer",
-              "required": true
-            },
-            "max_results": {
-              "description": "How many entries are returned, not counting exceptions.",
-              "range": "integer",
-              "required": true
-            },
-            "min_score": {
-              "description": "The optional score threshold; empty when off.",
-              "range": "float"
-            },
-            "walk_depth": {
-              "description": "How many meaning edges a path may follow; 0 turns the walk off.",
-              "range": "integer",
-              "required": true
-            },
-            "hop_factor": {
-              "description": "What a score is multiplied by at each meaning edge; above 0 up to 1.",
-              "range": "float",
-              "required": true
-            }
-          }
-        }
-      }
-    },
-    "sequenceDefinition": {
-      "id": "s4-retrieve-with-walk",
-      "narrative": "For each lookup, retrieve takes the direct matches, walks the meaning edges one batched read per hop, resolves competing entries before the limits, applies the limits, and then adds the exceptions of the entries kept.",
-      "participants": [
-        {
-          "id": "retrieval",
-          "label": "Retrieval",
-          "description": "The pure retrieval step that runs the lookups in order."
-        },
-        {
-          "id": "view",
-          "label": "GraphView",
-          "description": "Caches the reads of the graph for one call."
-        },
-        {
-          "id": "graph",
-          "label": "GraphReader",
-          "description": "The sc3 port that returns the edges at a batch of nodes the asker may see."
-        },
-        {
-          "id": "entries",
-          "label": "EntryLookup",
-          "description": "The port that turns ids into visible active entries."
-        },
-        {
-          "id": "rules",
-          "label": "Walk and filters",
-          "description": "The pure steps walk_meaning, find_competitions, filter_preferred and pair_exceptions."
-        }
-      ],
-      "messages": [
-        {
-          "from": "retrieval",
-          "to": "rules",
-          "label": "walk_meaning(direct matches)",
-          "kind": "call",
-          "description": "Starts from the entries and phrases the search matched, with their scores."
-        },
-        {
-          "from": "rules",
-          "to": "view",
-          "label": "neighbours(frontier)",
-          "kind": "call",
-          "note": "once per hop, at most walk_depth plus one",
-          "description": "Asks for the edges at the nodes of the current hop."
-        },
-        {
-          "from": "view",
-          "to": "graph",
-          "label": "neighbours(nodes not yet read, eligibility)",
-          "kind": "call",
-          "description": "One batched read for the nodes not read before in the call."
-        },
-        {
-          "from": "graph",
-          "to": "view",
-          "label": "edges",
-          "kind": "return",
-          "description": "Edges that touch no entry the asker may not see."
-        },
-        {
-          "from": "view",
-          "to": "rules",
-          "label": "edges",
-          "kind": "return"
-        },
-        {
-          "from": "rules",
-          "to": "retrieval",
-          "label": "entries reached with best scores",
-          "kind": "return",
-          "description": "Each entry holds the greatest score of its paths."
-        },
-        {
-          "from": "retrieval",
-          "to": "entries",
-          "label": "entries(ids reached, eligibility)",
-          "kind": "call",
-          "description": "Turns the entry ids into entries; a missing id is dropped."
-        },
-        {
-          "from": "retrieval",
-          "to": "view",
-          "label": "neighbours(candidates)",
-          "kind": "call",
-          "description": "Reads the edges of the candidates not yet read, to find competitions and exceptions."
-        },
-        {
-          "from": "retrieval",
-          "to": "entries",
-          "label": "entries(partners of competitions)",
-          "kind": "call",
-          "description": "Fetches a competing partner that did not match, so the preferred one can be returned in its place."
-        },
-        {
-          "from": "retrieval",
-          "to": "rules",
-          "label": "filter_preferred(candidates, competitions, asking user)",
-          "kind": "call",
-          "description": "Keeps one entry of each group of competing entries before the limits are applied."
-        },
-        {
-          "from": "retrieval",
-          "to": "rules",
-          "label": "apply_limits, then pair_exceptions(kept, edges)",
-          "kind": "call",
-          "description": "The threshold and the count limit come first; the exceptions of the kept entries are paired after them."
-        },
-        {
-          "from": "retrieval",
-          "to": "entries",
-          "label": "entries(exceptions)",
-          "kind": "call",
-          "description": "Fetches the exceptions that are not already kept; they are added outside max_results."
-        }
-      ]
-    },
-    "companions": [
-      {
-        "kind": "diagram-mermaid",
-        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S004/er-model.html",
-        "title": "ER model"
-      },
-      {
-        "kind": "diagram-mermaid",
-        "relPath": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S004/sequence-diagram.html",
-        "title": "Sequence diagram"
-      }
+      "This story reads a second page of nearest phrases for the walk (one page, no paging), independent of s3's phrase path, which pages up to five pages. If s3's phrase matches were handed on instead, the extra read would go, but s3's flow would have to change; the build may merge the two reads if s3 is built first.",
+      "Retrieval.retrieve is s3's class: s4 adds steps to it. If s3 is built first its build needs a follow-up edit for the walk, the filter and the pairing; the order of the rollout phases (s3 in phase C, s4 in phase D) makes that the expected path.",
+      "Proving that every read of the walk goes through the visibility rule belongs to s5; this LLD relies on neighbours, phrases and entries leaving out what the asker may not see, and its contract tests only check that the reads the walk uses behave so.",
+      "Audit notes from step s8, graded partial: cd1 and dm1 because the new function names and new files are introduced by this story and cannot be in an earlier analysis, ep3 because the invariants cite requirement and convention anchors and no s4 code exists, and sbdry3 because the settings and Retrieved fields and the read count refine the HLD sketch of sc4."
     ]
   },
   "citations": [
     {
       "id": "c1",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#7-the-entry-and-its-scope"
+      "ref": "docs/REQUIREMENTS.md#7-service-and-storage"
     },
     {
       "id": "c3",
       "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#13-store"
+      "ref": "docs/REQUIREMENTS.md#5-querying"
     },
     {
       "id": "c4",
       "kind": "doc",
       "ref": "docs/REQUIREMENTS.md#14-linking-and-the-search-index"
-    },
-    {
-      "id": "c5",
-      "kind": "doc",
-      "ref": "docs/REQUIREMENTS.md#16-deployment"
     },
     {
       "id": "c6",
@@ -1203,11 +1068,6 @@
       "id": "c17",
       "kind": "code",
       "ref": "src/agent_pfc/core/common/entries.py"
-    },
-    {
-      "id": "c18",
-      "kind": "doc",
-      "ref": "docs/standalone/link-memory-rules-through-phrase-graph-E20261215701d0e62/SPEC.md"
     }
   ]
 }
