@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-8f710466-2745-4ef6-bdce-949b77fb61b3",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T06:50:51.449Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "a3fc13723899a2ea98281cb7160d9b4a5745a2a04be21987b587d899d8774508",
+        "at": "2026-12-22T06:50:51.450Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-1",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "storyBoundary.addConsumer",
+      "contractId": "sc2",
+      "consumer": "s2"
+    },
+    "rationale": "s2 reads every phrase and edge under an Eligibility and filters them with the visibility rule of sc2, but the HLD lists only s3, s5, s8 and s9 as consumers of sc2.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797922007903-j5zmb6",
+      "storyId": "s2",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T06:50:51.441Z"
+  },
+  "citations": []
+}

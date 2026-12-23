@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-63e65bb3-b6ff-48c7-a54d-55d97d629a12",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T09:51:47.753Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "e6f7f2f5cd131cc2cc3aff1512f8924b1dab9b8df6caffa8ac84ed04ab5065d3",
+        "at": "2026-12-22T09:51:47.753Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-5",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "sharedContract.fieldRemove",
+      "contractId": "sc5",
+      "fieldName": "deleteProject",
+      "breaking": true,
+      "migrationCue": "delete_project stays on ProjectStore, where s1 put it; s8 changes its return type to a DeletionResult and adds it to the LanceDB store. Maintenance keeps compact and last_compacted only; a caller of the HLD's Maintenance.deleteProject calls ProjectStore.delete_project instead."
+    },
+    "rationale": "The sc5 sketch puts deleteProject on Maintenance, but the approved s1 LLD keeps delete_project on ProjectStore and s8 builds it there, so the sketch no longer matches the stories. Removing it from the Maintenance sketch makes the HLD say what the approved designs do. The rest of sc5 (compact, CompactionResult, the rules) is refined by this LLD without a contract change.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797932860617-vpngu2",
+      "storyId": "s7",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T09:51:47.751Z"
+  },
+  "citations": []
+}

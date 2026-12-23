@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-6b10204a-864b-416e-8687-71d6b78b4cc9",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-23T04:11:13.450Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "76987d2b4df0547e2a57547a603191c2c50eee8564ca3213b25dab49cd426d49",
+        "at": "2026-12-23T04:11:13.450Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-8",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc1",
+      "method": {
+        "name": "ProjectStore.deleteProject",
+        "signature": "deleteProject(project: ProjectId, maxEntries?: number): DeletionResult",
+        "purpose": "Deletes a project's entries, history and search data in batches, each batch one short hold of the write lock, and returns the counts of the call."
+      }
+    },
+    "rationale": "The HLD sketches deleteProject(project): void on Maintenance (sc5), which draft AMD-5 removes because s1 keeps the method on ProjectStore. No contract then carries it. s8 changes it to take a batch size and return counts, since the store takes no recorder and the caller (module 6) records what was done, and since one long hold of the write lock would fail the indexer and compaction writes (requirements 0.16 V3 and V8). The sc1 contract is where the write protocols of ProjectStore are owned (s1), so the method is recorded there.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797998741617-ekugz2",
+      "storyId": "s8",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-23T04:11:13.445Z"
+  },
+  "citations": []
+}

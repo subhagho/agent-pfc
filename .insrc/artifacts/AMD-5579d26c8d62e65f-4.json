@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-df74c9c0-0378-4148-ad93-1bd8e8fa7c7f",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T09:42:33.107Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "b81b1973c4fb7da7c93358acb0055ac3f62450bc7aa16bd19520de524fc76f18",
+        "at": "2026-12-22T09:42:33.108Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-4",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc6",
+      "method": {
+        "name": "pinned",
+        "signature": "pinned(): EncoderFingerprint | null",
+        "purpose": "Return the embedding identity of the store's current generation, so a caller can compare it with the configured model before it calls replaceVectors."
+      }
+    },
+    "rationale": "sc6's sketch has only replaceVectors, and a caller that must decide whether a model change needs re-embedding has no way to read the pin; s6 adds pinned() and a result with counts to the contract it owns.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797932334787-uzxtwr",
+      "storyId": "s6",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T09:42:33.104Z"
+  },
+  "citations": []
+}

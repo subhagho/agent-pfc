@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-75f6b8d1-b47f-4d32-aeb7-d91aefdb7201",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T09:24:32.073Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "a670e2c08a78df08f2266fb417c8f969a2c9ee970c690c722da44ff6a2ef6e3b",
+        "at": "2026-12-22T09:24:32.073Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-3",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc2",
+      "method": {
+        "name": "require_mode_fits",
+        "signature": "require_mode_fits(settings: StoreSettings, holdsPersonal: boolean): void",
+        "purpose": "Refuse to open a directory that holds personal entries when the store mode does not accept them, so the store mode governs what may be opened as well as what may be written."
+      }
+    },
+    "rationale": "sc2 says the store mode is a setting and decides whether personal entries may be held, but its sketch has only the setting; s5 adds the pure rule that applies it when a directory is opened.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797931263943-hoq4qs",
+      "storyId": "s5",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T09:24:32.066Z"
+  },
+  "citations": []
+}

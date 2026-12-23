@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-91802307-0407-45a8-814e-c1e3d6c5ea31",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T09:09:50.833Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "c8aea2e025a5fe93293ce0cf3f6c4d465461866373d4e3473f153d9a540b0165",
+        "at": "2026-12-22T09:09:50.833Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-2",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc1",
+      "method": {
+        "name": "EntryLookup.entries",
+        "signature": "entries(ids: string[], eligibility: Eligibility): Entry[]",
+        "purpose": "Batch read of active entries by id under an eligibility, so the entries at the ends of index edges can be read in one call."
+      }
+    },
+    "rationale": "s3 needs a batch read of entries by id for the phrase path and s5 and later stories read the same way; the sc1 sketch has only entry(id).",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797930108115-6ee83n",
+      "storyId": "s3",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T09:09:50.829Z"
+  },
+  "citations": []
+}

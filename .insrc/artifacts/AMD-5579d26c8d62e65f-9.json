@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-8711cda5-bde2-4945-a199-44be4f10e9c5",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-23T04:37:24.110Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "94a38edfae5a218a56ef9f24da196952089e715ba421e514ed4e6b342cd734ff",
+        "at": "2026-12-23T04:37:24.111Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-9",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "storyBoundary.addConsumer",
+      "contractId": "sc3",
+      "consumer": "s9"
+    },
+    "rationale": "s9's prepare_index calls index_is_current and rebuild_from_entries of GraphReader, which s2 defines under sc3, but the HLD lists s9 as depending on sc1 and sc2 only. Recording s9 as a consumer of sc3 keeps the consumer list true.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1798000330038-hmwhhd",
+      "storyId": "s9",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-23T04:37:24.107Z"
+  },
+  "citations": []
+}

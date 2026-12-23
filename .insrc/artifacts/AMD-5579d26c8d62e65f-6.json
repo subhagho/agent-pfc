@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-ac40b6f0-3bba-437b-a4e7-c85c38bfe756",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T17:46:06.932Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "347db6cdaf6e2431123ece1795937f683280e52036ea6b48d2682a362c52bdf5",
+        "at": "2026-12-22T17:46:06.932Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-6",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "sharedContract.methodAdd",
+      "contractId": "sc5",
+      "method": {
+        "name": "tidyVersions",
+        "signature": "tidyVersions(table: string, keepVersionsMinutes: number): TidyResult",
+        "purpose": "Removes the old versions of one table in one hold of the write lock, so the work of compaction is split into short writes."
+      }
+    },
+    "rationale": "Requirements 0.16 V3 and V8 put compaction on its own thread, in batches, with the indexer thread's writes going ahead between batches. The sc5 sketch has one compact(now, purgeAfterDays?) call for the whole run, marked indexer thread only. s7 replaces it with compact(now, purgeAfterDays, maxEntries) for one batch, adds tidyVersions, recordCompaction, maintainedTables and lastCompacted, and keeps CompactionResult as the run's total. The sketch's 'indexer thread only' comments on sc5 and sc1 (and the HLD lines that compaction is called through the indexer thread) are superseded by requirements 0.16 and are corrected in the HLD clean-up. The draft AMD-5 (fieldRemove of deleteProject) stays as filed.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797961238818-b25tu6",
+      "storyId": "s7",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T17:46:06.927Z"
+  },
+  "citations": []
+}

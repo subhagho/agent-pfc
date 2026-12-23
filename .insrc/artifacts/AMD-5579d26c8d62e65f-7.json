@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "workflow": "design.epic",
+    "runId": "store-933cb9bb-0b54-4c64-81ea-b8853cd1204a",
+    "repoPath": "/Users/subhagho/work/projects/agent-pfc",
+    "createdAt": "2026-12-22T18:32:13.657Z",
+    "epicCreatedAt": "2026-12-21T11:40:46.537Z",
+    "elapsedMs": 0,
+    "repoIndexedAt": null,
+    "schemaVersion": 1,
+    "epicHash": "5579d26c8d62e65f",
+    "envelope": {
+      "description": "",
+      "references": [],
+      "attachments": []
+    },
+    "lifecycle": {
+      "status": "draft",
+      "revision": {
+        "number": 1,
+        "contentHash": "7c4a51acc905c073c4f1fb7eca65664b0bda612ca6c5532968d8afddc092ecb8",
+        "at": "2026-12-22T18:32:13.658Z",
+        "by": {
+          "id": "insrc:design.story",
+          "kind": "agent",
+          "properties": {}
+        }
+      },
+      "signoffs": []
+    },
+    "revision": 1
+  },
+  "body": {
+    "id": "AMD-5579d26c8d62e65f-7",
+    "epicSlug": "keep-memory-durable-searchable-store",
+    "hldBaseRunId": "wf-1797861148076-xr2ig4",
+    "amendment": {
+      "type": "storyBoundary.addConsumer",
+      "contractId": "sc1",
+      "consumer": "s4"
+    },
+    "rationale": "s4 reads entries by id through EntryLookup.entries (added to sc1 by the draft AMD-2) to turn the ids the walk, the competitions and the exceptions name into visible active entries, but the HLD lists only s2, s3, s5, s6, s7, s8 and s9 as consumers of sc1.",
+    "proposedBy": {
+      "workflow": "design.story",
+      "runId": "wf-1797963791068-21mc8l",
+      "storyId": "s4",
+      "stepId": "s5"
+    },
+    "proposedAt": "2026-12-22T18:32:13.652Z"
+  },
+  "citations": []
+}
