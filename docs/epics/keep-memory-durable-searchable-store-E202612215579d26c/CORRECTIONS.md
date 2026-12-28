@@ -11,12 +11,12 @@ no decision that is not already in an LLD.
 
 The corrections that the insrc amendment mechanism can express are filed as
 amendment records `AMD-5579d26c8d62e65f-1` to `-9` in `.insrc/artifacts/`. They
-are **not approved**, on purpose. Approving them folds them into the effective
-HLD and makes every approved LLD report stale against it, and the command that
-acknowledges that (`ack-stale`) is only in the insrc CLI, which is not working
-here. Approve them, and acknowledge the LLDs, when the CLI works and before the
-build starts. An amendment only appends a comment line to a contract sketch; it
-cannot rewrite the wording below, so this note stays after they are approved.
+were approved on 28 December 2026, once the insrc CLI worked again. Approving
+them folded them into the effective HLD and made every approved LLD report
+stale against it, so each of the nine LLDs was then acknowledged with
+`ack-stale` (a record in each LLD's change log). An amendment only appends a
+comment line to a contract sketch; it cannot rewrite the wording below, so this
+note stays after they are approved.
 
 ## 1. Writers and locks
 
@@ -54,13 +54,14 @@ cannot rewrite the wording below, so this note stays after they are approved.
 
 ## 4. Diagrams
 
-`er-model.html` and `component-dependency.html` in this folder, and the story
-diagram files in S002, S003, S004, S006 and S008, were drawn before the
-redesign and may show the old shapes. The LLDs govern. Story diagram files that
-are stale are listed in the cross-review notes and are to be removed or
-regenerated separately.
+`er-model.html` and `component-dependency.html` in this folder were drawn before
+the redesign and may show the old shapes. The LLDs govern. The stale story
+diagram files in S002, S003, S004, S006 and S008 were deleted; the LLD text is
+the design for those stories. S001 keeps its `er-model.html`.
 
 ## 5. Amendment records
+
+All nine are approved (28 December 2026).
 
 | Record | Proposal |
 | :--- | :--- |
