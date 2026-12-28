@@ -687,6 +687,8 @@ The shape of a1 for the records and rules, but the LanceDB store starts one inte
   - **resolved**: Proceed from the Story s1 LLD — User chose to keep the corrections note (CORRECTIONS.md, AMD-2/5/8 approved) rather than rewrite the approved HLD. _(2026-12-28T06:52:10.110Z)_
 - `q41555451` — The HLD still says in its sc1 sketch that apply is called only by the indexer thread, and names the compaction call through the indexer thread (the s7 boundary line, sc5 and the durability line). Requirements 0.16 V3 and V8 supersede both and this LLD follows the requirements; the HLD text is to be corrected in the HLD clean-up after the story re-runs, and s7's run records the compaction part.
   - **resolved**: Proceed with the story re-runs — User chose to proceed; CORRECTIONS.md section 1 records the apply and compaction wording. The story re-runs are done. _(2026-12-28T06:53:18.774Z)_
+- `qec5aa519` — A write that waits longer than write_wait_seconds (60 by default) fails and is repeated by its caller. s6's replace-all holds the lock for its whole run and so can outlast the limit for a waiting write; s6 and s7 size their own holds, and the limit is a setting that can be raised.
+  - **resolved**: Keep the default and rely on retries — User chose to keep the 60-second default; s6 and s7 size their own holds and the setting can be raised. _(2026-12-28T06:54:18.818Z)_
 
 ## Citations
 
