@@ -33,6 +33,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "core.machine_user": frozenset({"core.common", "core.utils"}),
     "core.models": frozenset({"core.common", "core.utils"}),
     "core.runtime": frozenset({"core.common", "core.utils"}),
+    "core.store_lancedb": frozenset({"core.common", "core.utils"}),
 }
 
 # Packages that only group other packages: their __init__ holds only a docstring.
@@ -511,11 +512,58 @@ def test_allowed_examples_include_namespaces_and_acyclic_modules() -> None:
 
 # The libraries that run a model or keep the store. Only their backends may import them.
 # This enforces the imports only, not the names a module may mention.
-BACKEND_LIBRARIES = ("llama_cpp", "lancedb")
+BACKEND_LIBRARIES = ("llama_cpp", "lancedb", "pyarrow")
 # The modules that may import llama_cpp, as two modules may import httpx.
 LLAMA_EMBEDDER = f"{ROOT}.core.runtime.llama_embedder"
 LLAMA_INFERENCE = f"{ROOT}.core.runtime.llama_inference"
 LLAMA_BACKENDS = (LLAMA_EMBEDDER, LLAMA_INFERENCE)
+# The package that may import lancedb and pyarrow, with everything below it.
+STORE_BACKEND = f"{ROOT}.core.store_lancedb"
+STORE_LIBRARIES = ("lancedb", "pyarrow")
+
+
+def backend_violations(module: str, source: str) -> list[str]:
+    """The backend libraries `source` imports that `module` may not."""
+    return [
+        f"{module} imports {library}"
+        for library in BACKEND_LIBRARIES
+        if _imports(source, library)
+        and not (library == "llama_cpp" and module in LLAMA_BACKENDS)
+        and not (library in STORE_LIBRARIES and _within(module, STORE_BACKEND))
+    ]
+
+
+def test_backend_libraries_hold_llama_cpp_lancedb_and_pyarrow() -> None:
+    assert BACKEND_LIBRARIES == ("llama_cpp", "lancedb", "pyarrow")
+    assert set(STORE_LIBRARIES) <= set(BACKEND_LIBRARIES)
+
+
+def test_only_store_lancedb_may_import_lancedb_or_pyarrow() -> None:
+    assert STORE_BACKEND in _source_modules()
+    assert "core.store_lancedb" in ALLOWED
+    for library in STORE_LIBRARIES:
+        for source in (f"import {library}", f"from {library} import Thing"):
+            # Anywhere in the store package is allowed ...
+            for module in (STORE_BACKEND, f"{STORE_BACKEND}.keys"):
+                assert backend_violations(module, source) == [], (module, source)
+            # ... and anywhere else is refused, the model runtime included.
+            for module in (
+                f"{ROOT}.core.common.storage",
+                f"{ROOT}.core.utils.files",
+                f"{ROOT}.core.runtime.factory",
+                LLAMA_EMBEDDER,
+                f"{ROOT}.core.models.store",
+                f"{ROOT}.core.store_lancedbx.keys",
+            ):
+                assert backend_violations(module, source) == [
+                    f"{module} imports {library}"
+                ], (module, source)
+    # The store package does not gain llama_cpp, and the runtime does not gain the store's.
+    assert backend_violations(f"{STORE_BACKEND}.keys", "import llama_cpp")
+    assert not backend_violations(LLAMA_INFERENCE, "import llama_cpp")
+    # The store package follows the import table like any other package.
+    assert ALLOWED["core.store_lancedb"] == {"core.common", "core.utils"}
+    assert violations(f"{STORE_BACKEND}.keys", f"import {ROOT}.core.models")
 
 
 def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> None:
@@ -534,11 +582,9 @@ def test_no_module_of_the_core_imports_a_model_runtime_or_store_library() -> Non
     ):
         assert f"{core}.{new}" in modules, new
     importing = [
-        f"{module} imports {library}"
+        found
         for module, source in modules.items()
-        for library in BACKEND_LIBRARIES
-        if _imports(source, library)
-        and not (library == "llama_cpp" and module in LLAMA_BACKENDS)
+        for found in backend_violations(module, source)
     ]
     assert importing == []
 
@@ -698,6 +744,7 @@ def test_the_contract_modules_import_only_core_utils_no_http_file_or_backend() -
         "from os import path",
         "import llama_cpp",
         "import lancedb",
+        "import pyarrow",
         "data = open('x').read()",
         "mod = __import__('socket')",
         "eval('1')",
@@ -746,6 +793,8 @@ def test_the_earlier_stories_suite_still_passes_with_the_contract_modules() -> N
         "core.runtime",
         # Added by user identity, whose machine-user provider reads the system.
         "core.machine_user",
+        # Added by the store, the one package that may import lancedb and pyarrow.
+        "core.store_lancedb",
     }
     # And the real tree, the contract modules included, follows the table.
     assert _contract_modules()
