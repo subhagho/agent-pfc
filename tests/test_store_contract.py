@@ -8,7 +8,7 @@ import itertools
 from collections.abc import Callable
 from dataclasses import fields, replace
 from pathlib import Path
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 import pytest
 from failure_checks import assert_invalid
@@ -22,6 +22,7 @@ from test_change_rules import (
 )
 from test_entries import PROJECT, SOURCE, make
 
+from agent_pfc.core.common.change_rules import change_key
 from agent_pfc.core.common.entries import (
     Entry,
     EntryStatus,
@@ -44,9 +45,28 @@ class ContractStore(EntryWriter, EntryLookup, Protocol):
 
 # A factory makes a store in an empty folder for the settings it is given.
 StoreFactory = Callable[[Path, StoreSettings], ContractStore]
+# What a store holds as the change that retired an entry: not a member of the
+# protocols, so each store says how to read it.
+RetiredByReader = Callable[[ContractStore, str], str | None]
 
-FACTORIES: list[tuple[str, StoreFactory]] = [
-    ("memory", lambda folder, settings: MemoryStore(settings)),
+
+class Backend(NamedTuple):
+    name: str
+    factory: StoreFactory
+    retired_by: RetiredByReader
+
+
+def _memory_retired_by(store: ContractStore, entry_id: str) -> str | None:
+    assert isinstance(store, MemoryStore)
+    return store._entries[entry_id].retired_by
+
+
+FACTORIES: list[Backend] = [
+    Backend(
+        "memory",
+        lambda folder, settings: MemoryStore(settings),
+        _memory_retired_by,
+    ),
 ]
 
 OTHER_PROJECT = ProjectId("p-2")
@@ -54,11 +74,15 @@ LONE_SURROGATE = "user\ud800x"
 USERS = ("ns:Alice", "Alice", LONE_SURROGATE)
 
 
-@pytest.fixture(
-    params=[factory for _, factory in FACTORIES], ids=[name for name, _ in FACTORIES]
-)
+@pytest.fixture(params=FACTORIES, ids=[backend.name for backend in FACTORIES])
+def backend(request: pytest.FixtureRequest) -> Backend:
+    backend: Backend = request.param
+    return backend
+
+
+@pytest.fixture
 def new_store(
-    request: pytest.FixtureRequest, tmp_path: Path
+    backend: Backend, tmp_path: Path
 ) -> Callable[[StoreMode], ContractStore]:
     """Makes a store in the mode given; each call in its own folder."""
     counter = itertools.count()
@@ -66,8 +90,7 @@ def new_store(
     def build(mode: StoreMode = StoreMode.LOCAL) -> ContractStore:
         folder = tmp_path / f"store-{next(counter)}"
         folder.mkdir()
-        store: ContractStore = request.param(folder, StoreSettings(mode=mode))
-        return store
+        return backend.factory(folder, StoreSettings(mode=mode))
 
     return build
 
@@ -150,7 +173,7 @@ def test_added_entry_found_by_id(
 
 
 def test_refusal_changes_nothing(
-    new_store: Callable[[StoreMode], ContractStore],
+    new_store: Callable[[StoreMode], ContractStore], backend: Backend
 ) -> None:
     store = new_store(StoreMode.SERVER)
     original = scoped("e-1", key(Reach.PROJECT))
@@ -179,6 +202,8 @@ def test_refusal_changes_nothing(
                 for entry_id in named
             ),
             store.checkpoint("claude", "s-1"),
+            # Who retired the entries: a refusal does not rewrite it.
+            tuple(backend.retired_by(store, entry_id) for entry_id in ("e-1", "e-2")),
         )
 
     before = state()
@@ -226,7 +251,7 @@ def test_refusal_changes_nothing(
 
 
 def test_retirement_changes_only_retirement_fields(
-    new_store: Callable[[StoreMode], ContractStore],
+    new_store: Callable[[StoreMode], ContractStore], backend: Backend
 ) -> None:
     store = new_store(StoreMode.LOCAL)
     original = make(id="e-1")
@@ -243,6 +268,9 @@ def test_retirement_changes_only_retirement_fields(
     assert changed == {"status", "retired_at", "replaced_by"}
     assert retired.status is EntryStatus.RETIRED
     assert (retired.retired_at, retired.replaced_by) == (RETIRED_AT, "e-2")
+    # The change that retired it is recorded, and the entry that was not retired has none.
+    assert backend.retired_by(store, "e-1") == change_key(checkpoint(3))
+    assert backend.retired_by(store, "e-2") is None
 
 
 def test_retired_entry_not_in_active_entries(
