@@ -34,7 +34,12 @@ from agent_pfc.core.common.entries import (
     Source,
 )
 from agent_pfc.core.common.projects import Eligibility
-from agent_pfc.core.common.storage import ChangeStatus, EntryLookup, EntryWriter
+from agent_pfc.core.common.storage import (
+    Addition,
+    ChangeStatus,
+    EntryLookup,
+    EntryWriter,
+)
 from agent_pfc.core.common.store_mode import StoreMode, StoreSettings
 from agent_pfc.core.common.users import UserId
 
@@ -45,27 +50,28 @@ class ContractStore(EntryWriter, EntryLookup, Protocol):
 
 # A factory makes a store in an empty folder for the settings it is given.
 StoreFactory = Callable[[Path, StoreSettings], ContractStore]
-# What a store holds as the change that retired an entry: not a member of the
-# protocols, so each store says how to read it.
-RetiredByReader = Callable[[ContractStore, str], str | None]
+# The keys of the changes that wrote and that retired an entry, in that order. They
+# are not members of the protocols, so each store says how to read them.
+KeysReader = Callable[[ContractStore, str], tuple[str, str | None]]
 
 
 class Backend(NamedTuple):
     name: str
     factory: StoreFactory
-    retired_by: RetiredByReader
+    keys: KeysReader
 
 
-def _memory_retired_by(store: ContractStore, entry_id: str) -> str | None:
+def _memory_keys(store: ContractStore, entry_id: str) -> tuple[str, str | None]:
     assert isinstance(store, MemoryStore)
-    return store._entries[entry_id].retired_by
+    stored = store._entries[entry_id]
+    return stored.written_by, stored.retired_by
 
 
 FACTORIES: list[Backend] = [
     Backend(
         "memory",
         lambda folder, settings: MemoryStore(settings),
-        _memory_retired_by,
+        _memory_keys,
     ),
 ]
 
@@ -202,8 +208,8 @@ def test_refusal_changes_nothing(
                 for entry_id in named
             ),
             store.checkpoint("claude", "s-1"),
-            # Who retired the entries: a refusal does not rewrite it.
-            tuple(backend.retired_by(store, entry_id) for entry_id in ("e-1", "e-2")),
+            # Which changes wrote and retired the entries: a refusal rewrites neither.
+            tuple(backend.keys(store, entry_id) for entry_id in ("e-1", "e-2")),
         )
 
     before = state()
@@ -241,6 +247,13 @@ def test_refusal_changes_nothing(
             replace(addition("e-5"), entry=personal), addition("e-7"), start=3, end=4
         ),
     }
+    # An addition that is not active is refused when it is made, so no change can
+    # carry it to a store.
+    retired_entry = original.with_retirement(RETIRED_AT)
+    assert_invalid(
+        "entry",
+        lambda: Addition(entry=retired_entry, vector=addition("e-1").vector),
+    )
     for field, given in refused.items():
         assert_invalid(
             field.split(" ")[0], lambda given=given: store.apply(given)  # type: ignore[misc]
@@ -268,9 +281,13 @@ def test_retirement_changes_only_retirement_fields(
     assert changed == {"status", "retired_at", "replaced_by"}
     assert retired.status is EntryStatus.RETIRED
     assert (retired.retired_at, retired.replaced_by) == (RETIRED_AT, "e-2")
-    # The change that retired it is recorded, and the entry that was not retired has none.
-    assert backend.retired_by(store, "e-1") == change_key(checkpoint(3))
-    assert backend.retired_by(store, "e-2") is None
+    # The source keeps the case of the user who said it (UserId == lower-cases).
+    assert repr(retired.sources) == repr(original.sources)
+    # The change that retired it is recorded and the one that wrote it is kept; the
+    # entry that was not retired has no retiring change.
+    wrote, retired = change_key(checkpoint(2)), change_key(checkpoint(3))
+    assert backend.keys(store, "e-1") == (wrote, retired)
+    assert backend.keys(store, "e-2") == (retired, None)
 
 
 def test_retired_entry_not_in_active_entries(
