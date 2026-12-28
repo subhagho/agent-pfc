@@ -20,7 +20,7 @@ from test_change_rules import (
     checkpoint,
     other_identity_addition,
 )
-from test_entries import PROJECT, make
+from test_entries import PROJECT, SOURCE, make
 
 from agent_pfc.core.common.entries import (
     Entry,
@@ -30,6 +30,7 @@ from agent_pfc.core.common.entries import (
     Retirement,
     Scope,
     ScopeKey,
+    Source,
 )
 from agent_pfc.core.common.projects import Eligibility
 from agent_pfc.core.common.storage import ChangeStatus, EntryLookup, EntryWriter
@@ -72,7 +73,13 @@ def new_store(
 
 
 def scoped(entry_id: str, key: ScopeKey) -> Entry:
-    return make(id=entry_id, scope=Scope(key=key, reason="For the contract."))
+    """An entry of the scope, said by the user the scope names, as detected."""
+    speaker = key.user or UserId("Sam-MixedCase")
+    return make(
+        id=entry_id,
+        scope=Scope(key=key, reason="For the contract."),
+        sources=(Source(**(SOURCE | {"stated_by": speaker})),),
+    )
 
 
 def key(
@@ -145,33 +152,69 @@ def test_refusal_changes_nothing(
     new_store: Callable[[StoreMode], ContractStore],
 ) -> None:
     store = new_store(StoreMode.SERVER)
-    assert store.apply(change(addition("e-1"), end=2)).status is ChangeStatus.APPLIED
+    original = scoped("e-1", key(Reach.PROJECT))
+    assert store.apply(
+        change(replace(addition("e-1"), entry=original), addition("e-2"), end=2)
+    ).status is ChangeStatus.APPLIED
+    store.apply(
+        change(
+            retirements=(Retirement(entry_id="e-2", retired_at=RETIRED_AT),),
+            start=2,
+            end=3,
+        )
+    )
     view = sees()
+    named = ("e-1", "e-2", "e-5", "e-6", "e-7")
 
-    def state() -> tuple[object, object, object]:
+    def state() -> tuple[object, ...]:
         return (
             store.active_entries(view),
-            store.entry("e-1", view),
+            tuple(store.entry(entry_id, view) for entry_id in named),
             store.checkpoint("claude", "s-1"),
         )
 
     before = state()
     personal = scoped("e-5", key(Reach.PROJECT, user="Alice"))
-    refused = {
-        "entries.id": change(addition("e-1"), start=2, end=3),
-        "vector.fingerprint": change(other_identity_addition("e-6"), start=2, end=3),
-        "retirements.entry_id": change(
-            retirements=(Retirement(entry_id="missing", retired_at=RETIRED_AT),),
-            start=2,
-            end=3,
+    overwrite = replace(
+        addition("e-1"),
+        entry=replace(
+            original,
+            scope=Scope(key=key(Reach.PROJECT), reason="Another reason, to overwrite."),
         ),
-        "entry.scope": change(replace(addition("e-5"), entry=personal), start=2, end=3),
+    )
+    refused = {
+        # Each is refused whole: the valid addition it carries is not stored either.
+        "entries.id": change(overwrite, addition("e-7"), start=3, end=4),
+        "vector.fingerprint": change(
+            other_identity_addition("e-6"),
+            other_identity_addition("e-7"),
+            start=3,
+            end=4,
+        ),
+        "retirements.entry_id": change(
+            addition("e-7"),
+            retirements=(Retirement(entry_id="missing", retired_at=RETIRED_AT),),
+            start=3,
+            end=4,
+        ),
+        # An entry another change retired is not retired again.
+        "retirements.entry_id retired": change(
+            addition("e-7"),
+            retirements=(Retirement(entry_id="e-2", retired_at=RETIRED_AT),),
+            start=3,
+            end=4,
+        ),
+        "entry.scope": change(
+            replace(addition("e-5"), entry=personal), addition("e-7"), start=3, end=4
+        ),
     }
     for field, given in refused.items():
-        assert_invalid(field, lambda given=given: store.apply(given))  # type: ignore[misc]
+        assert_invalid(
+            field.split(" ")[0], lambda given=given: store.apply(given)  # type: ignore[misc]
+        )
         assert state() == before, field
-    assert store.entry("e-5", sees(user="Alice")) is None
-    assert store.entry("e-6", view) is None
+    assert store.entry("e-1", view) == original
+    assert store.checkpoint("claude", "s-1") == checkpoint(3)
 
 
 def test_retirement_changes_only_retirement_fields(
@@ -286,12 +329,17 @@ def test_user_id_round_trips_exactly(
                 # Found for the same user in any case, and as detected.
                 assert found is not None and found.scope.key.user is not None
                 assert found.scope.key.user.value == user
-                assert found.sources[0].stated_by == entry.sources[0].stated_by
+                # UserId compares in lower case, so compare the text itself.
+                assert found.sources[0].stated_by.value == user
             else:
                 assert found is None
         # Another user, and nobody, do not see it.
         assert store.entry(entry.id, sees(user="bob")) is None
         assert store.entry(entry.id, sees()) is None
+    # An entry of a project scope keeps the case of the user who said it.
+    kept = store.entry(entries["project"].id, sees())
+    assert kept is not None
+    assert kept.sources[0].stated_by.value == "Sam-MixedCase"
     # Alice and ns:Alice are two users.
     only_alice = store.entry(entries["personal-ns:Alice"].id, sees(user="Alice"))
     assert only_alice is None
