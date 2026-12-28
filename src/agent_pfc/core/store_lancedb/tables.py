@@ -16,6 +16,17 @@ PROJECTS = "projects"
 STORE_META = "store_meta"
 TABLE_NAMES = (ENTRIES, TERMS, HISTORY, CHECKPOINTS, PROJECTS, STORE_META)
 
+# The columns that identify a row of each table: a write that replaces a row
+# merges on these, and no two rows of a table share them.
+TABLE_KEYS: dict[str, tuple[str, ...]] = {
+    ENTRIES: ("id",),
+    TERMS: ("entry_id", "term_key"),
+    HISTORY: ("id",),
+    CHECKPOINTS: ("agent", "session_id"),
+    PROJECTS: ("id",),
+    STORE_META: ("key",),
+}
+
 # The format of the stored records and of the folder, written to store_meta.
 FORMAT = 1
 

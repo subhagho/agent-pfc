@@ -183,6 +183,22 @@ def test_table_shapes_have_the_stated_columns_and_a_null_vector() -> None:
     )
     assert tables.FORMAT == 1
 
+    # The key of each table is a set of its own columns, none of them null; terms
+    # are keyed by the entry and the term together.
+    schemas_by_table = {
+        tables.ENTRIES: tables.entries_schema(8, "float32"),
+        tables.TERMS: tables.terms_schema(8, "float32"),
+        tables.HISTORY: tables.history_schema(),
+        tables.CHECKPOINTS: tables.checkpoints_schema(),
+        tables.PROJECTS: tables.projects_schema(),
+        tables.STORE_META: tables.store_meta_schema(),
+    }
+    assert set(tables.TABLE_KEYS) == set(tables.TABLE_NAMES) == set(schemas_by_table)
+    assert tables.TABLE_KEYS[tables.TERMS] == ("entry_id", "term_key")
+    for name, key_columns in tables.TABLE_KEYS.items():
+        for column in key_columns:
+            assert schemas_by_table[name].field(column).nullable is False
+
     # The vector column takes a null, and a vector of the pinned size.
     schema = tables.entries_schema(2, "float32")
     row = entry_row(make(), written_by="w", retired_by=None)
