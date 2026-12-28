@@ -1,0 +1,75 @@
+"""A fair lock that blocks for a limited time, for the one writer of a store.
+
+It knows nothing of stores and does no input or output. Waiters go ahead in the
+order they asked, a holder that asks again queues behind the waiters already
+there, and a waiter past its limit leaves the queue without holding anything.
+"""
+
+import threading
+from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
+from time import monotonic
+
+from agent_pfc.core.utils.failures import Failure, FailureKind
+
+# What a failure names, so a caller can tell which lock it waited for.
+_NAME = "store.writer"
+
+
+class WriteLock:
+    """One lock, first come first served, with a wait limit; not re-entrant."""
+
+    def __init__(self) -> None:
+        self._condition = threading.Condition()
+        # Tickets of the waiters, in the order they asked.
+        self._queue: deque[object] = deque()
+        self._holder: int | None = None
+
+    @property
+    def waiting(self) -> int:
+        """How many callers are waiting for their turn."""
+        with self._condition:
+            return len(self._queue)
+
+    @contextmanager
+    def hold(self, timeout_seconds: float) -> Iterator[None]:
+        """The caller is the only holder inside; leaving, however, releases it."""
+        self._acquire(timeout_seconds)
+        try:
+            yield
+        finally:
+            self._release()
+
+    def _acquire(self, timeout_seconds: float) -> None:
+        caller = threading.get_ident()
+        deadline = monotonic() + timeout_seconds
+        ticket = object()
+        with self._condition:
+            if self._holder == caller:
+                raise Failure(
+                    FailureKind.BACKEND_FAILED,
+                    f"{_NAME} is held by this thread, and the lock is not re-entrant",
+                )
+            self._queue.append(ticket)
+            try:
+                # The turn is checked before the limit, so a turn that comes
+                # together with the limit is taken and not lost.
+                while self._holder is not None or self._queue[0] is not ticket:
+                    remaining = deadline - monotonic()
+                    if remaining <= 0:
+                        raise Failure(
+                            FailureKind.BACKEND_FAILED,
+                            f"{_NAME} was not free within the wait limit",
+                        )
+                    self._condition.wait(remaining)
+                self._holder = caller
+            finally:
+                self._queue.remove(ticket)
+                # A waiter that left may have been the one the others waited for.
+                self._condition.notify_all()
+
+    def _release(self) -> None:
+        with self._condition:
+            self._holder = None
+            self._condition.notify_all()
