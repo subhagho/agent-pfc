@@ -7,6 +7,7 @@ import pyarrow as pa  # type: ignore[import-untyped,unused-ignore]
 import pytest
 from test_entries import PROJECT, SOURCE, make
 
+from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.entries import (
     Entry,
     Reach,
@@ -15,11 +16,16 @@ from agent_pfc.core.common.entries import (
     Source,
 )
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.projects import Project, Registration
 from agent_pfc.core.common.users import UserId
 from agent_pfc.core.store_lancedb import tables
 from agent_pfc.core.store_lancedb.keys import exact_key, safe_key
 from agent_pfc.core.store_lancedb.records import (
+    checkpoint_row,
+    decode_checkpoint,
     decode_entry,
+    decode_project,
+    project_row,
     entry_json,
     entry_row,
     scope_columns,
@@ -284,3 +290,36 @@ def test_a_real_record_is_refused_when_its_json_is_not_strict() -> None:
             decode_entry(broken)
         assert raised.value.kind is FailureKind.BACKEND_FAILED
         assert raised.value.message.startswith("entry_json ")
+
+
+def test_checkpoints_and_projects_round_trip_and_refuse_a_bad_record() -> None:
+    checkpoint = Checkpoint(
+        agent="claude",
+        session_id="s-1",
+        file="/logs/s.jsonl",
+        position=3,
+        last_message_id="m-3",
+        last_message_at="2026-11-26T09:30:00Z",
+    )
+    project = Project(
+        id=PROJECT,
+        registrations=(Registration(path="/work/p", repo_id="r-1"),),
+        active=False,
+    )
+    row = checkpoint_row(checkpoint)
+    assert (row["agent"], row["session_id"]) == ("claude", "s-1")
+    assert row["checkpoint_json"].isascii()
+    assert decode_checkpoint(row["checkpoint_json"]) == checkpoint
+    stored = project_row(project)
+    assert (stored["id"], stored["active"]) == ("p-1", False)
+    assert stored["project_json"].isascii()
+    assert decode_project(stored["project_json"]) == project
+    for decode, column, text in (
+        (decode_checkpoint, "checkpoint_json", project_row(project)["project_json"]),
+        (decode_project, "project_json", checkpoint_row(checkpoint)["checkpoint_json"]),
+        (decode_checkpoint, "checkpoint_json", "not json"),
+    ):
+        with pytest.raises(Failure) as raised:
+            decode(text)
+        assert raised.value.kind is FailureKind.BACKEND_FAILED
+        assert raised.value.message.startswith(f"{column} ")

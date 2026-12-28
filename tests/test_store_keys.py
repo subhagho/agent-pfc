@@ -11,6 +11,7 @@ from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Eligibility
 from agent_pfc.core.common.users import UserId
 from agent_pfc.core.store_lancedb.keys import (
+    checkpoint_filter,
     exact_key,
     id_filter,
     key_text,
@@ -138,3 +139,22 @@ def test_id_filter_doubles_quotes_selects_nothing_for_an_empty_list_and_refuses_
     assert_invalid("ids", lambda: id_filter(["a/b"]))
     assert_invalid("ids", lambda: id_filter(["a", ""]))
     assert_invalid("ids", lambda: id_filter(["x'; DROP|"]))
+
+
+def test_checkpoint_filter_selects_one_session_and_refuses_a_non_identifier() -> None:
+    connection = sqlite3.connect(":memory:")
+    connection.execute("CREATE TABLE checkpoints (agent TEXT, session_id TEXT)")
+    pairs = [("claude", "s-1"), ("claude", "s-2"), ("codex", "s-1"), ("it's", "s-1")]
+    connection.executemany("INSERT INTO checkpoints VALUES (?, ?)", pairs)
+
+    def selected(agent: str, session: str) -> list[tuple[str, str]]:
+        found = connection.execute(
+            f"SELECT agent, session_id FROM checkpoints WHERE {checkpoint_filter(agent, session)}"
+        )
+        return list(found)
+
+    assert selected("claude", "s-2") == [("claude", "s-2")]
+    assert selected("it's", "s-1") == [("it's", "s-1")]
+    assert selected("claude", "s-9") == []
+    assert_invalid("agent", lambda: checkpoint_filter("a/b", "s-1"))
+    assert_invalid("session_id", lambda: checkpoint_filter("claude", "x|y"))

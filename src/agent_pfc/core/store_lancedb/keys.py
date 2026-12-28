@@ -69,5 +69,13 @@ def id_filter(ids: Sequence[str]) -> str:
     return f"id IN ({quoted})"
 
 
+def checkpoint_filter(agent: str, session_id: str) -> str:
+    """The row of one session of one agent; each is a validated identifier."""
+    return (
+        f"agent = {_quote(require_identifier('agent', agent))} "
+        f"AND session_id = {_quote(require_identifier('session_id', session_id))}"
+    )
+
+
 def _quote(text: str) -> str:
     return "'" + text.replace("'", "''") + "'"

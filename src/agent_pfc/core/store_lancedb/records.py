@@ -9,9 +9,11 @@ user as hex keys. A user id is never part of a table, column or file name.
 import json
 from typing import Any
 
+from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.contract_codec import decode_value, encode_value
 from agent_pfc.core.common.entries import Entry, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
+from agent_pfc.core.common.projects import Project
 from agent_pfc.core.store_lancedb.keys import exact_key, key_text, safe_key
 from agent_pfc.core.store_lancedb.tables import FORMAT
 
@@ -42,8 +44,30 @@ def entry_row(
 
 def entry_json(entry: Entry) -> str:
     """The entry as pure ASCII JSON; a lone surrogate is escaped, not refused."""
+    return _dump("entry", entry)
+
+
+def checkpoint_row(checkpoint: Checkpoint) -> dict[str, Any]:
+    """The columns of a checkpoint."""
+    return {
+        "agent": checkpoint.agent,
+        "session_id": checkpoint.session_id,
+        "checkpoint_json": _dump("checkpoint", checkpoint),
+    }
+
+
+def project_row(project: Project) -> dict[str, Any]:
+    """The columns of a project."""
+    return {
+        "id": project.id.value,
+        "project_json": _dump("project", project),
+        "active": project.active,
+    }
+
+
+def _dump(name: str, value: object) -> str:
     return json.dumps(
-        {"format": FORMAT, "entry": _protect(encode_value(entry))},
+        {"format": FORMAT, name: _protect(encode_value(value))},
         ensure_ascii=True,
         sort_keys=True,
         separators=(",", ":"),
@@ -57,23 +81,37 @@ def decode_entry(text: object) -> Entry:
     definition refuses, with a backend_failed Failure that names entry_json and
     never repeats the text.
     """
-    entry: Entry | None = None
+    return _load(text, "entry", Entry, "entry_json")
+
+
+def decode_checkpoint(text: object) -> Checkpoint:
+    """The checkpoint a stored record holds; refused as decode_entry refuses."""
+    return _load(text, "checkpoint", Checkpoint, "checkpoint_json")
+
+
+def decode_project(text: object) -> Project:
+    """The project a stored record holds; refused as decode_entry refuses."""
+    return _load(text, "project", Project, "project_json")
+
+
+def _load[T](text: object, name: str, kind: type[T], column: str) -> T:
+    value: T | None = None
     try:
-        entry = _read(text)
+        value = _read(text, name, kind)
     except (ValueError, TypeError, RecursionError, Failure):
         pass
-    if entry is None:
+    if value is None:
         # Raised outside the handler, so the failure has no cause and no context:
         # either would hold the text of the record or a field name copied from it.
         raise Failure(
             FailureKind.BACKEND_FAILED,
-            f"entry_json must hold an entry of stored format {FORMAT}",
+            f"{column} must hold a record of stored format {FORMAT}",
         )
-    return entry
+    return value
 
 
-def _read(text: object) -> Entry:
-    """The entry in the text, or an error of the parser or the shared decoder."""
+def _read[T](text: object, name: str, kind: type[T]) -> T:
+    """The value in the text, or an error of the parser or the shared decoder."""
     if not isinstance(text, str):
         raise ValueError("not text")
     record = json.loads(
@@ -81,14 +119,14 @@ def _read(text: object) -> Entry:
     )
     if (
         not isinstance(record, dict)
-        or set(record) != {"format", "entry"}
+        or set(record) != {"format", name}
         or type(record["format"]) is not int
         or record["format"] != FORMAT
     ):
-        raise ValueError("not a stored entry")
-    entry = decode_value(Entry, _restore(record["entry"]), "entry")
-    assert isinstance(entry, Entry)
-    return entry
+        raise ValueError("not a stored record")
+    value = decode_value(kind, _restore(record[name]), name)
+    assert isinstance(value, kind)
+    return value
 
 
 def _refuse_constant(name: str) -> Any:
