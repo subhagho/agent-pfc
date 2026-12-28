@@ -296,7 +296,10 @@ def test_every_table_is_found_when_the_library_lists_them_in_pages(
     assert folder_state(folder) == before
 
 
-@pytest.mark.parametrize("name", ["file:/store", "s3://bucket/store", "plain"])
+NAMES = ["file:/store", "s3://bucket/store", "plain", "~no-such-user-here/store"]
+
+
+@pytest.mark.parametrize("name", NAMES)
 def test_the_directory_is_always_a_folder_of_this_machine_named_as_given(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:

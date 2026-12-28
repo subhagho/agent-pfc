@@ -94,9 +94,11 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
     require_text("directory", directory)
     # A Path, never the text: the library reads a text as a URI, so "file:/x" would
     # open "/x" and "s3://bucket/key" would open a network store. A Path is always
-    # a folder of this machine, named exactly as given.
-    folder = Path(directory).expanduser().absolute()
-    database = guarded("the store folder", lambda: lancedb.connect(folder))
+    # a folder of this machine, named exactly as given (a "~" is a name here, not
+    # a home folder: expanding it is the configuration's work).
+    database = guarded(
+        "the store folder", lambda: lancedb.connect(Path(directory).absolute())
+    )
     guarded("the store folder", lambda: _prepare(database))
     return LanceStore(database, WriteLock(), settings)
 
