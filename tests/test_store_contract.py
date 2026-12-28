@@ -116,6 +116,7 @@ SCOPES: dict[str, ScopeKey] = {
     "module-other-project": key(Reach.MODULE, "src/core", project=OTHER_PROJECT),
     **{f"personal-{user}": key(Reach.PROJECT, user=user) for user in USERS},
     "personal-global": key(Reach.GLOBAL, user="Alice"),
+    "personal-module": key(Reach.MODULE, "src/core", user="bob"),
 }
 
 
@@ -165,11 +166,15 @@ def test_refusal_changes_nothing(
     )
     view = sees()
     named = ("e-1", "e-2", "e-5", "e-6", "e-7")
+    # Every view that could see a refused entry, a personal one included.
+    views = (view, sees(user="Alice"), sees("src/core", user="Alice"))
 
     def state() -> tuple[object, ...]:
         return (
-            store.active_entries(view),
-            tuple(store.entry(entry_id, view) for entry_id in named),
+            tuple(store.active_entries(each) for each in views),
+            tuple(
+                store.entry(entry_id, each) for each in views for entry_id in named
+            ),
             store.checkpoint("claude", "s-1"),
         )
 
