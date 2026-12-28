@@ -4,6 +4,7 @@ import os
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import lancedb  # type: ignore[import-untyped,unused-ignore]
@@ -244,3 +245,52 @@ def test_library_and_record_errors_become_backend_failed(
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert raised.value.message.startswith("entry_json ")
     assert "secret-text" not in raised.value.message
+
+
+def test_the_write_lock_waits_as_long_as_the_settings_say(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = StoreSettings(mode=StoreMode.LOCAL, write_wait_seconds=7)
+    store = open_store(str(tmp_path), settings)
+    asked: list[float] = []
+    real = store._lock.hold
+
+    def spy(timeout_seconds: float) -> Any:
+        asked.append(timeout_seconds)
+        return real(timeout_seconds)
+
+    monkeypatch.setattr(store._lock, "hold", spy)
+    with store._writing():
+        assert store.active_entries(SEES) == ()
+    assert asked == [7]
+    assert store._lock.waiting == 0
+
+
+def test_every_table_is_found_when_the_library_lists_them_in_pages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "store"
+    open_store(str(folder), SETTINGS)
+    database = lancedb.connect(str(folder))
+    real = type(database).list_tables
+
+    def one_name_a_page(
+        self: Any, *args: Any, page_token: str | None = None, **kwargs: Any
+    ) -> Any:
+        everything = sorted(real(self).tables)
+        start = 0 if page_token is None else everything.index(page_token) + 1
+        names = everything[start : start + 1]
+        last = start + 1 >= len(everything)
+        return SimpleNamespace(tables=names, page_token=None if last else names[-1])
+
+    monkeypatch.setattr(type(database), "list_tables", one_name_a_page)
+    # The store_meta table is not on the first page: an unknown format in it must
+    # still be refused, and nothing may be made before that.
+    meta = database.open_table(tables.STORE_META)
+    meta.delete("key = 'format'")
+    meta.add([{"key": "format", "value": "2"}])
+    before = folder_state(folder)
+    with pytest.raises(Failure) as raised:
+        open_store(str(folder), SETTINGS)
+    assert raised.value.message.startswith("store_meta.format ")
+    assert folder_state(folder) == before

@@ -4,6 +4,7 @@ A read opens the table afresh, so it sees the last committed version of it and
 never takes the write lock.
 """
 
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,10 @@ class LanceStore:
         self._database = database
         self._lock = lock
         self._settings = settings
+
+    def _writing(self) -> AbstractContextManager[None]:
+        """Hold the write lock for a whole write, waiting as long as the settings say."""
+        return self._lock.hold(self._settings.write_wait_seconds)
 
     def checkpoint(self, agent: str, session_id: str) -> Checkpoint | None:
         rows = self._rows(tables.CHECKPOINTS, checkpoint_filter(agent, session_id))
@@ -131,4 +136,12 @@ def _format_rows(meta: Any) -> list[dict[str, Any]]:
 
 
 def _table_names(database: Any) -> set[str]:
-    return set(database.list_tables().tables)
+    """Every table of the database: the library lists them a page at a time."""
+    names: set[str] = set()
+    token: str | None = None
+    while True:
+        page = database.list_tables(page_token=token)
+        names.update(page.tables)
+        token = page.page_token
+        if not token:
+            return names
