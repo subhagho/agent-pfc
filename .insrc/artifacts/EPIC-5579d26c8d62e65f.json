@@ -23,6 +23,28 @@
           "revision": 1,
           "at": "2026-12-21T14:59:48.292Z",
           "externalId": "7916357121"
+        },
+        {
+          "target": {
+            "entityId": "HLD-5579d26c8d62e65f",
+            "type": "HLD",
+            "relation": "documents",
+            "fragment": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/er-model.html"
+          },
+          "revision": 1,
+          "at": "2026-12-28T06:16:55.486Z",
+          "externalId": "8141280218"
+        },
+        {
+          "target": {
+            "entityId": "HLD-5579d26c8d62e65f",
+            "type": "HLD",
+            "relation": "documents",
+            "fragment": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/component-dependency.html"
+          },
+          "revision": 1,
+          "at": "2026-12-28T06:16:56.386Z",
+          "externalId": "8141280543"
         }
       ],
       "binding": {
