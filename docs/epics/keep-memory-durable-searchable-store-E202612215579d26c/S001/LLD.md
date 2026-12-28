@@ -689,6 +689,8 @@ The shape of a1 for the records and rules, but the LanceDB store starts one inte
   - **resolved**: Proceed with the story re-runs — User chose to proceed; CORRECTIONS.md section 1 records the apply and compaction wording. The story re-runs are done. _(2026-12-28T06:53:18.774Z)_
 - `qec5aa519` — A write that waits longer than write_wait_seconds (60 by default) fails and is repeated by its caller. s6's replace-all holds the lock for its whole run and so can outlast the limit for a waiting write; s6 and s7 size their own holds, and the limit is a setting that can be raised.
   - **resolved**: Keep the default and rely on retries — User chose to keep the 60-second default; s6 and s7 size their own holds and the setting can be raised. _(2026-12-28T06:54:18.818Z)_
+- `q9f76e58b` — dm1 and cd1 are partial: the call sites of write_lock.py and test_write_lock.py are new files, and plan_change, change_key, id_filter, exact_key and WriteLock are new names this story owns.
+  - **resolved**: Resolve in the plan — User chose to close the dm1/cd1 gaps in the plan: record the new-file call sites and the five names s1 owns. _(2026-12-28T06:55:07.175Z)_
 
 ## Citations
 
