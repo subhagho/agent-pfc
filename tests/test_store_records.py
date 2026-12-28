@@ -1,6 +1,7 @@
 """The table shapes of the LanceDB store and the codec of an entry record."""
 
 import json
+import traceback
 
 import pyarrow as pa  # type: ignore[import-untyped,unused-ignore]
 import pytest
@@ -25,7 +26,10 @@ from agent_pfc.core.store_lancedb.records import (
 )
 
 LONE_SURROGATE = "user\ud800x"
-USERS = ("ns:Alice", "Alice", LONE_SURROGATE, "ÄÖ", "DOMAIN\\alice")
+# A high surrogate followed by a low one, as two code points: a JSON parser reads
+# the escapes of such a pair back as one character, which would change the user.
+SURROGATE_PAIR = "pair\ud834\udd20x"
+USERS = ("ns:Alice", "Alice", LONE_SURROGATE, SURROGATE_PAIR, "ÄÖ", "DOMAIN\\alice")
 RETIRED_AT = "2026-11-27T10:00:00Z"
 
 
@@ -62,6 +66,17 @@ def test_entry_round_trips_through_the_record_codec() -> None:
         assert decoded == entry
         # == lower-cases a user id, so compare the text exactly as well.
         assert repr(decoded) == repr(entry)
+    pair = next(
+        entry
+        for entry in entries()
+        if entry.scope.key.user is not None
+        and entry.scope.key.user.value == SURROGATE_PAIR
+    )
+    stored = decode_entry(entry_json(pair))
+    assert stored.scope.key.user is not None
+    assert stored.sources[0].stated_by.value == SURROGATE_PAIR
+    assert stored.scope.key.user.value == SURROGATE_PAIR
+    assert len(stored.scope.key.user.value) == len(SURROGATE_PAIR)
     personal = entries()[-2]
     assert personal.scope.key.user is not None
     assert decode_entry(entry_json(personal)).scope.key.user == personal.scope.key.user
@@ -215,3 +230,20 @@ def test_an_unknown_format_number_of_a_real_entry_is_refused() -> None:
         decode_entry(json.dumps(record))
     assert raised.value.kind is FailureKind.BACKEND_FAILED
     assert raised.value.message.startswith("entry_json ")
+
+
+def test_a_bad_record_leaks_no_text_through_its_chain_or_the_stack() -> None:
+    texts = [
+        f'{{"format": 1, "entry": {{"{SECRET}": 1}}}}',
+        '{"format": 1, "entry": ' + "[" * 100_000 + "]" * 100_000 + "}",
+        '{"format": 1, "entry": {"$surrogates": 5}}',
+        f'{{"format": 1, "entry": {{"$surrogates": "{SECRET}"}}}}',
+    ]
+    for text in texts:
+        with pytest.raises(Failure) as raised:
+            decode_entry(text)
+        assert raised.value.kind is FailureKind.BACKEND_FAILED
+        assert raised.value.message.startswith("entry_json ")
+        assert raised.value.__cause__ is None
+        assert raised.value.__suppress_context__
+        assert SECRET not in "".join(traceback.format_exception(raised.value))

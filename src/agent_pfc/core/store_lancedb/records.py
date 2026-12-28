@@ -12,7 +12,7 @@ from typing import Any
 from agent_pfc.core.common.contract_codec import decode_value, encode_value
 from agent_pfc.core.common.entries import Entry, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.store_lancedb.keys import exact_key, safe_key
+from agent_pfc.core.store_lancedb.keys import exact_key, key_text, safe_key
 from agent_pfc.core.store_lancedb.tables import FORMAT
 
 
@@ -43,7 +43,7 @@ def entry_row(
 def entry_json(entry: Entry) -> str:
     """The entry as pure ASCII JSON; a lone surrogate is escaped, not refused."""
     return json.dumps(
-        {"format": FORMAT, "entry": encode_value(entry)},
+        {"format": FORMAT, "entry": _protect(encode_value(entry))},
         ensure_ascii=True,
         sort_keys=True,
         separators=(",", ":"),
@@ -68,11 +68,48 @@ def decode_entry(text: object) -> Entry:
             or record["format"] != FORMAT
         ):
             raise ValueError("not a stored entry")
-        entry = decode_value(Entry, record["entry"], "entry")
-    except (ValueError, Failure) as error:
+        entry = decode_value(Entry, _restore(record["entry"]), "entry")
+    except (ValueError, TypeError, RecursionError, Failure):
+        # Not chained: the cause can name a field of the record, which is text
+        # that came from the file and is not repeated.
         raise Failure(
             FailureKind.BACKEND_FAILED,
             f"entry_json must hold an entry of stored format {FORMAT}",
-        ) from error
+        ) from None
     assert isinstance(entry, Entry)
     return entry
+
+
+# A high surrogate followed by a low one is read back by a JSON parser as one
+# character, so a user id that holds such a pair would change. A text with one is
+# kept as the hex of its UTF-8, with surrogates passed through, under this key.
+_PAIR_KEY = "$surrogates"
+
+
+def _has_pair(text: str) -> bool:
+    return any(
+        "\ud800" <= first <= "\udbff" and "\udc00" <= second <= "\udfff"
+        for first, second in zip(text, text[1:], strict=False)
+    )
+
+
+def _protect(value: Any) -> Any:
+    """The encoded entry with each text that holds a surrogate pair set aside."""
+    if isinstance(value, str):
+        return {_PAIR_KEY: exact_key(value)} if _has_pair(value) else value
+    if isinstance(value, list):
+        return [_protect(item) for item in value]
+    if isinstance(value, dict):
+        return {name: _protect(item) for name, item in value.items()}
+    return value
+
+
+def _restore(value: Any) -> Any:
+    """The reverse of `_protect`."""
+    if isinstance(value, list):
+        return [_restore(item) for item in value]
+    if isinstance(value, dict):
+        if set(value) == {_PAIR_KEY}:
+            return key_text(value[_PAIR_KEY])
+        return {name: _restore(item) for name, item in value.items()}
+    return value
