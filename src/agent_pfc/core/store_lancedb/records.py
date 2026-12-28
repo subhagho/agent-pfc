@@ -60,7 +60,9 @@ def decode_entry(text: object) -> Entry:
     try:
         if not isinstance(text, str):
             raise ValueError("not text")
-        record = json.loads(text)
+        record = json.loads(
+            text, parse_constant=_refuse_constant, object_pairs_hook=_object
+        )
         if (
             not isinstance(record, dict)
             or set(record) != {"format", "entry"}
@@ -78,6 +80,19 @@ def decode_entry(text: object) -> Entry:
         ) from None
     assert isinstance(entry, Entry)
     return entry
+
+
+def _refuse_constant(name: str) -> Any:
+    """NaN and the infinities are not JSON."""
+    raise ValueError("not JSON")
+
+
+def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """An object whose names are all different: the last of two is not kept."""
+    names = [name for name, _ in pairs]
+    if len(set(names)) != len(names):
+        raise ValueError("a repeated name")
+    return dict(pairs)
 
 
 # A high surrogate followed by a low one is read back by a JSON parser as one

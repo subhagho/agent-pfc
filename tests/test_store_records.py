@@ -210,6 +210,10 @@ SECRET = "secret-user-text"
         f'{{"format": true, "entry": {{"id": "{SECRET}"}}}}',
         f'{{"entry": {{"id": "{SECRET}"}}}}',
         f'{{"format": 1, "entry": {{"id": "{SECRET}"}}, "extra": 1}}',
+        # Not JSON, or JSON that Python reads in its own way.
+        '{"format": NaN, "format": 1, "entry": {}}',
+        '{"format": 1, "entry": {}, "entry": {}}',
+        f'{{"format": Infinity, "format": 1, "entry": "{SECRET}"}}',
         None,
         5,
     ],
@@ -247,3 +251,19 @@ def test_a_bad_record_leaks_no_text_through_its_chain_or_the_stack() -> None:
         assert raised.value.__cause__ is None
         assert raised.value.__suppress_context__
         assert SECRET not in "".join(traceback.format_exception(raised.value))
+
+
+def test_a_real_record_is_refused_when_its_json_is_not_strict() -> None:
+    text = entry_json(make())
+    assert decode_entry(text) == make()
+    for broken in (
+        # A member Python would read past, then a good format after it.
+        text.replace('{"entry"', '{"format":NaN,"entry"', 1),
+        text.replace('{"entry"', '{"format":2,"entry"', 1),
+        text[:-1] + ',"format":1}',
+    ):
+        assert broken != text
+        with pytest.raises(Failure) as raised:
+            decode_entry(broken)
+        assert raised.value.kind is FailureKind.BACKEND_FAILED
+        assert raised.value.message.startswith("entry_json ")
