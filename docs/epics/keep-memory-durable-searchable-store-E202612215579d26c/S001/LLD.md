@@ -691,6 +691,8 @@ The shape of a1 for the records and rules, but the LanceDB store starts one inte
   - **resolved**: Keep the default and rely on retries — User chose to keep the 60-second default; s6 and s7 size their own holds and the setting can be raised. _(2026-12-28T06:54:18.818Z)_
 - `q9f76e58b` — dm1 and cd1 are partial: the call sites of write_lock.py and test_write_lock.py are new files, and plan_change, change_key, id_filter, exact_key and WriteLock are new names this story owns.
   - **resolved**: Resolve in the plan — User chose to close the dm1/cd1 gaps in the plan: record the new-file call sites and the five names s1 owns. _(2026-12-28T06:55:07.175Z)_
+- `qaff98c7f` — The HLD proposal to remove the graph field from sc1 was raised in the first run of this story; confirm that an amendment record exists before the HLD is treated as corrected.
+  - **ignored**: left to implementer judgment — No amendment record exists for removing sc1 Change.graph (insrc made none); the approved s1 LLD governs and CORRECTIONS.md section 2 records the removal. The plan builds Addition without Change.graph. _(2026-12-28T06:55:47.311Z)_
 
 ## Citations
 

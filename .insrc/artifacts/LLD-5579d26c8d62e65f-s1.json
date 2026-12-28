@@ -90,6 +90,12 @@
         "choice": "Resolve in the plan",
         "rationale": "User chose to close the dm1/cd1 gaps in the plan: record the new-file call sites and the five names s1 owns.",
         "resolvedAt": "2026-12-28T06:55:07.175Z"
+      },
+      "qaff98c7f": {
+        "question": "The HLD proposal to remove the graph field from sc1 was raised in the first run of this story; confirm that an amendment record exists before the HLD is treated as corrected.",
+        "status": "ignored",
+        "rationale": "No amendment record exists for removing sc1 Change.graph (insrc made none); the approved s1 LLD governs and CORRECTIONS.md section 2 records the removal. The plan builds Addition without Change.graph.",
+        "resolvedAt": "2026-12-28T06:55:47.311Z"
       }
     }
   },
