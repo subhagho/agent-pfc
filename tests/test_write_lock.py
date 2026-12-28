@@ -2,6 +2,7 @@
 
 import ast
 import threading
+from contextlib import ExitStack
 from collections.abc import Callable
 from pathlib import Path
 
@@ -99,39 +100,50 @@ def test_waiters_go_ahead_in_arrival_order() -> None:
 def test_holder_that_asks_again_queues_behind_waiters() -> None:
     lock = WriteLock()
     order: list[str] = []
-    with lock.hold(LONG):
-        b = Worker(lock, "B", order)
-        b.start(queued=1)
-    # The holder released and asks again from the same thread, with B's turn
-    # possibly not yet taken: the second request waits behind B either way.
-    asker = Worker(lock, "A", order)
-    asker.thread.start()
-    assert b.holds.wait(JOIN)
-    wait_for_waiting(lock, 1)
-    assert not asker.holds.is_set()
-    b.done()
-    assert asker.holds.wait(JOIN)
-    asker.done()
-    assert order == ["B", "A"]
+    holder = Worker(lock, "A", order, again=True)
+    holder.start()
+    waiter = Worker(lock, "B", order)
+    waiter.start(queued=1)
+    # The same thread releases and asks again, with B's turn possibly not yet
+    # taken: the second request waits behind B either way.
+    holder.finish.set()
+    assert waiter.holds.wait(JOIN)
+    assert not holder.holds_again.is_set()
+    waiter.done()
+    assert holder.holds_again.wait(JOIN)
+    holder.done()
+    assert order == ["A", "B", "A"]
 
 
 class Clock:
-    """A clock the test moves, so that a limit passes without anyone waiting."""
+    """A clock the test moves, so that a limit passes without anyone waiting.
 
-    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    It also records, for each thread, whether the lock was free at each reading,
+    so a test can show that a waiter judged its limit when its turn had come.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, lock: WriteLock) -> None:
         self.now = 0.0
-        monkeypatch.setattr(write_lock, "monotonic", lambda: self.now)
+        self.lock_was_free: dict[int | None, list[bool]] = {}
+        self._lock = lock
+        monkeypatch.setattr(write_lock, "monotonic", self._read)
 
-    def pass_time(self, lock: WriteLock, seconds: float) -> None:
+    def _read(self) -> float:
+        free = self._lock._holder is None
+        self.lock_was_free.setdefault(threading.current_thread().ident, []).append(free)
+        return self.now
+
+    def pass_time(self, seconds: float) -> None:
         self.now += seconds
-        with lock._condition:
-            lock._condition.notify_all()
+        with self._lock._condition:
+            self._lock._condition.notify_all()
 
 
 def test_waiter_past_its_timeout_fails_leaves_the_queue_and_the_rest_keep_their_places(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    clock, lock = Clock(monkeypatch), WriteLock()
+    lock = WriteLock()
+    clock = Clock(monkeypatch, lock)
     order: list[str] = []
     with lock.hold(LONG):
         b = Worker(lock, "B", order)
@@ -140,7 +152,7 @@ def test_waiter_past_its_timeout_fails_leaves_the_queue_and_the_rest_keep_their_
         b.start(queued=1)
         c.start(queued=2)
         d.start(queued=3)
-        clock.pass_time(lock, 100)
+        clock.pass_time(100)
         c.thread.join(JOIN)
         assert c.failure is not None
         assert c.failure.kind is FailureKind.BACKEND_FAILED
@@ -192,7 +204,8 @@ def test_leaving_by_an_exception_releases_the_lock_for_the_next_waiter() -> None
 def test_a_turn_and_a_timeout_together_never_lose_the_lock(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    clock, lock = Clock(monkeypatch), WriteLock()
+    lock = WriteLock()
+    clock = Clock(monkeypatch, lock)
     order: list[str] = []
     # The turn comes within the limit: the waiter holds and does not fail.
     first = Worker(lock, "A", order)
@@ -205,16 +218,23 @@ def test_a_turn_and_a_timeout_together_never_lose_the_lock(
     in_time.done()
     # The turn and the limit come together: the waiter fails, never holds, and
     # the turn goes on to the next waiter, so the lock is not lost.
-    holder = Worker(lock, "C", order)
-    holder.start()
+    holding = ExitStack()
+    holding.enter_context(lock.hold(LONG))
+    order.append("C")
     late = Worker(lock, "D", order, timeout=10)
     late.start(queued=1)
     next_in_line = Worker(lock, "E", order)
     next_in_line.start(queued=2)
-    clock.now += 100
-    holder.done()
+    # The condition's lock can be taken again by this thread, and no waiter can
+    # look at the lock until it is let go: the time passes and the lock is
+    # released as one step.
+    with lock._condition:
+        clock.now += 100
+        holding.close()
     late.thread.join(JOIN)
     assert late.failure is not None and not late.holds.is_set()
+    # Its last look found the lock free and its limit passed: both together.
+    assert clock.lock_was_free[late.thread.ident][-1] is True
     assert next_in_line.holds.wait(JOIN)
     next_in_line.done()
     assert order == ["A", "B", "C", "E"]
