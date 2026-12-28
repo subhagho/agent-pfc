@@ -261,6 +261,15 @@ def test_retirement_of_a_missing_or_another_changes_entry_refused() -> None:
             plan(given, entries=entries)
         assert caught.value.message.startswith("retirements.entry_id ")
         assert secret not in caught.value.message
+    # An entry this change added and stored, but another change retired, is
+    # refused too, and not dropped from the plan.
+    mine = change(
+        addition("mine"),
+        retirements=(Retirement(entry_id="mine", retired_at=RETIRED_AT),),
+    )
+    with pytest.raises(Failure) as taken:
+        plan(mine, entries={"mine": stored("mine", KEY, retired_by="another-change")})
+    assert taken.value.message.startswith("retirements.entry_id ")
     # An entry retired by this change before is not an error; it is skipped.
     done = the_plan(plan(given, entries={secret: stored(secret, "e", retired_by=KEY)}))
     assert done.retirements == ()

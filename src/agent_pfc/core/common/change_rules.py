@@ -177,15 +177,16 @@ def _retirements(
     added = {addition.entry.id for addition in change.additions}
     to_retire: list[Retirement] = []
     for entry_id, retirement in retirements.items():
-        if entry_id in added:
-            continue
         found = stored.get(entry_id)
+        if entry_id in added and found is None:
+            # Added and retired by this change, and not stored yet: planned once.
+            continue
         if found is None or found.retired_by not in (None, key):
             raise _invalid(
                 "retirements.entry_id must be an entry that is stored and not "
                 "retired by another change"
             )
-        if found.retired_by is None:
+        if found.retired_by is None and entry_id not in added:
             to_retire.append(retirement)
     return tuple(to_retire)
 
