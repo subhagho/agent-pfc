@@ -29,3 +29,10 @@ def test_lancedb_is_a_declared_dependency_with_a_minimum_version() -> None:
         version.split(".")
     )
     assert len(version.split(".")) >= 2
+
+
+def test_lancedb_and_pyarrow_import_in_the_project_environment() -> None:
+    import importlib
+
+    for name in ("lancedb", "pyarrow"):
+        assert importlib.import_module(name).__name__ == name
