@@ -679,6 +679,11 @@ The shape of a1 for the records and rules, but the LanceDB store starts one inte
 - dm1 and cd1 are partial: the call sites of write_lock.py and test_write_lock.py are new files, and plan_change, change_key, id_filter, exact_key and WriteLock are new names this story owns.
 - The HLD proposal to remove the graph field from sc1 was raised in the first run of this story; confirm that an amendment record exists before the HLD is treated as corrected.
 
+## Resolved questions
+
+- `q4c4d2850` — Where does the process lock for a second process on the same folder live? It is handed to s9, which also moves the file lock from core/models to core/utils so both can share the folder.
+  - **resolved**: Shared folder-lock utility — User chose this; matches the approved s9 LLD (store.lock in the store folder, file lock in core/utils). _(2026-12-28T06:50:46.316Z)_
+
 ## Citations
 
 - **[[c1]]** `doc` `docs/REQUIREMENTS.md#7-service-and-storage`

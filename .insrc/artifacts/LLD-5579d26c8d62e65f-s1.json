@@ -54,7 +54,16 @@
       "references": [],
       "attachments": []
     },
-    "revision": 3
+    "revision": 3,
+    "questionResolutions": {
+      "q4c4d2850": {
+        "question": "Where does the process lock for a second process on the same folder live? It is handed to s9, which also moves the file lock from core/models to core/utils so both can share the folder.",
+        "status": "resolved",
+        "choice": "Shared folder-lock utility",
+        "rationale": "User chose this; matches the approved s9 LLD (store.lock in the store folder, file lock in core/utils).",
+        "resolvedAt": "2026-12-28T06:50:46.316Z"
+      }
+    }
   },
   "body": {
     "summary": {
