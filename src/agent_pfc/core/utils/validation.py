@@ -56,6 +56,14 @@ def require_position(field: str, value: object) -> int:
     return value
 
 
+def require_count(field: str, value: object) -> int:
+    """A whole number, one or more."""
+    # bool is a subclass of int.
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        raise _invalid(f"{field} must be a whole number, one or more")
+    return value
+
+
 def require_offset_time(field: str, value: object) -> str:
     """An ISO 8601 time that states its offset from UTC."""
     message = f"{field} must be an ISO 8601 time with a UTC offset"

@@ -383,3 +383,14 @@ def test_a_bad_gpu_layer_count_is_refused_naming_it(value: object) -> None:
 def test_settings_refuse_compute_settings_of_another_type(name: str) -> None:
     changes: dict[str, Any] = {f"{name}_compute": {"threads": 4}}
     assert_invalid(f"models.{name}", lambda: replace(SETTINGS, **changes))
+
+
+def test_compaction_settings_still_refuse_a_bad_count_after_the_checker_moved() -> None:
+    for field in ("interval_minutes", "purge_after_days"):
+        for bad in (0, -1, 1.5, True):
+            arguments: dict[str, Any] = {field: bad}
+            assert_invalid(
+                f"compaction.{field}", lambda: CompactionSettings(**arguments)
+            )
+    ok = CompactionSettings(interval_minutes=1, purge_after_days=1)
+    assert (ok.interval_minutes, ok.purge_after_days) == (1, 1)

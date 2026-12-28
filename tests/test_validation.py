@@ -6,6 +6,7 @@ import pytest
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.utils.validation import (
+    require_count,
     require_identifier,
     require_offset_time,
     require_position,
@@ -23,6 +24,8 @@ Check = Callable[[str, object], object]
         (require_text, "দুই 二 \U0001f600\n\t"),
         (require_position, 0),
         (require_position, 12),
+        (require_count, 1),
+        (require_count, 360),
         (require_offset_time, "2026-11-27T10:15:00+05:30"),
         (require_offset_time, "2026-11-27T10:15:00.123456Z"),
     ],
@@ -42,6 +45,11 @@ def test_each_check_returns_an_accepted_value_unchanged(
         (require_text, b"text"),
         (require_position, -1),
         (require_position, True),
+        (require_count, 0),
+        (require_count, -3),
+        (require_count, 1.5),
+        (require_count, True),
+        (require_count, None),
         (require_position, False),
         (require_position, 1.0),
         (require_position, "1"),

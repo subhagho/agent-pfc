@@ -12,7 +12,11 @@ from pathlib import PurePath
 
 from agent_pfc.core.common.activity import ActivityLevel
 from agent_pfc.core.common.failures import Failure, FailureKind
-from agent_pfc.core.utils.validation import require_relative_path, require_text
+from agent_pfc.core.utils.validation import (
+    require_count,
+    require_relative_path,
+    require_text,
+)
 
 
 class ModelMode(StrEnum):
@@ -57,7 +61,7 @@ class ComputeSettings:
 
     def __post_init__(self) -> None:
         if self.threads is not None:
-            if _require_count("threads", self.threads) > MAX_COMPUTE_VALUE:
+            if require_count("threads", self.threads) > MAX_COMPUTE_VALUE:
                 raise _invalid(f"threads must be at most {MAX_COMPUTE_VALUE}")
         layers = self.gpu_layers
         # bool is a subclass of int.
@@ -77,7 +81,7 @@ class ServerSettings:
 
     def __post_init__(self) -> None:
         require_text("server.host", self.host)
-        if _require_count("server.port", self.port) > 65535:
+        if require_count("server.port", self.port) > 65535:
             raise _invalid("server.port must be from 1 to 65535")
 
 
@@ -93,8 +97,8 @@ class RetrievalSettings:
     min_score: float | None = None
 
     def __post_init__(self) -> None:
-        _require_count("retrieval.candidates", self.candidates)
-        _require_count("retrieval.max_results", self.max_results)
+        require_count("retrieval.candidates", self.candidates)
+        require_count("retrieval.max_results", self.max_results)
         if self.candidates < self.max_results:
             raise _invalid(
                 "retrieval.candidates must not be below retrieval.max_results"
@@ -120,9 +124,9 @@ class CompactionSettings:
     purge_after_days: int | None = None
 
     def __post_init__(self) -> None:
-        _require_count("compaction.interval_minutes", self.interval_minutes)
+        require_count("compaction.interval_minutes", self.interval_minutes)
         if self.purge_after_days is not None:
-            _require_count("compaction.purge_after_days", self.purge_after_days)
+            require_count("compaction.purge_after_days", self.purge_after_days)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -144,8 +148,8 @@ class LoggingSettings:
             raise _invalid("logging.directory must be an absolute path")
         if not isinstance(self.level, ActivityLevel):
             raise _invalid("logging.level must be debug, info, warning or error")
-        _require_count("logging.max_size_mb", self.max_size_mb)
-        _require_count("logging.keep_days", self.keep_days)
+        require_count("logging.max_size_mb", self.max_size_mb)
+        require_count("logging.keep_days", self.keep_days)
 
 
 # The longest a time limit may be: an hour.
@@ -243,13 +247,6 @@ def _require_download_names(provider: str, model: str, file: str) -> None:
             raise _invalid(f"{field} must not contain ':' for a local model")
     if "/" in provider:
         raise _invalid("provider must not contain '/' for a local model")
-
-
-def _require_count(name: str, value: object) -> int:
-    # bool is a subclass of int.
-    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-        raise _invalid(f"{name} must be a whole number, one or more")
-    return value
 
 
 def _require_limit(name: str, value: object) -> None:
