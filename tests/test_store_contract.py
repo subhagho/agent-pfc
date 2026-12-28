@@ -1,0 +1,297 @@
+"""One write contract, held to every store.
+
+The cases are written once against the entry writer and the entry lookup. To run
+them against another store, add its factory to FACTORIES: nothing else changes.
+"""
+
+import itertools
+from collections.abc import Callable
+from dataclasses import fields, replace
+from pathlib import Path
+from typing import Protocol
+
+import pytest
+from failure_checks import assert_invalid
+from memory_store import MemoryStore
+from test_change_rules import (
+    RETIRED_AT,
+    addition,
+    change,
+    checkpoint,
+    other_identity_addition,
+)
+from test_entries import PROJECT, make
+
+from agent_pfc.core.common.entries import (
+    Entry,
+    EntryStatus,
+    ProjectId,
+    Reach,
+    Retirement,
+    Scope,
+    ScopeKey,
+)
+from agent_pfc.core.common.projects import Eligibility
+from agent_pfc.core.common.storage import ChangeStatus, EntryLookup, EntryWriter
+from agent_pfc.core.common.store_mode import StoreMode, StoreSettings
+from agent_pfc.core.common.users import UserId
+
+
+class ContractStore(EntryWriter, EntryLookup, Protocol):
+    """What the cases use of a store."""
+
+
+# A factory makes a store in an empty folder for the settings it is given.
+StoreFactory = Callable[[Path, StoreSettings], ContractStore]
+
+FACTORIES: list[tuple[str, StoreFactory]] = [
+    ("memory", lambda folder, settings: MemoryStore(settings)),
+]
+
+OTHER_PROJECT = ProjectId("p-2")
+LONE_SURROGATE = "user\ud800x"
+USERS = ("ns:Alice", "Alice", LONE_SURROGATE)
+
+
+@pytest.fixture(
+    params=[factory for _, factory in FACTORIES], ids=[name for name, _ in FACTORIES]
+)
+def new_store(
+    request: pytest.FixtureRequest, tmp_path: Path
+) -> Callable[[StoreMode], ContractStore]:
+    """Makes a store in the mode given; each call in its own folder."""
+    counter = itertools.count()
+
+    def build(mode: StoreMode = StoreMode.LOCAL) -> ContractStore:
+        folder = tmp_path / f"store-{next(counter)}"
+        folder.mkdir()
+        store: ContractStore = request.param(folder, StoreSettings(mode=mode))
+        return store
+
+    return build
+
+
+def scoped(entry_id: str, key: ScopeKey) -> Entry:
+    return make(id=entry_id, scope=Scope(key=key, reason="For the contract."))
+
+
+def key(
+    reach: Reach,
+    module: str | None = None,
+    user: str | None = None,
+    project: ProjectId = PROJECT,
+) -> ScopeKey:
+    return ScopeKey(
+        reach=reach,
+        project=None if reach is Reach.GLOBAL else project,
+        module_path=module,
+        user=None if user is None else UserId(user),
+    )
+
+
+def sees(
+    *modules: str, user: str | None = None, project: ProjectId = PROJECT
+) -> Eligibility:
+    return Eligibility(
+        project=project,
+        modules=modules,
+        user=None if user is None else UserId(user),
+    )
+
+
+# One entry of each scope, personal ones for each kind of user id.
+SCOPES: dict[str, ScopeKey] = {
+    "global": key(Reach.GLOBAL),
+    "project": key(Reach.PROJECT),
+    "other-project": key(Reach.PROJECT, project=OTHER_PROJECT),
+    "module-lower": key(Reach.MODULE, "src/core"),
+    "module-upper": key(Reach.MODULE, "src/Core"),
+    "module-other-project": key(Reach.MODULE, "src/core", project=OTHER_PROJECT),
+    **{f"personal-{user}": key(Reach.PROJECT, user=user) for user in USERS},
+    "personal-global": key(Reach.GLOBAL, user="Alice"),
+}
+
+
+def store_all(store: ContractStore) -> dict[str, Entry]:
+    """Apply one change that adds an entry for every scope; the entries by name."""
+    entries = {
+        name: scoped(f"e-{number}", scope)
+        for number, (name, scope) in enumerate(SCOPES.items())
+    }
+    given = change(
+        *(replace(addition(entry.id), entry=entry) for entry in entries.values()),
+        end=2,
+    )
+    assert store.apply(given).status is ChangeStatus.APPLIED
+    return entries
+
+
+def test_added_entry_found_by_id(
+    new_store: Callable[[StoreMode], ContractStore],
+) -> None:
+    store = new_store(StoreMode.LOCAL)
+    assert store.checkpoint("claude", "s-1") is None
+    entries = store_all(store)
+    assert store.checkpoint("claude", "s-1") == checkpoint(2)
+    for entry in entries.values():
+        scope = entry.scope.key
+        owner = None if scope.user is None else scope.user.value
+        view = sees("src/core", "src/Core", user=owner, project=scope.project or PROJECT)
+        assert store.entry(entry.id, view) == entry
+    assert store.entry("missing", sees()) is None
+
+
+def test_refusal_changes_nothing(
+    new_store: Callable[[StoreMode], ContractStore],
+) -> None:
+    store = new_store(StoreMode.SERVER)
+    assert store.apply(change(addition("e-1"), end=2)).status is ChangeStatus.APPLIED
+    view = sees()
+
+    def state() -> tuple[object, object, object]:
+        return (
+            store.active_entries(view),
+            store.entry("e-1", view),
+            store.checkpoint("claude", "s-1"),
+        )
+
+    before = state()
+    personal = scoped("e-5", key(Reach.PROJECT, user="Alice"))
+    refused = {
+        "entries.id": change(addition("e-1"), start=2, end=3),
+        "vector.fingerprint": change(other_identity_addition("e-6"), start=2, end=3),
+        "retirements.entry_id": change(
+            retirements=(Retirement(entry_id="missing", retired_at=RETIRED_AT),),
+            start=2,
+            end=3,
+        ),
+        "entry.scope": change(replace(addition("e-5"), entry=personal), start=2, end=3),
+    }
+    for field, given in refused.items():
+        assert_invalid(field, lambda given=given: store.apply(given))  # type: ignore[misc]
+        assert state() == before, field
+    assert store.entry("e-5", sees(user="Alice")) is None
+    assert store.entry("e-6", view) is None
+
+
+def test_retirement_changes_only_retirement_fields(
+    new_store: Callable[[StoreMode], ContractStore],
+) -> None:
+    store = new_store(StoreMode.LOCAL)
+    original = make(id="e-1")
+    store.apply(change(replace(addition("e-1"), entry=original), end=2))
+    retirement = Retirement(entry_id="e-1", retired_at=RETIRED_AT, replaced_by="e-2")
+    store.apply(change(addition("e-2"), retirements=(retirement,), start=2, end=3))
+    retired = store.entry("e-1", sees())
+    assert retired is not None
+    changed = {
+        field.name
+        for field in fields(Entry)
+        if getattr(retired, field.name) != getattr(original, field.name)
+    }
+    assert changed == {"status", "retired_at", "replaced_by"}
+    assert retired.status is EntryStatus.RETIRED
+    assert (retired.retired_at, retired.replaced_by) == (RETIRED_AT, "e-2")
+
+
+def test_retired_entry_not_in_active_entries(
+    new_store: Callable[[StoreMode], ContractStore],
+) -> None:
+    store = new_store(StoreMode.LOCAL)
+    store.apply(change(addition("e-1"), addition("e-2"), end=2))
+    retirement = Retirement(entry_id="e-1", retired_at=RETIRED_AT)
+    store.apply(change(retirements=(retirement,), start=2, end=3))
+    assert [entry.id for entry in store.active_entries(sees())] == ["e-2"]
+    assert store.entry("e-1", sees()) is not None
+    # An entry added and retired by one change is stored retired.
+    both = change(
+        addition("e-3"),
+        retirements=(Retirement(entry_id="e-3", retired_at=RETIRED_AT),),
+        start=3,
+        end=4,
+    )
+    store.apply(both)
+    assert [entry.id for entry in store.active_entries(sees())] == ["e-2"]
+    stored = store.entry("e-3", sees())
+    assert stored is not None and stored.status is EntryStatus.RETIRED
+
+
+def test_same_change_twice_is_unchanged_and_a_wrong_checkpoint_is_out_of_sequence(
+    new_store: Callable[[StoreMode], ContractStore],
+) -> None:
+    store = new_store(StoreMode.LOCAL)
+    first = change(addition("e-1"), end=2)
+    assert store.apply(first).status is ChangeStatus.APPLIED
+    again = store.apply(first)
+    assert again.status is ChangeStatus.UNCHANGED
+    assert again.checkpoint == checkpoint(2)
+    assert len(store.active_entries(sees())) == 1
+
+    wrong = store.apply(change(addition("e-2"), start=1, end=3))
+    assert wrong.status is ChangeStatus.OUT_OF_SEQUENCE
+    assert wrong.checkpoint == checkpoint(2)
+    assert store.entry("e-2", sees()) is None
+    assert store.checkpoint("claude", "s-1") == checkpoint(2)
+    # A session the store holds nothing for, asked to continue, is out of sequence.
+    unknown = store.apply(
+        replace(
+            change(addition("e-9")),
+            from_checkpoint=checkpoint(1, "s-9"),
+            to_checkpoint=checkpoint(2, "s-9"),
+        )
+    )
+    assert unknown.status is ChangeStatus.OUT_OF_SEQUENCE
+    assert unknown.checkpoint is None
+
+
+ELIGIBILITIES = [
+    sees(),
+    sees("src/core"),
+    sees("src/Core"),
+    sees("src/core", "src/Core"),
+    sees(project=OTHER_PROJECT),
+    sees("src/core", project=OTHER_PROJECT),
+    sees(user="alice"),
+    sees("src/core", user="ALICE"),
+    sees(user=LONE_SURROGATE),
+    sees(user="bob"),
+]
+
+
+@pytest.mark.parametrize("view", ELIGIBILITIES)
+def test_entry_and_active_entries_return_only_what_the_eligibility_includes(
+    new_store: Callable[[StoreMode], ContractStore], view: Eligibility
+) -> None:
+    store = new_store(StoreMode.LOCAL)
+    entries = store_all(store)
+    wanted = sorted(
+        entry.id for entry in entries.values() if view.includes(entry.scope.key)
+    )
+    assert [entry.id for entry in store.active_entries(view)] == wanted
+    for entry in entries.values():
+        found = store.entry(entry.id, view)
+        assert (found == entry) if view.includes(entry.scope.key) else (found is None)
+
+
+def test_user_id_round_trips_exactly(
+    new_store: Callable[[StoreMode], ContractStore],
+) -> None:
+    store = new_store(StoreMode.LOCAL)
+    entries = store_all(store)
+    for user in USERS:
+        entry = entries[f"personal-{user}"]
+        for asking in (user, user.lower(), user.upper()):
+            found = store.entry(entry.id, sees(user=asking))
+            if asking.lower() == user.lower():
+                # Found for the same user in any case, and as detected.
+                assert found is not None and found.scope.key.user is not None
+                assert found.scope.key.user.value == user
+                assert found.sources[0].stated_by == entry.sources[0].stated_by
+            else:
+                assert found is None
+        # Another user, and nobody, do not see it.
+        assert store.entry(entry.id, sees(user="bob")) is None
+        assert store.entry(entry.id, sees()) is None
+    # Alice and ns:Alice are two users.
+    only_alice = store.entry(entries["personal-ns:Alice"].id, sees(user="Alice"))
+    assert only_alice is None
