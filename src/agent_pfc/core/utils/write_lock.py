@@ -52,16 +52,28 @@ class WriteLock:
                     f"{_NAME} is held by this thread, and the lock is not re-entrant",
                 )
             self._queue.append(ticket)
+            # Tell an observer waiting on the queue that a caller has joined it.
+            self._condition.notify_all()
             try:
-                # The turn is checked before the limit, so a turn that comes
-                # together with the limit is taken and not lost.
-                while self._holder is not None or self._queue[0] is not ticket:
+                waited = False
+                while True:
                     remaining = deadline - monotonic()
-                    if remaining <= 0:
+                    expired = remaining <= 0
+                    # A caller that arrives finds the lock free and takes it. One
+                    # that waited and is past its limit fails, even when its turn
+                    # has come: the limit is a limit, and the next waiter is next.
+                    if (
+                        self._holder is None
+                        and self._queue[0] is ticket
+                        and not (waited and expired)
+                    ):
+                        break
+                    if expired:
                         raise Failure(
                             FailureKind.BACKEND_FAILED,
                             f"{_NAME} was not free within the wait limit",
                         )
+                    waited = True
                     self._condition.wait(remaining)
                 self._holder = caller
             finally:
