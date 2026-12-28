@@ -165,15 +165,18 @@ def test_refusal_changes_nothing(
         )
     )
     view = sees()
-    named = ("e-1", "e-2", "e-5", "e-6", "e-7")
+    named = ("e-1", "e-2", "e-5", "e-6", "e-7", "missing")
     # Every view that could see a refused entry, a personal one included.
     views = (view, sees(user="Alice"), sees("src/core", user="Alice"))
 
     def state() -> tuple[object, ...]:
+        # repr, not ==: a UserId compares in lower case and would hide a changed case.
         return (
-            tuple(store.active_entries(each) for each in views),
+            tuple(repr(store.active_entries(each)) for each in views),
             tuple(
-                store.entry(entry_id, each) for each in views for entry_id in named
+                repr(store.entry(entry_id, each))
+                for each in views
+                for entry_id in named
             ),
             store.checkpoint("claude", "s-1"),
         )
