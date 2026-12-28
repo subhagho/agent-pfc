@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1798440976478-hozek5",
+    "runId": "wf-1798465366330-45ydz5",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-28T07:02:00.270Z",
+    "createdAt": "2026-12-28T13:46:49.199Z",
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
     "attribution": {
       "outputs": [
@@ -11,11 +11,11 @@
           "role": "(client)",
           "tier": "core",
           "runner": "cli-claude",
-          "model": "unknown"
+          "model": "claude-sonnet-5-5"
         }
       ]
     },
-    "elapsedMs": 343493,
+    "elapsedMs": 242610,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "5579d26c8d62e65f",
@@ -27,9 +27,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 1,
-        "contentHash": "469e38bb0d5ea4616e76d65097ca95a022bb4c552a0d85e692a0873a4a37f96e",
-        "at": "2026-12-28T07:02:00.341Z",
+        "number": 2,
+        "contentHash": "72a537f1028fe5b438a76735a933ebcb6f2d1ce11c18c0e9e8cf2842afe5808e",
+        "at": "2026-12-28T13:46:49.277Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -38,22 +38,22 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 1,
+        "revision": 2,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-28T08:34:48.877Z"
+        "at": "2026-12-28T13:49:00.094Z"
       }
     },
-    "revision": 1,
     "envelope": {
       "description": "",
       "references": [],
       "attachments": []
     },
-    "rangeBase": "cdc723caca888e6a1d09f65242f5edfe00a2bb80"
+    "revision": 2,
+    "rangeBase": "780da035b3597906878a072519c92db1c035e999"
   },
   "body": {
     "summary": {
@@ -64,12 +64,13 @@
       {
         "id": "t1",
         "title": "Add the storage libraries and the architecture rule for them",
-        "summary": "Add lancedb to the dependencies of pyproject.toml with a minimum version, the one the build installs and tests (pyarrow comes with it and is named in the architecture rule), regenerate uv.lock and install it, because lancedb is not installed now. This changes the user's environment and needs the network, so the build asks the user before it installs or regenerates anything. In tests/test_architecture.py add pyarrow to BACKEND_LIBRARIES and let the new package src/agent_pfc/core/store_lancedb import lancedb and pyarrow, as the llama modules of core/runtime may import llama_cpp; no other module of the core may import either. Create the package with an empty __init__.py so the rule has something to check. s9 lists the same BACKEND_LIBRARIES line; building it here first leaves s9 nothing to change there.",
+        "summary": "Add lancedb to the dependencies of pyproject.toml with a minimum version, the one the build installs and tests (pyarrow comes with it and is named in the architecture rule), regenerate uv.lock and install it, because lancedb is not installed now. This changes the user's environment and needs the network, so the build asks the user before it installs or regenerates anything and records the answer in the BUILD summary; the user's consent is a rule of the build, held by the human at BUILD approval, and is not an acceptance check the gate can read from the repository. In tests/test_architecture.py add pyarrow to BACKEND_LIBRARIES and let the new package src/agent_pfc/core/store_lancedb import lancedb and pyarrow, as the llama modules of core/runtime may import llama_cpp; no other module of the core may import either. Create the package with an empty __init__.py so the rule has something to check. s9 lists the same BACKEND_LIBRARIES line; building it here first leaves s9 nothing to change there.",
         "size": "S",
         "order": 1,
         "dependsOn": [],
         "acceptanceChecks": [
-          "The user agreed to the install before it ran; pyproject.toml names lancedb with a minimum version and uv.lock was regenerated, and `import lancedb` and `import pyarrow` work in the project environment on this machine (macOS)",
+          "pyproject.toml names lancedb with a minimum version and uv.lock was regenerated",
+          "import lancedb and import pyarrow work in the project environment on this machine (macOS), shown by a test",
           "BACKEND_LIBRARIES holds llama_cpp, lancedb and pyarrow, and the import-form example tests run for all three",
           "A module of core/store_lancedb importing lancedb or pyarrow passes the architecture test, and the same import in core/common, core/utils or any other package fails it"
         ],
@@ -90,6 +91,10 @@
           {
             "level": "unit",
             "name": "tests/test_dependencies.py::test_lancedb_is_a_declared_dependency_with_a_minimum_version"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_dependencies.py::test_lancedb_and_pyarrow_import_in_the_project_environment"
           }
         ]
       },
@@ -146,7 +151,7 @@
           "accepts_personal is true for local and server_plus_local and false for server",
           "write_wait_seconds defaults to 60 and refuses 0, a negative number, a fraction and a boolean, naming write_wait_seconds, with the value not repeated",
           "A mode that is not a StoreMode is refused naming mode",
-          "tests/test_settings.py and tests/test_config.py still pass after the checker moved"
+          "tests/test_settings.py and tests/test_config.py still pass after the checker moved, and the build maps both files to the test that names the move"
         ],
         "derivedFrom": [
           "c1",
@@ -176,17 +181,17 @@
       {
         "id": "t4",
         "title": "Write the pure change rules: plan_change, change_key and the stored-entry types",
-        "summary": "New module core/common/change_rules.py, pure, importing only core/common, core/utils and json and hashlib: StoredEntry (an Entry, written_by, retired_by), PlannedEntry (an Addition and the Retirement that applies to it in the same change, or none), ChangePlan (change_key, pin, additions, retirements), plan_change(change, held, stored, pinned, accepts_personal) and change_key(checkpoint), a fixed-length text from the canonical ASCII JSON of the checkpoint. plan_change decides in one fixed order: unchanged when to_checkpoint equals held, out_of_sequence when from_checkpoint differs from held, both before anything else; then the identity pin; then ids, retirements, scopes and mode, all checked before the plan is returned. An entry written or retired by this same change key is skipped, so a repeated change completes; an id used by another change, a retirement of a missing entry or one retired by another change, another identity and a personal entry when accepts_personal is false are invalid_input Failures that name the field and never repeat a value. An entry added and retired by one change is planned once, already retired.",
+        "summary": "New module core/common/change_rules.py, pure, importing only core/common, core/utils and the standard library (json and hashlib, and the dataclasses and collections.abc its own types need), with no input or output: StoredEntry (an Entry, written_by, retired_by), PlannedEntry (an Addition and the Retirement that applies to it in the same change, or none), ChangePlan (change_key, pin, additions, retirements), plan_change(change, held, stored, pinned, accepts_personal) and change_key(checkpoint), a fixed-length text from the canonical ASCII JSON of the checkpoint. plan_change decides in one fixed order: unchanged when to_checkpoint equals held, out_of_sequence when from_checkpoint differs from held, both before anything else; then the identity pin; then ids, retirements, scopes and mode, all checked before the plan is returned. An entry written or retired by this same change key is skipped, so a repeated change completes; an id used by another change, a retirement of a missing entry or one retired by another change (also of an entry this change added), another identity and a personal entry when accepts_personal is false are invalid_input Failures that name the field and never repeat a value. An entry added and retired by one change is planned once, already retired.",
         "size": "L",
         "order": 4,
         "dependsOn": [],
         "acceptanceChecks": [
           "unchanged and out_of_sequence are decided from the checkpoints alone, before the pin, the ids and the mode, so a change already applied is unchanged even when its vectors are of a replaced identity",
           "A change repeated after a part write plans only what its own key did not write or retire, and an id written by another change is refused naming entries.id",
-          "A retirement of a missing entry or of one retired by a different change is refused; an entry added and retired in one change is planned once with both keys set",
+          "A retirement of a missing entry or of one retired by a different change is refused, also for an entry the same change added; an entry added and retired in one change is planned once with both keys set",
           "A personal addition is refused naming entry.scope when accepts_personal is false; another identity is refused naming vector.fingerprint; neither failure repeats a value",
           "Equal checkpoints give equal change keys of one fixed length and no user id is hashed",
-          "plan_change reads and writes nothing and the module imports only core/common, core/utils, json and hashlib"
+          "plan_change reads and writes nothing, and the module imports only core/common, core/utils and the standard library (json, hashlib, dataclasses, collections.abc), with no I/O"
         ],
         "derivedFrom": [
           "c1",
@@ -226,6 +231,10 @@
           {
             "level": "unit",
             "name": "tests/test_change_rules.py::test_equal_checkpoints_give_equal_change_keys"
+          },
+          {
+            "level": "unit",
+            "name": "tests/test_change_rules.py::test_the_module_imports_only_the_core_and_the_standard_library"
           }
         ]
       },
@@ -876,13 +885,10 @@
     ],
     "epicImpact": {
       "applies": false,
-      "reason": "S001 is the first Story of the Epic to be built: no other Story of epic 5579d26c8d62e65f has an approved BUILD yet, so there is nothing already built to analyse.",
+      "reason": "S001 is the first Story of the Epic to be built; no other Story has an approved BUILD, so there is nothing already built to analyse.",
       "storiesCovered": [],
-      "findings": "Not applicable. The only built Epic neighbour is the user identity story of module 1 (0c58cf30008b04b8), a separate Epic whose UserId and Eligibility code S001 consumes unchanged.",
-      "sources": [
-        "src/agent_pfc/core/common/users.py",
-        "src/agent_pfc/core/common/projects.py"
-      ]
+      "findings": "none",
+      "sources": []
     }
   },
   "citations": [
