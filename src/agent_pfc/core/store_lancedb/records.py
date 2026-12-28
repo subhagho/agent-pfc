@@ -57,27 +57,36 @@ def decode_entry(text: object) -> Entry:
     definition refuses, with a backend_failed Failure that names entry_json and
     never repeats the text.
     """
+    entry: Entry | None = None
     try:
-        if not isinstance(text, str):
-            raise ValueError("not text")
-        record = json.loads(
-            text, parse_constant=_refuse_constant, object_pairs_hook=_object
-        )
-        if (
-            not isinstance(record, dict)
-            or set(record) != {"format", "entry"}
-            or type(record["format"]) is not int
-            or record["format"] != FORMAT
-        ):
-            raise ValueError("not a stored entry")
-        entry = decode_value(Entry, _restore(record["entry"]), "entry")
+        entry = _read(text)
     except (ValueError, TypeError, RecursionError, Failure):
-        # Not chained: the cause can name a field of the record, which is text
-        # that came from the file and is not repeated.
+        pass
+    if entry is None:
+        # Raised outside the handler, so the failure has no cause and no context:
+        # either would hold the text of the record or a field name copied from it.
         raise Failure(
             FailureKind.BACKEND_FAILED,
             f"entry_json must hold an entry of stored format {FORMAT}",
-        ) from None
+        )
+    return entry
+
+
+def _read(text: object) -> Entry:
+    """The entry in the text, or an error of the parser or the shared decoder."""
+    if not isinstance(text, str):
+        raise ValueError("not text")
+    record = json.loads(
+        text, parse_constant=_refuse_constant, object_pairs_hook=_object
+    )
+    if (
+        not isinstance(record, dict)
+        or set(record) != {"format", "entry"}
+        or type(record["format"]) is not int
+        or record["format"] != FORMAT
+    ):
+        raise ValueError("not a stored entry")
+    entry = decode_value(Entry, _restore(record["entry"]), "entry")
     assert isinstance(entry, Entry)
     return entry
 

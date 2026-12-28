@@ -248,8 +248,9 @@ def test_a_bad_record_leaks_no_text_through_its_chain_or_the_stack() -> None:
             decode_entry(text)
         assert raised.value.kind is FailureKind.BACKEND_FAILED
         assert raised.value.message.startswith("entry_json ")
+        # No cause and no context: either would hold the record's text.
         assert raised.value.__cause__ is None
-        assert raised.value.__suppress_context__
+        assert raised.value.__context__ is None
         assert SECRET not in "".join(traceback.format_exception(raised.value))
 
 
