@@ -42,7 +42,7 @@ class LanceStore:
         self._settings = settings
 
     def _writing(self) -> AbstractContextManager[None]:
-        """Hold the write lock for a whole write, waiting as long as the settings say."""
+        """Hold the write lock for a whole write, as long as the settings wait."""
         return self._lock.hold(self._settings.write_wait_seconds)
 
     def checkpoint(self, agent: str, session_id: str) -> Checkpoint | None:
@@ -92,9 +92,11 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
     format this store does not read is refused before anything in it changes.
     """
     require_text("directory", directory)
-    database = guarded(
-        "the store folder", lambda: lancedb.connect(str(Path(directory)))
-    )
+    # A Path, never the text: the library reads a text as a URI, so "file:/x" would
+    # open "/x" and "s3://bucket/key" would open a network store. A Path is always
+    # a folder of this machine, named exactly as given.
+    folder = Path(directory).expanduser().absolute()
+    database = guarded("the store folder", lambda: lancedb.connect(folder))
     guarded("the store folder", lambda: _prepare(database))
     return LanceStore(database, WriteLock(), settings)
 

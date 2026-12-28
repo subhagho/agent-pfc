@@ -294,3 +294,18 @@ def test_every_table_is_found_when_the_library_lists_them_in_pages(
         open_store(str(folder), SETTINGS)
     assert raised.value.message.startswith("store_meta.format ")
     assert folder_state(folder) == before
+
+
+@pytest.mark.parametrize("name", ["file:/store", "s3://bucket/store", "plain"])
+def test_the_directory_is_always_a_folder_of_this_machine_named_as_given(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    open_store(name, SETTINGS)
+    # The folder is under the working folder, with the name as given, and nothing
+    # was made at the place the text would mean as a URI.
+    assert (tmp_path / name / f"{tables.STORE_META}.lance").is_dir()
+    assert not Path("/store").exists()
+    # Only the first part of the name is a folder of the working folder.
+    top = name.split("/")[0]
+    assert sorted(path.name for path in tmp_path.iterdir()) == [top]
