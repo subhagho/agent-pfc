@@ -285,9 +285,9 @@ def test_retirement_changes_only_retirement_fields(
     assert repr(retired.sources) == repr(original.sources)
     # The change that retired it is recorded and the one that wrote it is kept; the
     # entry that was not retired has no retiring change.
-    wrote, retired = change_key(checkpoint(2)), change_key(checkpoint(3))
-    assert backend.keys(store, "e-1") == (wrote, retired)
-    assert backend.keys(store, "e-2") == (retired, None)
+    first_key, second_key = change_key(checkpoint(2)), change_key(checkpoint(3))
+    assert backend.keys(store, "e-1") == (first_key, second_key)
+    assert backend.keys(store, "e-2") == (second_key, None)
 
 
 def test_retired_entry_not_in_active_entries(
