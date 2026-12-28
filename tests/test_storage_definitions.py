@@ -3,7 +3,7 @@
 import copy
 import pickle
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import fields, replace
 from typing import Any
 
 import numpy as np
@@ -329,3 +329,28 @@ def test_a_backward_checkpoint_of_the_same_file_is_accepted_by_a_change() -> Non
     backward = Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(1))
     assert backward.to_checkpoint.position == 1
     Change(from_checkpoint=checkpoint(2), to_checkpoint=checkpoint(2))
+
+
+def test_change_has_no_graph_field() -> None:
+    assert [field.name for field in fields(Change)] == [
+        "from_checkpoint",
+        "to_checkpoint",
+        "additions",
+        "retirements",
+    ]
+    # What a change holds besides is as it was.
+    assert [field.name for field in fields(Addition)] == ["entry", "vector", "terms"]
+    assert [field.name for field in fields(ChangeResult)] == ["status", "checkpoint"]
+    assert [field.name for field in fields(Retirement)] == [
+        "entry_id",
+        "retired_at",
+        "replaced_by",
+    ]
+    assert [field.name for field in fields(Checkpoint)] == [
+        "agent",
+        "session_id",
+        "file",
+        "position",
+        "last_message_id",
+        "last_message_at",
+    ]

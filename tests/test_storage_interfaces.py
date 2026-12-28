@@ -4,12 +4,13 @@ import ast
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol
 
 import pytest
-from protocol_checks import assert_matches
+from protocol_checks import assert_matches, members_of
 
 from agent_pfc.core.common.checkpoints import Checkpoint
-from agent_pfc.core.common.entries import EntryKind, ProjectId, ScopeKey
+from agent_pfc.core.common.entries import Entry, EntryKind, ProjectId, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Eligibility, Project, Registration
 from agent_pfc.core.common.storage import (
@@ -17,9 +18,12 @@ from agent_pfc.core.common.storage import (
     ChangeResult,
     ChangeStatus,
     CompactionResult,
+    EntryLookup,
     EntryStore,
+    EntryWriter,
     Lookup,
     Matches,
+    ProjectRegistry,
     ProjectStore,
 )
 
@@ -54,6 +58,12 @@ class FakeEntryStore:
             return ChangeResult(status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=stored)
         self._checkpoints[(to.agent, to.session_id)] = to
         return ChangeResult(status=ChangeStatus.APPLIED, checkpoint=to)
+
+    def entry(self, entry_id: str, eligibility: Eligibility) -> Entry | None:
+        return None
+
+    def active_entries(self, eligibility: Eligibility) -> tuple[Entry, ...]:
+        return ()
 
     def names(self, project: ProjectId) -> tuple[str, ...]:
         return ()
@@ -110,6 +120,9 @@ def test_fakes_are_accepted_as_the_two_storage_protocols_and_work() -> None:
     assert entry_store.apply(skipped).status is ChangeStatus.OUT_OF_SEQUENCE
     assert entry_store.checkpoint("a", "s") == checkpoint(1)
     assert entry_store.names(ID) == ()
+    eligible = Eligibility(project=ID, modules=())
+    assert entry_store.entry("e-1", eligible) is None
+    assert entry_store.active_entries(eligible) == ()
     eligibility = Eligibility(project=ID, modules=())
     assert entry_store.search(eligibility, [], None, 5) == ()
     with pytest.raises(Failure):
@@ -128,6 +141,44 @@ def test_protocol_members_and_parameters_are_read_from_the_protocol(
     fake: type, protocol: type
 ) -> None:
     assert_matches(fake, protocol)
+
+
+def _own(protocol: type) -> set[str]:
+    return {name for name in vars(protocol) if not name.startswith("_")}
+
+
+def test_entry_store_is_the_writer_the_lookup_and_the_rest() -> None:
+    assert EntryStore.__bases__ == (EntryWriter, EntryLookup, Protocol)
+    assert _own(EntryWriter) == {"checkpoint", "apply"}
+    assert _own(EntryLookup) == {"entry", "active_entries"}
+    assert _own(EntryStore) == {"names", "search", "similar", "compact"}
+    # Every member it had before the split, and the two lookup methods.
+    assert members_of(EntryStore) == {
+        "checkpoint",
+        "apply",
+        "names",
+        "search",
+        "similar",
+        "compact",
+        "entry",
+        "active_entries",
+    }
+    # A class that has the members of the parts satisfies the whole.
+    assert_matches(FakeEntryStore, EntryStore)
+    writer: EntryWriter = FakeEntryStore()
+    lookup: EntryLookup = FakeEntryStore()
+    assert writer.checkpoint("a", "s") is None
+    assert lookup.active_entries(Eligibility(project=ID, modules=())) == ()
+
+
+def test_project_store_keeps_every_member() -> None:
+    assert ProjectStore.__bases__ == (ProjectRegistry, Protocol)
+    assert _own(ProjectRegistry) == {"projects", "save_project"}
+    assert _own(ProjectStore) == {"delete_project"}
+    assert members_of(ProjectStore) == {"projects", "save_project", "delete_project"}
+    assert_matches(FakeProjectStore, ProjectStore)
+    registry: ProjectRegistry = FakeProjectStore()
+    assert registry.projects() == ()
 
 
 def test_a_signature_that_differs_from_the_protocol_is_caught() -> None:

@@ -253,16 +253,38 @@ class Matches:
                 raise _invalid(f"{field} must hold an entry once")
 
 
-class ProjectStore(Protocol):
-    """Keeps the registered projects.
+class ProjectRegistry(Protocol):
+    """Keeps the registered projects: reads them and saves one.
+
+    Errors: backend_failed Failure when the store cannot be read or written, or
+    when a write waits longer than the store's write wait for its turn.
+
+    Preconditions: save_project is called by the indexer thread; the write lock
+    keeps its write apart from that of the compaction thread, so the caller does
+    not coordinate.
+
+    Postconditions:
+      - projects is a read; it does not take the write lock.
+      - save_project takes the write lock for the whole call and replaces the
+        project of the same id.
+    """
+
+    def projects(self) -> tuple[Project, ...]:
+        """Every saved project, active or not, ordered by id."""
+        ...
+
+    def save_project(self, project: Project) -> None: ...
+
+
+class ProjectStore(ProjectRegistry, Protocol):
+    """Keeps the registered projects and deletes one with its entries.
 
     Errors: backend_failed Failure when the store cannot be read or written.
 
-    Preconditions: save_project and delete_project are called only by the single
-    indexer thread.
+    Preconditions: delete_project is called by the indexer thread, under the same
+    write lock as save_project.
 
     Postconditions:
-      - save_project replaces the project of the same id.
       - delete_project removes every entry whose scope key names the project,
         active, retired and in history, with its vectors and keyword index, and
         then the project record; global entries stay.
@@ -274,32 +296,82 @@ class ProjectStore(Protocol):
         the receiving one.
     """
 
-    def projects(self) -> tuple[Project, ...]:
-        """Every saved project, active or not."""
-        ...
-
-    def save_project(self, project: Project) -> None: ...
-
     def delete_project(self, project: ProjectId) -> None: ...
 
 
-class EntryStore(Protocol):
-    """Keeps entries with their vectors and related terms, and finds them.
+class EntryWriter(Protocol):
+    """Stores the changes of a session and holds where each session was left off.
 
     Errors:
       - invalid_input Failure when an addition is not active or uses an id already
-        used; a vector's fingerprint differs from that of the vectors stored; or
-        fetch_limit is below one. Nothing changes.
-      - backend_failed Failure when the store cannot be read or written.
+        used by a different change; a retirement names an entry that is not stored
+        or is already retired by a different change; a vector's fingerprint differs
+        from that of the vectors stored; or an entry is personal and the store's
+        mode does not accept personal entries. Nothing changes.
+      - backend_failed Failure when the store cannot be read or written, or when a
+        write waits longer than the store's write wait for its turn.
 
-    Preconditions: apply and compact are called only by the single indexer thread.
+    Preconditions: apply is called by the indexer thread; the compaction thread is
+    the only other writer, and the write lock keeps their writes apart, so the
+    caller does not coordinate.
 
     Postconditions:
+      - apply takes the write lock for the whole call; a write that finds it held
+        waits, and waiters go ahead in arrival order. checkpoint is a read and
+        does not take it.
       - After a failure at any point, applying the same change again leaves no
         entry and no term stored twice, and the checkpoint advances only when
         every addition is stored with all its terms.
       - Only a retirement changes an existing entry; additions are applied
         before retirements.
+    """
+
+    def checkpoint(self, agent: str, session_id: str) -> Checkpoint | None:
+        """Where the session was left off, or None if it has not been processed."""
+        ...
+
+    def apply(self, change: Change) -> ChangeResult:
+        """Store additions with their term vectors, retire, and step the checkpoint."""
+        ...
+
+
+class EntryLookup(Protocol):
+    """Reads entries by id, and the active ones, for one view of the store.
+
+    Errors: backend_failed Failure when the store cannot be read.
+
+    Postconditions:
+      - Both are reads; they do not take the write lock and do not wait for a
+        write, and a result holds all of a change or none of it.
+      - Only entries the eligibility includes are returned.
+    """
+
+    def entry(self, entry_id: str, eligibility: Eligibility) -> Entry | None:
+        """The entry exactly as stored, active or retired, or None.
+
+        None when no entry has the id or the eligibility does not include it; the
+        two cases cannot be told apart.
+        """
+        ...
+
+    def active_entries(self, eligibility: Eligibility) -> tuple[Entry, ...]:
+        """Every active entry the eligibility includes, ordered by id as text."""
+        ...
+
+
+class EntryStore(EntryWriter, EntryLookup, Protocol):
+    """Keeps entries with their vectors and related terms, and finds them.
+
+    The writing and the lookup are those of EntryWriter and EntryLookup.
+
+    Errors:
+      - invalid_input Failure when fetch_limit is below one. Nothing changes.
+      - backend_failed Failure when the store cannot be read or written.
+
+    Preconditions: compact is called by the compaction thread; the write lock
+    keeps its write apart from the indexer thread's.
+
+    Postconditions:
       - Each Matches holds a list matched on entry text and a list matched on
         related terms, each ranked, at most fetch_limit long and holding an entry
         once; term matches never take places in the text list, and an entry may
@@ -316,18 +388,10 @@ class EntryStore(Protocol):
         ahead of looser ones, which do not crowd out strong vector results;
         missing a relevant entry is worse than returning an extra one.
       - Only tagged entities are keyword indexed; term text is kept with its vector.
-      - compact moves retired entries to history without their vectors, term
-        vectors or keyword index, purges history older than purge_after_days when
-        given, and removes old table versions.
+      - compact takes the write lock, moves retired entries to history without
+        their vectors, term vectors or keyword index, purges history older than
+        purge_after_days when given, and removes old table versions.
     """
-
-    def checkpoint(self, agent: str, session_id: str) -> Checkpoint | None:
-        """Where the session was left off, or None if it has not been processed."""
-        ...
-
-    def apply(self, change: Change) -> ChangeResult:
-        """Store additions with their term vectors, retire, and step the checkpoint."""
-        ...
 
     def names(self, project: ProjectId) -> tuple[str, ...]:
         """The official names stored for the project."""
