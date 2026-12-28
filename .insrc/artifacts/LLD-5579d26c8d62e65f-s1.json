@@ -69,6 +69,13 @@
         "choice": "Proceed from the Story s1 LLD",
         "rationale": "User chose to keep the corrections note (CORRECTIONS.md, AMD-2/5/8 approved) rather than rewrite the approved HLD.",
         "resolvedAt": "2026-12-28T06:52:10.110Z"
+      },
+      "q41555451": {
+        "question": "The HLD still says in its sc1 sketch that apply is called only by the indexer thread, and names the compaction call through the indexer thread (the s7 boundary line, sc5 and the durability line). Requirements 0.16 V3 and V8 supersede both and this LLD follows the requirements; the HLD text is to be corrected in the HLD clean-up after the story re-runs, and s7's run records the compaction part.",
+        "status": "resolved",
+        "choice": "Proceed with the story re-runs",
+        "rationale": "User chose to proceed; CORRECTIONS.md section 1 records the apply and compaction wording. The story re-runs are done.",
+        "resolvedAt": "2026-12-28T06:53:18.774Z"
       }
     }
   },

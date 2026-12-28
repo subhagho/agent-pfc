@@ -685,6 +685,8 @@ The shape of a1 for the records and rules, but the LanceDB store starts one inte
   - **resolved**: Shared folder-lock utility — User chose this; matches the approved s9 LLD (store.lock in the store folder, file lock in core/utils). _(2026-12-28T06:50:46.316Z)_
 - `q75b43eab` — Departures from the sc1 text that an amendment cannot express: entry(id) takes an Eligibility, and delete_project stays on ProjectStore. The HLD still shows them in the old form until it is corrected; this LLD is the record.
   - **resolved**: Proceed from the Story s1 LLD — User chose to keep the corrections note (CORRECTIONS.md, AMD-2/5/8 approved) rather than rewrite the approved HLD. _(2026-12-28T06:52:10.110Z)_
+- `q41555451` — The HLD still says in its sc1 sketch that apply is called only by the indexer thread, and names the compaction call through the indexer thread (the s7 boundary line, sc5 and the durability line). Requirements 0.16 V3 and V8 supersede both and this LLD follows the requirements; the HLD text is to be corrected in the HLD clean-up after the story re-runs, and s7's run records the compaction part.
+  - **resolved**: Proceed with the story re-runs — User chose to proceed; CORRECTIONS.md section 1 records the apply and compaction wording. The story re-runs are done. _(2026-12-28T06:53:18.774Z)_
 
 ## Citations
 
