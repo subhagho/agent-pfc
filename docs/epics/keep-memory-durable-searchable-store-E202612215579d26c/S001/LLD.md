@@ -683,6 +683,8 @@ The shape of a1 for the records and rules, but the LanceDB store starts one inte
 
 - `q4c4d2850` — Where does the process lock for a second process on the same folder live? It is handed to s9, which also moves the file lock from core/models to core/utils so both can share the folder.
   - **resolved**: Shared folder-lock utility — User chose this; matches the approved s9 LLD (store.lock in the store folder, file lock in core/utils). _(2026-12-28T06:50:46.316Z)_
+- `q75b43eab` — Departures from the sc1 text that an amendment cannot express: entry(id) takes an Eligibility, and delete_project stays on ProjectStore. The HLD still shows them in the old form until it is corrected; this LLD is the record.
+  - **resolved**: Proceed from the Story s1 LLD — User chose to keep the corrections note (CORRECTIONS.md, AMD-2/5/8 approved) rather than rewrite the approved HLD. _(2026-12-28T06:52:10.110Z)_
 
 ## Citations
 

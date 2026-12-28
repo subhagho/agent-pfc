@@ -62,6 +62,13 @@
         "choice": "Shared folder-lock utility",
         "rationale": "User chose this; matches the approved s9 LLD (store.lock in the store folder, file lock in core/utils).",
         "resolvedAt": "2026-12-28T06:50:46.316Z"
+      },
+      "q75b43eab": {
+        "question": "Departures from the sc1 text that an amendment cannot express: entry(id) takes an Eligibility, and delete_project stays on ProjectStore. The HLD still shows them in the old form until it is corrected; this LLD is the record.",
+        "status": "resolved",
+        "choice": "Proceed from the Story s1 LLD",
+        "rationale": "User chose to keep the corrections note (CORRECTIONS.md, AMD-2/5/8 approved) rather than rewrite the approved HLD.",
+        "resolvedAt": "2026-12-28T06:52:10.110Z"
       }
     }
   },
