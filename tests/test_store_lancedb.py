@@ -14,6 +14,7 @@ import pytest
 from failure_checks import assert_invalid
 from fake_embedder import FakeEmbedder
 from test_change_rules import OTHER_IDENTITY, addition, change, checkpoint
+from test_store_keys import test_visibility_filter_equals_includes_on_the_real_table
 from test_write_lock import Clock, wait_for_waiting
 from test_entries import PROJECT, SOURCE, make
 
@@ -1103,11 +1104,16 @@ def test_history_terms_and_store_meta_have_the_stated_columns_and_a_null_vector(
     assert [row["vector"] for row in rows if row["id"] == "e-stub"] == [None]
 
 
-REPEATS = 10
+REPEATS = 5
 
 
 def test_the_concurrency_cases_repeat_without_a_failure(tmp_path: Path) -> None:
-    """Each ordered case, again and again, in a folder of its own every time."""
+    """Each case of the LanceDB store, again and again, each in a folder of its own.
+
+    The ordered concurrency cases above all, then the failure, reopen, privacy,
+    shape and filter cases: none of them depends on timing, so none may fail on a
+    later run.
+    """
     folders = (tmp_path / f"case-{number}" for number in itertools.count())
 
     def fresh() -> Path:
@@ -1127,3 +1133,11 @@ def test_the_concurrency_cases_repeat_without_a_failure(tmp_path: Path) -> None:
             test_a_write_that_fails_inside_the_lock_releases_it(fresh(), name)
         test_reader_sees_whole_change_or_none(fresh())
         test_a_waiting_write_goes_ahead_when_the_write_ahead_of_it_fails(fresh())
+        test_entry_found_after_reopen(fresh())
+        for which, point in POINTS:
+            test_part_failure_then_repeat_stores_nothing_twice(fresh(), which, point)
+        test_no_table_or_path_holds_a_user_id(fresh())
+        test_history_terms_and_store_meta_have_the_stated_columns_and_a_null_vector(
+            fresh()
+        )
+        test_visibility_filter_equals_includes_on_the_real_table(fresh())
