@@ -5,7 +5,7 @@ import os
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 from typing import Any
 
@@ -1197,3 +1197,18 @@ def test_a_local_drive_or_absolute_path_is_not_taken_for_a_share(path: str) -> N
 @pytest.mark.parametrize("path", NETWORK_SHARES)
 def test_a_network_share_is_classified_as_one(path: str) -> None:
     assert _is_network_share(path)
+
+
+def test_a_relative_name_under_a_share_is_refused_by_where_it_lands(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # What a Windows working folder on a share gives: the name made absolute lands
+    # on the share. Made on any platform by naming the share as the base.
+    monkeypatch.setattr(
+        Path, "absolute", lambda self: PureWindowsPath("\\\\server\\share") / self
+    )
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(Failure) as raised:
+        open_store("store", SETTINGS)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert list(tmp_path.iterdir()) == []

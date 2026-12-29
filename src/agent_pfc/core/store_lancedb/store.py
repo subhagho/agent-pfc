@@ -185,17 +185,18 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
     storage for a central server is opened by its own call, from settings.
     """
     require_text("directory", directory)
-    if _is_network_share(directory):
+    # Judged as given and as made absolute, so that a relative name under a working
+    # folder that is itself a share is judged by where it lands. A Path, never the text: the
+    # library reads a text as a URI, so "file:/x" would open "/x" and
+    # "s3://bucket/key" would open a network store. A Path is always a folder of
+    # this machine, named exactly as given (a "~" is a name here, not a home
+    # folder: expanding it is the configuration's work).
+    folder = guarded("the store folder", lambda: Path(directory).absolute())
+    if _is_network_share(directory) or _is_network_share(str(folder)):
         raise Failure(
             FailureKind.INVALID_INPUT, "directory must be a folder of this machine"
         )
-    # A Path, never the text: the library reads a text as a URI, so "file:/x" would
-    # open "/x" and "s3://bucket/key" would open a network store. A Path is always
-    # a folder of this machine, named exactly as given (a "~" is a name here, not
-    # a home folder: expanding it is the configuration's work).
-    database = guarded(
-        "the store folder", lambda: lancedb.connect(Path(directory).absolute())
-    )
+    database = guarded("the store folder", lambda: lancedb.connect(folder))
     guarded("the store folder", lambda: _prepare(database))
     return LanceStore(database, WriteLock(_lock_failure), settings)
 
