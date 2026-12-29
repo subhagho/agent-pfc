@@ -43,7 +43,11 @@ from agent_pfc.core.store_lancedb.records import (
     project_row,
 )
 from agent_pfc.core.store_lancedb.keys import exact_key, safe_key
-from agent_pfc.core.store_lancedb.store import LanceStore, open_store
+from agent_pfc.core.store_lancedb.store import (
+    LanceStore,
+    _is_network_share,
+    open_store,
+)
 
 SETTINGS = StoreSettings(mode=StoreMode.LOCAL)
 SEES = Eligibility(project=PROJECT, modules=())
@@ -1165,12 +1169,31 @@ def test_a_network_share_is_refused_before_anything_is_made(
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.parametrize(
-    "path", ["store", "./store", "a/b/store", "C:\\store", "file:/store"]
-)
+@pytest.mark.parametrize("path", ["store", "./store", "a/b/store", "file:/store"])
 def test_a_folder_of_this_machine_is_not_taken_for_a_share(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
 ) -> None:
     monkeypatch.chdir(tmp_path)
     open_store(path, SETTINGS)
     assert any(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "C:\\store",
+        "C:/store",
+        "\\\\?\\C:\\store",
+        "\\\\.\\d:\\store",
+        "/var/store",
+        "store",
+    ],
+)
+def test_a_local_drive_or_absolute_path_is_not_taken_for_a_share(path: str) -> None:
+    # Classified by its text alone, so that nothing is opened on this machine.
+    assert not _is_network_share(path)
+
+
+@pytest.mark.parametrize("path", NETWORK_SHARES)
+def test_a_network_share_is_classified_as_one(path: str) -> None:
+    assert _is_network_share(path)

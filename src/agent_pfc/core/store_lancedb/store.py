@@ -4,6 +4,7 @@ A read opens the table afresh, so it sees the last committed version of it and
 never takes the write lock.
 """
 
+import re
 from contextlib import AbstractContextManager
 from pathlib import Path, PureWindowsPath
 from typing import Any
@@ -199,14 +200,21 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
     return LanceStore(database, WriteLock(_lock_failure), settings)
 
 
+# The drive of a Windows path that names a volume of this machine in the extended
+# forms, such as \\\\?\\C: and \\\\.\\C:.
+_LOCAL_VOLUME = re.compile(r"\\\\[?.]\\[A-Za-z]:")
+
+
 def _is_network_share(directory: str) -> bool:
     """Whether the path names a share on another machine in the Windows way.
 
-    The Windows reading is made on every platform: the share forms \\\\server\\share
-    and //server/share, and the extended \\\\?\\ and \\\\.\\ prefixes, whose local
-    form cannot be told from a share without asking the system.
+    The Windows reading is made on every platform: the share forms
+    \\\\server\\share and //server/share, and the extended forms that do not name
+    a drive letter (\\\\?\\UNC\\..., \\\\.\\pipe\\...), whose target cannot be told
+    from a share by the text.
     """
-    return PureWindowsPath(directory).drive.startswith("\\\\")
+    drive = PureWindowsPath(directory).drive
+    return drive.startswith("\\\\") and not _LOCAL_VOLUME.fullmatch(drive)
 
 
 def _prepare(database: Any) -> None:
