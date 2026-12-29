@@ -1141,3 +1141,36 @@ def test_the_concurrency_cases_repeat_without_a_failure(tmp_path: Path) -> None:
             fresh()
         )
         test_visibility_filter_equals_includes_on_the_real_table(fresh())
+
+
+NETWORK_SHARES = [
+    "\\\\server\\share\\store",
+    "//server/share/store",
+    "\\\\?\\UNC\\server\\share\\store",
+    "\\\\.\\pipe\\store",
+]
+
+
+@pytest.mark.parametrize("path", NETWORK_SHARES)
+def test_a_network_share_is_refused_before_anything_is_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(Failure) as raised:
+        open_store(path, SETTINGS)
+    assert raised.value.kind is FailureKind.INVALID_INPUT
+    assert raised.value.message.startswith("directory ")
+    assert "server" not in raised.value.message
+    # Nothing was made where the text could point: not under the working folder.
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "path", ["store", "./store", "a/b/store", "C:\\store", "file:/store"]
+)
+def test_a_folder_of_this_machine_is_not_taken_for_a_share(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    open_store(path, SETTINGS)
+    assert any(tmp_path.iterdir())

@@ -5,7 +5,7 @@ never takes the write lock.
 """
 
 from contextlib import AbstractContextManager
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import lancedb  # type: ignore[import-untyped,unused-ignore]
@@ -178,9 +178,16 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
     """Open the store in `directory`, making it when the folder holds none.
 
     An empty or absent folder becomes a store of the current format. A folder of a
-    format this store does not read is refused before anything in it changes.
+    format this store does not read is refused before anything in it changes. This
+    opens a folder of this machine only: a network share (a UNC path) is refused
+    with an invalid_input Failure, before anything is made. A store on remote
+    storage for a central server is opened by its own call, from settings.
     """
     require_text("directory", directory)
+    if _is_network_share(directory):
+        raise Failure(
+            FailureKind.INVALID_INPUT, "directory must be a folder of this machine"
+        )
     # A Path, never the text: the library reads a text as a URI, so "file:/x" would
     # open "/x" and "s3://bucket/key" would open a network store. A Path is always
     # a folder of this machine, named exactly as given (a "~" is a name here, not
@@ -190,6 +197,16 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
     )
     guarded("the store folder", lambda: _prepare(database))
     return LanceStore(database, WriteLock(_lock_failure), settings)
+
+
+def _is_network_share(directory: str) -> bool:
+    """Whether the path names a share on another machine in the Windows way.
+
+    The Windows reading is made on every platform: the share forms \\\\server\\share
+    and //server/share, and the extended \\\\?\\ and \\\\.\\ prefixes, whose local
+    form cannot be told from a share without asking the system.
+    """
+    return PureWindowsPath(directory).drive.startswith("\\\\")
 
 
 def _prepare(database: Any) -> None:
