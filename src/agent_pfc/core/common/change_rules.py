@@ -89,6 +89,22 @@ def change_key(checkpoint: Checkpoint) -> str:
     return hashlib.sha256(canonical.encode("ascii")).hexdigest()
 
 
+def settled_by_checkpoint(
+    change: Change, held: Checkpoint | None
+) -> ChangeResult | None:
+    """The result the checkpoints alone decide, or None when they do not.
+
+    A change whose to_checkpoint is held was applied (unchanged); one whose
+    from_checkpoint is not what is held does not follow it (out of sequence).
+    A store asks this first, before it reads anything else.
+    """
+    if change.to_checkpoint == held:
+        return ChangeResult(status=ChangeStatus.UNCHANGED, checkpoint=held)
+    if change.from_checkpoint != held:
+        return ChangeResult(status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=held)
+    return None
+
+
 def plan_change(
     change: Change,
     *,
@@ -110,10 +126,9 @@ def plan_change(
     which lets a change repeated after a part write complete. Failures name the
     field and never repeat a value.
     """
-    if change.to_checkpoint == held:
-        return ChangeResult(status=ChangeStatus.UNCHANGED, checkpoint=held)
-    if change.from_checkpoint != held:
-        return ChangeResult(status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=held)
+    settled = settled_by_checkpoint(change, held)
+    if settled is not None:
+        return settled
     key = change_key(change.to_checkpoint)
 
     pin = _pin(change, pinned)

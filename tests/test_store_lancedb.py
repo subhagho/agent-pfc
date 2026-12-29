@@ -533,6 +533,18 @@ def test_the_same_change_twice_is_unchanged_on_disk(tmp_path: Path) -> None:
         checkpoint(2),
     )
     assert folder_state(tmp_path) == before
+    # Both are decided from the checkpoints alone: with the pin and the entries
+    # unreadable, the answer is the same and nothing else is touched.
+    lancedb.connect(str(tmp_path)).open_table(tables.STORE_META).update(
+        where="key = 'pin'", values={"value": "not json"}
+    )
+    lancedb.connect(str(tmp_path)).open_table(tables.ENTRIES).update(
+        where="id = 'e-1'", values={"entry_json": "not json"}
+    )
+    before = folder_state(tmp_path)
+    assert store.apply(given).status is ChangeStatus.UNCHANGED
+    assert store.apply(wrong).status is ChangeStatus.OUT_OF_SEQUENCE
+    assert folder_state(tmp_path) == before
     empty = open_store(str(tmp_path / "empty"), SETTINGS)
     first = empty.apply(change(addition("e-1"), start=1, end=2))
     assert first.status is ChangeStatus.OUT_OF_SEQUENCE and first.checkpoint is None

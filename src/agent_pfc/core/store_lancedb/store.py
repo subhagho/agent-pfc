@@ -10,7 +10,11 @@ from typing import Any
 
 import lancedb  # type: ignore[import-untyped,unused-ignore]
 
-from agent_pfc.core.common.change_rules import StoredEntry, plan_change
+from agent_pfc.core.common.change_rules import (
+    StoredEntry,
+    plan_change,
+    settled_by_checkpoint,
+)
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.entries import Entry
@@ -58,6 +62,10 @@ class LanceStore:
         with self._writing():
             session = change.to_checkpoint
             held = self.checkpoint(session.agent, session.session_id)
+            # Decided from the checkpoints alone: nothing else is read for it.
+            settled = settled_by_checkpoint(change, held)
+            if settled is not None:
+                return settled
             pinned = self._pinned()
             rows = self._stored_rows(change)
             planned = plan_change(

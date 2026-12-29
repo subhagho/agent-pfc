@@ -16,6 +16,7 @@ from agent_pfc.core.common.change_rules import (
     StoredEntry,
     change_key,
     plan_change,
+    settled_by_checkpoint,
 )
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.entries import (
@@ -227,6 +228,24 @@ def test_repeated_change_skips_what_its_own_key_wrote_or_retired() -> None:
         "old": stored("old", "earlier"),
         "older": stored("older", "earlier"),
     })).pin is None
+
+
+def test_checkpoints_alone_settle_unchanged_and_out_of_sequence() -> None:
+    given = change(addition("e-1"), start=1, end=2)
+    unchanged = settled_by_checkpoint(given, checkpoint(2))
+    assert unchanged == ChangeResult(
+        status=ChangeStatus.UNCHANGED, checkpoint=checkpoint(2)
+    )
+    stale = settled_by_checkpoint(given, checkpoint(7))
+    assert stale == ChangeResult(
+        status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=checkpoint(7)
+    )
+    assert settled_by_checkpoint(given, None) == ChangeResult(
+        status=ChangeStatus.OUT_OF_SEQUENCE, checkpoint=None
+    )
+    # When the checkpoints do not decide, the answer is none: the rest is planned.
+    assert settled_by_checkpoint(given, checkpoint(1)) is None
+    assert settled_by_checkpoint(change(addition("e-1")), None) is None
 
 
 def test_used_id_refused() -> None:
