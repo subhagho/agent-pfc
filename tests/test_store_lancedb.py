@@ -1,5 +1,6 @@
 """The LanceDB store, on disk."""
 
+import itertools
 import os
 import threading
 from collections.abc import Callable, Sequence
@@ -775,6 +776,9 @@ def test_entry_found_after_reopen(tmp_path: Path) -> None:
     first = with_terms("e-1", "caching")
     store.apply(change(first, addition("e-2")))
     store.save_project(PROJECT_RECORD)
+    # Close the connection to the folder, and let go of the store.
+    store._database.close()
+    assert not store._database.is_open()
     del store
     # Another store on the same folder, as after a restart: all of it is there.
     reopened = open_store(str(tmp_path), SETTINGS)
@@ -1097,3 +1101,29 @@ def test_history_terms_and_store_meta_have_the_stated_columns_and_a_null_vector(
     assert store.entry("e-stub", SEES) == stub
     rows = table_rows(tmp_path, tables.ENTRIES)
     assert [row["vector"] for row in rows if row["id"] == "e-stub"] == [None]
+
+
+REPEATS = 10
+
+
+def test_the_concurrency_cases_repeat_without_a_failure(tmp_path: Path) -> None:
+    """Each ordered case, again and again, in a folder of its own every time."""
+    folders = (tmp_path / f"case-{number}" for number in itertools.count())
+
+    def fresh() -> Path:
+        folder = next(folders)
+        folder.mkdir()
+        return folder
+
+    for _ in range(REPEATS):
+        for name in WRITE_METHODS:
+            test_reader_not_blocked_by_write_lock(fresh(), name)
+            test_write_methods_take_the_lock(fresh(), name)
+            test_second_write_waits_then_goes_ahead(fresh(), name)
+            with pytest.MonkeyPatch.context() as patch:
+                test_a_wait_past_the_limit_fails_naming_store_writer_and_the_write_in_progress_completes(  # noqa: E501
+                    fresh(), patch, name
+                )
+            test_a_write_that_fails_inside_the_lock_releases_it(fresh(), name)
+        test_reader_sees_whole_change_or_none(fresh())
+        test_a_waiting_write_goes_ahead_when_the_write_ahead_of_it_fails(fresh())
