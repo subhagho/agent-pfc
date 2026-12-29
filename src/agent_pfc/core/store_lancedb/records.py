@@ -11,11 +11,12 @@ from typing import Any
 
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.contract_codec import decode_value, encode_value
+from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.entries import Entry, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Project
 from agent_pfc.core.store_lancedb.keys import exact_key, key_text, safe_key
-from agent_pfc.core.store_lancedb.tables import FORMAT
+from agent_pfc.core.store_lancedb.tables import FORMAT, META_PIN
 
 
 def scope_columns(key: ScopeKey) -> dict[str, str | None]:
@@ -65,6 +66,24 @@ def project_row(project: Project) -> dict[str, Any]:
     }
 
 
+def term_row(entry_id: str, text: str) -> dict[str, Any]:
+    """The columns of a related term except its vector.
+
+    The key is the exact text in hex, so two terms that differ only in case have
+    two rows, as the entry holds them.
+    """
+    return {
+        "entry_id": entry_id,
+        "term_key": exact_key(text),
+        "term_json": _dump("term", text),
+    }
+
+
+def pin_row(fingerprint: EncoderFingerprint) -> dict[str, Any]:
+    """The store_meta row that holds the pinned embedding identity."""
+    return {"key": META_PIN, "value": _dump("pin", fingerprint)}
+
+
 def _dump(name: str, value: object) -> str:
     return json.dumps(
         {"format": FORMAT, name: _protect(encode_value(value))},
@@ -92,6 +111,16 @@ def decode_checkpoint(text: object) -> Checkpoint:
 def decode_project(text: object) -> Project:
     """The project a stored record holds; refused as decode_entry refuses."""
     return _load(text, "project", Project, "project_json")
+
+
+def decode_term(text: object) -> str:
+    """The text a stored related term holds; refused as decode_entry refuses."""
+    return _load(text, "term", str, "term_json")
+
+
+def decode_pin(text: object) -> EncoderFingerprint:
+    """The identity a stored pin holds; refused as decode_entry refuses."""
+    return _load(text, "pin", EncoderFingerprint, "store_meta.value")
 
 
 def _load[T](text: object, name: str, kind: type[T], column: str) -> T:

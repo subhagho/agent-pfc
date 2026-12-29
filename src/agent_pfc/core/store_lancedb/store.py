@@ -10,10 +10,13 @@ from typing import Any
 
 import lancedb  # type: ignore[import-untyped,unused-ignore]
 
+from agent_pfc.core.common.change_rules import StoredEntry, plan_change
 from agent_pfc.core.common.checkpoints import Checkpoint
+from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.entries import Entry
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Eligibility, Project
+from agent_pfc.core.common.storage import Change, ChangeResult, ChangeStatus
 from agent_pfc.core.common.store_mode import StoreSettings
 from agent_pfc.core.store_lancedb import tables
 from agent_pfc.core.store_lancedb.keys import (
@@ -25,8 +28,11 @@ from agent_pfc.core.store_lancedb.library import guarded
 from agent_pfc.core.store_lancedb.records import (
     decode_checkpoint,
     decode_entry,
+    decode_pin,
     decode_project,
+    project_row,
 )
+from agent_pfc.core.store_lancedb.writes import merge_rows, write_change
 from agent_pfc.core.utils.validation import require_text
 from agent_pfc.core.utils.write_lock import WriteLock
 
@@ -40,6 +46,65 @@ class LanceStore:
         self._database = database
         self._lock = lock
         self._settings = settings
+
+    def apply(self, change: Change) -> ChangeResult:
+        """Apply a change, or say why nothing was written.
+
+        Holds the write lock for the whole call. A refusal, a change applied
+        before and a change out of sequence write nothing; a failure part-way
+        leaves the checkpoint where it was, so the same change can be applied
+        again and complete.
+        """
+        with self._writing():
+            session = change.to_checkpoint
+            held = self.checkpoint(session.agent, session.session_id)
+            pinned = self._pinned()
+            rows = self._stored_rows(change)
+            planned = plan_change(
+                change,
+                held=held,
+                stored=_stored_entries(rows),
+                pinned=pinned,
+                accepts_personal=self._settings.accepts_personal,
+            )
+            if isinstance(planned, ChangeResult):
+                return planned
+            identity = planned.pin or pinned
+            guarded(
+                "the change",
+                lambda: write_change(
+                    self._database, planned, session, identity, rows
+                ),
+            )
+            return ChangeResult(status=ChangeStatus.APPLIED, checkpoint=session)
+
+    def save_project(self, project: Project) -> None:
+        """Keep a project, replacing the one of the same id, in one table version."""
+        with self._writing():
+            guarded(
+                "the projects table",
+                lambda: merge_rows(
+                    self._database, tables.PROJECTS, [project_row(project)]
+                ),
+            )
+
+    def _pinned(self) -> EncoderFingerprint | None:
+        rows = self._rows(tables.STORE_META, f"key = '{tables.META_PIN}'")
+        return decode_pin(rows[0]["value"]) if rows else None
+
+    def _stored_rows(self, change: Change) -> dict[str, dict[str, Any]]:
+        """The rows, from entries and from history, of the entries a change names."""
+        ids = sorted(
+            {addition.entry.id for addition in change.additions}
+            | {retirement.entry_id for retirement in change.retirements}
+        )
+        if not ids:
+            return {}
+        rows: dict[str, dict[str, Any]] = {}
+        for table in (tables.HISTORY, tables.ENTRIES):
+            for row in self._rows(table, id_filter(ids)):
+                rows[str(row["id"])] = row
+        return rows
 
     def _writing(self) -> AbstractContextManager[None]:
         """Hold the write lock for a whole write, as long as the settings wait."""
@@ -83,6 +148,17 @@ class LanceStore:
             return rows
 
         return guarded(f"the {table} table", read)
+
+
+def _stored_entries(rows: dict[str, dict[str, Any]]) -> dict[str, StoredEntry]:
+    return {
+        entry_id: StoredEntry(
+            entry=decode_entry(row["entry_json"]),
+            written_by=row["written_by"],
+            retired_by=row["retired_by"],
+        )
+        for entry_id, row in rows.items()
+    }
 
 
 def open_store(directory: str, settings: StoreSettings) -> LanceStore:

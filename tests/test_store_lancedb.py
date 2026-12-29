@@ -1,7 +1,7 @@
 """The LanceDB store, on disk."""
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,20 +10,35 @@ from typing import Any
 import lancedb  # type: ignore[import-untyped,unused-ignore]
 import pytest
 from failure_checks import assert_invalid
+from fake_embedder import FakeEmbedder
+from test_change_rules import OTHER_IDENTITY, addition, change, checkpoint
 from test_entries import PROJECT, SOURCE, make
 
+from agent_pfc.core.common.change_rules import change_key
 from agent_pfc.core.common.checkpoints import Checkpoint
-from agent_pfc.core.common.entries import Entry, Reach, Scope, ScopeKey, Source
+from agent_pfc.core.common.entries import (
+    Entry,
+    Reach,
+    Retirement,
+    Scope,
+    ScopeKey,
+    Source,
+)
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Eligibility, Project, Registration
+from agent_pfc.core.common.storage import ChangeStatus, StoredVector, Term
 from agent_pfc.core.common.store_mode import StoreMode, StoreSettings
 from agent_pfc.core.common.users import UserId
-from agent_pfc.core.store_lancedb import tables
+from agent_pfc.core.store_lancedb import tables, writes
 from agent_pfc.core.store_lancedb.records import (
     checkpoint_row,
+    decode_entry,
+    decode_pin,
+    decode_term,
     entry_row,
     project_row,
 )
+from agent_pfc.core.store_lancedb.keys import exact_key
 from agent_pfc.core.store_lancedb.store import LanceStore, open_store
 
 SETTINGS = StoreSettings(mode=StoreMode.LOCAL)
@@ -312,3 +327,296 @@ def test_the_directory_is_always_a_folder_of_this_machine_named_as_given(
     # Only the first part of the name is a folder of the working folder.
     top = name.split("/")[0]
     assert sorted(path.name for path in tmp_path.iterdir()) == [top]
+
+
+PROJECT_RECORD = Project(
+    id=PROJECT, registrations=(Registration(path="/work/p"),), active=True
+)
+
+# The write methods of the store: every story that adds one adds a row, and the
+# test below holds each to the write lock.
+WRITE_METHODS: dict[str, Callable[[LanceStore], object]] = {
+    "apply": lambda store: store.apply(change(addition("e-w"))),
+    "save_project": lambda store: store.save_project(PROJECT_RECORD),
+}
+READ_METHODS = {"checkpoint", "entry", "active_entries", "projects"}
+
+
+def with_terms(entry_id: str, *texts: str) -> Any:
+    """An addition of an entry with related terms embedded as the entry is."""
+    embedder = FakeEmbedder()
+    base = addition(entry_id)
+    terms = tuple(
+        Term(
+            text=text,
+            vector=StoredVector(
+                fingerprint=embedder.fingerprint, values=embedder.encode([text])[0]
+            ),
+        )
+        for text in texts
+    )
+    return replace(base, terms=terms)
+
+
+def table_rows(folder: Path, name: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = (
+        lancedb.connect(str(folder)).open_table(name).to_arrow().to_pylist()
+    )
+    return sorted(rows, key=lambda row: str(row.get("id") or row.get("entry_id")))
+
+
+def version_of(folder: Path, name: str) -> int:
+    version: int = lancedb.connect(str(folder)).open_table(name).version
+    return version
+
+
+def test_apply_then_entry_finds_the_new_entry(tmp_path: Path) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    first = with_terms("e-1", "Caching", "caching")
+    given = change(first, addition("e-2"))
+    result = store.apply(given)
+    assert result.status is ChangeStatus.APPLIED
+    assert result.checkpoint == checkpoint(2)
+    assert store.checkpoint("claude", "s-1") == checkpoint(2)
+    assert store.entry("e-1", SEES) == first.entry
+    assert [e.id for e in store.active_entries(SEES)] == ["e-1", "e-2"]
+    key = change_key(checkpoint(2))
+    entries = table_rows(tmp_path, tables.ENTRIES)
+    assert [(row["id"], row["written_by"], row["retired_by"]) for row in entries] == [
+        ("e-1", key, None),
+        ("e-2", key, None),
+    ]
+    assert entries[0]["vector"] == pytest.approx(first.vector.values.tolist())
+    # Terms differing only in case have two rows, each with its own vector.
+    terms = table_rows(tmp_path, tables.TERMS)
+    assert [(row["entry_id"], row["term_key"]) for row in terms] == [
+        ("e-1", exact_key("Caching")),
+        ("e-1", exact_key("caching")),
+    ]
+    assert [decode_term(row["term_json"]) for row in terms] == ["Caching", "caching"]
+    assert terms[1]["vector"] == pytest.approx(first.terms[1].vector.values.tolist())
+    # The identity is pinned with the first additions.
+    meta = {row["key"]: row["value"] for row in table_rows_by_key(tmp_path)}
+    assert decode_pin(meta["pin"]) == first.fingerprint
+    assert meta["format"] == "1"
+    # A second change, of the same identity, adds to the same tables.
+    third = addition("e-3")
+    store.apply(change(third, start=2, end=3))
+    assert [e.id for e in store.active_entries(SEES)] == ["e-1", "e-2", "e-3"]
+
+
+def table_rows_by_key(folder: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = (
+        lancedb.connect(str(folder))
+        .open_table(tables.STORE_META)
+        .to_arrow()
+        .to_pylist()
+    )
+    return rows
+
+
+def test_a_refused_change_writes_nothing(tmp_path: Path) -> None:
+    server = open_store(str(tmp_path / "server"), StoreSettings(mode=StoreMode.SERVER))
+    personal = ScopeKey(reach=Reach.PROJECT, project=PROJECT, user=UserId("Alice"))
+    refused_first = change(
+        replace(addition("e-p"), entry=in_scope("e-p", personal))
+    )
+    before = folder_state(tmp_path / "server")
+    assert_invalid("entry.scope", lambda: server.apply(refused_first))
+    assert folder_state(tmp_path / "server") == before
+    assert server.checkpoint("claude", "s-1") is None
+
+    store = open_store(str(tmp_path / "local"), SETTINGS)
+    store.apply(change(addition("e-1")))
+    folder = tmp_path / "local"
+    before = folder_state(folder)
+    refusals = {
+        "id used by another change": change(
+            addition("e-9"), addition("e-1"), start=2, end=3
+        ),
+        "retiring an entry that is not stored": change(
+            retirements=(Retirement(entry_id="missing", retired_at=RETIRED_AT),),
+            start=2,
+            end=3,
+        ),
+        "an identity other than the pinned one": change(
+            replace(
+                addition("e-8"),
+                vector=StoredVector(
+                    fingerprint=OTHER_IDENTITY,
+                    values=FakeEmbedder().encode(["e-8"])[0],
+                ),
+            ),
+            start=2,
+            end=3,
+        ),
+    }
+    for name, refused in refusals.items():
+        with pytest.raises(Failure) as raised:
+            store.apply(refused)
+        assert raised.value.kind is FailureKind.INVALID_INPUT, name
+        assert folder_state(folder) == before, name
+        assert store.checkpoint("claude", "s-1") == checkpoint(2), name
+    assert [e.id for e in store.active_entries(SEES)] == ["e-1"]
+
+
+def test_retirement_changes_only_the_retirement_fields_on_disk(
+    tmp_path: Path,
+) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    kept = with_terms("e-1", "caching")
+    store.apply(change(kept, addition("e-2")))
+    before = {row["id"]: row for row in table_rows(tmp_path, tables.ENTRIES)}
+    terms_before = table_rows(tmp_path, tables.TERMS)
+    retirement = Retirement(entry_id="e-1", retired_at=RETIRED_AT, replaced_by="e-2")
+    version = version_of(tmp_path, tables.ENTRIES)
+    result = store.apply(change(retirements=(retirement,), start=2, end=3))
+    assert version_of(tmp_path, tables.ENTRIES) == version + 1
+    assert result.status is ChangeStatus.APPLIED
+    after = {row["id"]: row for row in table_rows(tmp_path, tables.ENTRIES)}
+    assert after["e-2"] == before["e-2"]
+    changed = {
+        name for name in before["e-1"] if before["e-1"][name] != after["e-1"][name]
+    }
+    assert changed == {"status", "retired_by", "entry_json"}
+    assert after["e-1"]["status"] == "retired"
+    assert after["e-1"]["retired_by"] == change_key(checkpoint(3))
+    assert after["e-1"]["written_by"] == change_key(checkpoint(2))
+    # Inside the record only the retired fields differ.
+    retired = decode_entry(after["e-1"]["entry_json"])
+    assert retired == kept.entry.with_retirement(RETIRED_AT, "e-2")
+    assert (retired.retired_at, retired.replaced_by) == (RETIRED_AT, "e-2")
+    assert table_rows(tmp_path, tables.TERMS) == terms_before
+    assert store.entry("e-1", SEES) == retired
+    assert [e.id for e in store.active_entries(SEES)] == ["e-2"]
+    # An entry added and retired by one change is stored retired.
+    both = change(
+        addition("e-3"),
+        retirements=(Retirement(entry_id="e-3", retired_at=RETIRED_AT),),
+        start=3,
+        end=4,
+    )
+    version = version_of(tmp_path, tables.ENTRIES)
+    store.apply(both)
+    # Entries added and entries retired by one change are one table version.
+    assert version_of(tmp_path, tables.ENTRIES) == version + 1
+    found = store.entry("e-3", SEES)
+    assert found is not None and found.retired_at == RETIRED_AT
+    assert [e.id for e in store.active_entries(SEES)] == ["e-2"]
+    # An addition and the retirement of a stored entry are one table version too,
+    # so a reader sees the new entry and the old one retired, or neither.
+    swap = change(
+        addition("e-4"),
+        retirements=(Retirement(entry_id="e-2", retired_at=RETIRED_AT),),
+        start=4,
+        end=5,
+    )
+    version = version_of(tmp_path, tables.ENTRIES)
+    store.apply(swap)
+    assert version_of(tmp_path, tables.ENTRIES) == version + 1
+    assert [e.id for e in store.active_entries(SEES)] == ["e-4"]
+
+
+def test_the_same_change_twice_is_unchanged_on_disk(tmp_path: Path) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    given = change(with_terms("e-1", "caching"), addition("e-2"))
+    assert store.apply(given).status is ChangeStatus.APPLIED
+    before = folder_state(tmp_path)
+    again = store.apply(given)
+    assert (again.status, again.checkpoint) == (ChangeStatus.UNCHANGED, checkpoint(2))
+    assert folder_state(tmp_path) == before
+    # A change that does not start where the store is stops writing nothing.
+    wrong = change(addition("e-5"), start=7, end=8)
+    stale = store.apply(wrong)
+    assert (stale.status, stale.checkpoint) == (
+        ChangeStatus.OUT_OF_SEQUENCE,
+        checkpoint(2),
+    )
+    assert folder_state(tmp_path) == before
+    empty = open_store(str(tmp_path / "empty"), SETTINGS)
+    first = empty.apply(change(addition("e-1"), start=1, end=2))
+    assert first.status is ChangeStatus.OUT_OF_SEQUENCE and first.checkpoint is None
+
+
+def test_a_change_that_failed_part_way_is_completed_by_applying_it_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    given = change(
+        with_terms("e-1", "caching"),
+        addition("e-2"),
+        retirements=(Retirement(entry_id="e-2", retired_at=RETIRED_AT),),
+    )
+    real = writes._merge
+    cause = RuntimeError("the disk is full")
+
+    def failing(database: Any, table: str, rows: Any) -> None:
+        if table == tables.CHECKPOINTS:
+            raise cause
+        real(database, table, rows)
+
+    # Everything but the checkpoint is written, and then the library fails.
+    monkeypatch.setattr(writes, "_merge", failing)
+    with pytest.raises(Failure) as raised:
+        store.apply(given)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert raised.value.__cause__ is cause
+    assert store.checkpoint("claude", "s-1") is None
+    assert [row["id"] for row in table_rows(tmp_path, tables.ENTRIES)] == [
+        "e-1",
+        "e-2",
+    ]
+    assert store._lock.waiting == 0
+
+    # The same change again completes it and stores nothing twice.
+    monkeypatch.setattr(writes, "_merge", real)
+    result = store.apply(given)
+    assert result.status is ChangeStatus.APPLIED
+    key = change_key(checkpoint(2))
+    rows = {row["id"]: row for row in table_rows(tmp_path, tables.ENTRIES)}
+    assert sorted(rows) == ["e-1", "e-2"]
+    assert (rows["e-2"]["status"], rows["e-2"]["retired_by"]) == ("retired", key)
+    assert len(table_rows(tmp_path, tables.TERMS)) == 1
+    assert store.checkpoint("claude", "s-1") == checkpoint(2)
+
+
+def test_save_project_replaces_the_project_of_the_same_id(tmp_path: Path) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    other = Project(
+        id=type(PROJECT)("p-0"),
+        registrations=(Registration(path="/work/o"),),
+        active=True,
+    )
+    store.save_project(PROJECT_RECORD)
+    store.save_project(other)
+    assert store.projects() == (other, PROJECT_RECORD)
+    version = version_of(tmp_path, tables.PROJECTS)
+    changed = replace(PROJECT_RECORD, active=False)
+    store.save_project(changed)
+    # One table version for the whole save, and one row for the id.
+    assert version_of(tmp_path, tables.PROJECTS) == version + 1
+    assert store.projects() == (other, changed)
+    assert [row["active"] for row in table_rows(tmp_path, tables.PROJECTS)] == [
+        True,
+        False,
+    ]
+
+
+def test_write_methods_table_lists_apply_and_save_project(tmp_path: Path) -> None:
+    assert {"apply", "save_project"} <= set(WRITE_METHODS)
+    # A public method of the store is a read or a write, and a write has a row.
+    public = {name for name in vars(LanceStore) if not name.startswith("_")}
+    assert public == READ_METHODS | set(WRITE_METHODS)
+    # Each write takes the one lock: asked from the thread that holds it, it fails
+    # at once naming the writer, and writes nothing.
+    store = open_store(str(tmp_path), SETTINGS)
+    before = folder_state(tmp_path)
+    for name, write in WRITE_METHODS.items():
+        with store._lock.hold(60):
+            with pytest.raises(Failure) as raised:
+                write(store)
+        assert raised.value.kind is FailureKind.BACKEND_FAILED, name
+        assert raised.value.message.startswith("store.writer"), name
+        assert folder_state(tmp_path) == before, name
+        write(store)
+        before = folder_state(tmp_path)
