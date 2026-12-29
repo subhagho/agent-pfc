@@ -158,6 +158,11 @@ class LanceStore:
         return guarded(f"the {table} table", read)
 
 
+def _lock_failure(message: str) -> Failure:
+    """The failure a write reports when the lock cannot be taken."""
+    return Failure(FailureKind.BACKEND_FAILED, message)
+
+
 def _stored_entries(rows: dict[str, dict[str, Any]]) -> dict[str, StoredEntry]:
     return {
         entry_id: StoredEntry(
@@ -184,7 +189,7 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
         "the store folder", lambda: lancedb.connect(Path(directory).absolute())
     )
     guarded("the store folder", lambda: _prepare(database))
-    return LanceStore(database, WriteLock(), settings)
+    return LanceStore(database, WriteLock(_lock_failure), settings)
 
 
 def _prepare(database: Any) -> None:
