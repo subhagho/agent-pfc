@@ -3,15 +3,17 @@
 It knows nothing of stores and does no input or output. Waiters go ahead in the
 order they asked, a holder that asks again queues behind the waiters already
 there, and a waiter past its limit leaves the queue without holding anything.
+
+It imports only the standard library. A request it cannot grant fails with the
+error that its owner's `failure` function makes from a message, so the lock knows
+no failure type of the project: the store passes the one it reports.
 """
 
 import threading
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from time import monotonic
-
-from agent_pfc.core.utils.failures import Failure, FailureKind
 
 # What a failure names, so a caller can tell which lock it waited for.
 _NAME = "store.writer"
@@ -20,7 +22,9 @@ _NAME = "store.writer"
 class WriteLock:
     """One lock, first come first served, with a wait limit; not re-entrant."""
 
-    def __init__(self) -> None:
+    def __init__(self, failure: Callable[[str], Exception]) -> None:
+        # Makes the error for a request the lock cannot grant, from its message.
+        self._failure = failure
         self._condition = threading.Condition()
         # Tickets of the waiters, in the order they asked.
         self._queue: deque[object] = deque()
@@ -47,9 +51,8 @@ class WriteLock:
         ticket = object()
         with self._condition:
             if self._holder == caller:
-                raise Failure(
-                    FailureKind.BACKEND_FAILED,
-                    f"{_NAME} is held by this thread, and the lock is not re-entrant",
+                raise self._failure(
+                    f"{_NAME} is held by this thread, and the lock is not re-entrant"
                 )
             self._queue.append(ticket)
             # Tell an observer waiting on the queue that a caller has joined it.
@@ -69,12 +72,12 @@ class WriteLock:
                     ):
                         break
                     if expired:
-                        raise Failure(
-                            FailureKind.BACKEND_FAILED,
-                            f"{_NAME} was not free within the wait limit",
+                        raise self._failure(
+                            f"{_NAME} was not free within the wait limit"
                         )
                     waited = True
-                    self._condition.wait(remaining)
+                    # A limit longer than the platform can wait is waited in parts.
+                    self._condition.wait(min(remaining, threading.TIMEOUT_MAX))
                 self._holder = caller
             finally:
                 self._queue.remove(ticket)

@@ -2,8 +2,8 @@
 
 import ast
 import threading
-from contextlib import ExitStack
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -14,6 +14,11 @@ from agent_pfc.core.utils.write_lock import WriteLock
 
 LONG = 1000.0
 JOIN = 10.0
+
+
+def fail(message: str) -> Failure:
+    """What the store passes the lock: the failure it reports for a lock error."""
+    return Failure(FailureKind.BACKEND_FAILED, message)
 
 
 class Worker:
@@ -76,7 +81,7 @@ def wait_for_waiting(lock: WriteLock, count: int) -> None:
 
 
 def test_waiters_go_ahead_in_arrival_order() -> None:
-    lock = WriteLock()
+    lock = WriteLock(fail)
     order: list[str] = []
     a = Worker(lock, "A", order, again=True)
     a.start()
@@ -87,6 +92,8 @@ def test_waiters_go_ahead_in_arrival_order() -> None:
     # A releases and, at once, asks again from the same thread: B and C go first.
     a.finish.set()
     assert b.holds.wait(JOIN)
+    # A is back in the queue behind C, observed on the lock, before B lets go.
+    wait_for_waiting(lock, 2)
     assert not c.holds.is_set() and not a.holds_again.is_set()
     b.done()
     assert c.holds.wait(JOIN)
@@ -98,7 +105,7 @@ def test_waiters_go_ahead_in_arrival_order() -> None:
 
 
 def test_holder_that_asks_again_queues_behind_waiters() -> None:
-    lock = WriteLock()
+    lock = WriteLock(fail)
     order: list[str] = []
     holder = Worker(lock, "A", order, again=True)
     holder.start()
@@ -108,6 +115,8 @@ def test_holder_that_asks_again_queues_behind_waiters() -> None:
     # taken: the second request waits behind B either way.
     holder.finish.set()
     assert waiter.holds.wait(JOIN)
+    # The holder is back in the queue behind B, observed on the lock.
+    wait_for_waiting(lock, 1)
     assert not holder.holds_again.is_set()
     waiter.done()
     assert holder.holds_again.wait(JOIN)
@@ -142,7 +151,7 @@ class Clock:
 def test_waiter_past_its_timeout_fails_leaves_the_queue_and_the_rest_keep_their_places(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    lock = WriteLock()
+    lock = WriteLock(fail)
     clock = Clock(monkeypatch, lock)
     order: list[str] = []
     with lock.hold(LONG):
@@ -169,7 +178,7 @@ def test_waiter_past_its_timeout_fails_leaves_the_queue_and_the_rest_keep_their_
 
 
 def test_request_from_the_holding_thread_fails_at_once() -> None:
-    lock = WriteLock()
+    lock = WriteLock(fail)
     with lock.hold(LONG):
         with pytest.raises(Failure) as raised:
             with lock.hold(LONG):
@@ -187,7 +196,7 @@ def test_request_from_the_holding_thread_fails_at_once() -> None:
 
 
 def test_leaving_by_an_exception_releases_the_lock_for_the_next_waiter() -> None:
-    lock = WriteLock()
+    lock = WriteLock(fail)
     order: list[str] = []
     b = Worker(lock, "B", order)
     with pytest.raises(RuntimeError):
@@ -204,7 +213,7 @@ def test_leaving_by_an_exception_releases_the_lock_for_the_next_waiter() -> None
 def test_a_turn_and_a_timeout_together_never_lose_the_lock(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    lock = WriteLock()
+    lock = WriteLock(fail)
     clock = Clock(monkeypatch, lock)
     order: list[str] = []
     # The turn comes within the limit: the waiter holds and does not fail.
@@ -242,6 +251,35 @@ def test_a_turn_and_a_timeout_together_never_lose_the_lock(
         assert lock.waiting == 0
 
 
+def test_a_limit_longer_than_the_platform_can_wait_is_waited_in_parts() -> None:
+    lock = WriteLock(fail)
+    order: list[str] = []
+    holder = Worker(lock, "A", order)
+    holder.start()
+    # A whole number of seconds that StoreSettings accepts, past what one wait can
+    # take: the waiter queues, and goes ahead when the holder lets go.
+    waiter = Worker(lock, "B", order, timeout=threading.TIMEOUT_MAX * 10)
+    waiter.start(queued=1)
+    holder.done()
+    assert waiter.holds.wait(JOIN)
+    waiter.done()
+    assert waiter.failure is None
+    assert order == ["A", "B"]
+
+
+def test_the_error_is_the_one_the_owner_makes_from_the_message() -> None:
+    class Mine(Exception):
+        pass
+
+    lock = WriteLock(Mine)
+    with lock.hold(LONG):
+        with pytest.raises(Mine, match="^store.writer "):
+            with lock.hold(LONG):
+                raise AssertionError("a second request must not get in")
+    with lock.hold(0):
+        assert lock.waiting == 0
+
+
 def test_the_module_imports_nothing_from_the_project() -> None:
     tree = ast.parse(Path(write_lock.__file__).read_text(encoding="utf-8"))
     imported = {
@@ -260,5 +298,4 @@ def test_the_module_imports_nothing_from_the_project() -> None:
         "collections.abc",
         "contextlib",
         "time",
-        "agent_pfc.core.utils.failures",
     }
