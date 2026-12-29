@@ -5,6 +5,7 @@ Failure with the library's error as its cause, and never the library's own types
 """
 
 from collections.abc import Callable
+from typing import Any
 
 from agent_pfc.core.common.failures import Failure, FailureKind
 
@@ -19,3 +20,15 @@ def guarded[T](what: str, action: Callable[[], T]) -> T:
         raise Failure(
             FailureKind.BACKEND_FAILED, f"{what} could not be read or written"
         ) from error
+
+
+def table_names(database: Any) -> set[str]:
+    """Every table of the database: the library lists them a page at a time."""
+    names: set[str] = set()
+    token: str | None = None
+    while True:
+        page = database.list_tables(page_token=token)
+        names.update(page.tables)
+        token = page.page_token
+        if not token:
+            return names

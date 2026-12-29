@@ -538,46 +538,46 @@ def test_the_same_change_twice_is_unchanged_on_disk(tmp_path: Path) -> None:
     assert first.status is ChangeStatus.OUT_OF_SEQUENCE and first.checkpoint is None
 
 
-def test_a_change_that_failed_part_way_is_completed_by_applying_it_again(
+def test_a_change_is_written_in_the_order_that_makes_it_repeatable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store = open_store(str(tmp_path), SETTINGS)
-    given = change(
-        with_terms("e-1", "caching"),
-        addition("e-2"),
-        retirements=(Retirement(entry_id="e-2", retired_at=RETIRED_AT),),
-    )
+    written: list[str] = []
     real = writes._merge
-    cause = RuntimeError("the disk is full")
 
-    def failing(database: Any, table: str, rows: Any) -> None:
-        if table == tables.CHECKPOINTS:
-            raise cause
+    def watching(database: Any, table: str, rows: Any) -> None:
+        written.append(table)
         real(database, table, rows)
 
-    # Everything but the checkpoint is written, and then the library fails.
-    monkeypatch.setattr(writes, "_merge", failing)
-    with pytest.raises(Failure) as raised:
-        store.apply(given)
-    assert raised.value.kind is FailureKind.BACKEND_FAILED
-    assert raised.value.__cause__ is cause
-    assert store.checkpoint("claude", "s-1") is None
-    assert [row["id"] for row in table_rows(tmp_path, tables.ENTRIES)] == [
-        "e-1",
-        "e-2",
+    monkeypatch.setattr(writes, "_merge", watching)
+    store.apply(change(with_terms("e-1", "caching")))
+    # The terms first, the pin with the entries, the checkpoint last.
+    assert written == [
+        tables.TERMS,
+        tables.STORE_META,
+        tables.ENTRIES,
+        tables.CHECKPOINTS,
     ]
-    assert store._lock.waiting == 0
+    written.clear()
+    store.apply(change(addition("e-2"), start=2, end=3))
+    # With no new pin there is no pin to write, and the same order otherwise.
+    assert written == [tables.TERMS, tables.ENTRIES, tables.CHECKPOINTS]
 
-    # The same change again completes it and stores nothing twice.
-    monkeypatch.setattr(writes, "_merge", real)
-    result = store.apply(given)
-    assert result.status is ChangeStatus.APPLIED
-    key = change_key(checkpoint(2))
-    rows = {row["id"]: row for row in table_rows(tmp_path, tables.ENTRIES)}
-    assert sorted(rows) == ["e-1", "e-2"]
-    assert (rows["e-2"]["status"], rows["e-2"]["retired_by"]) == ("retired", key)
+
+def test_tables_left_by_a_change_that_never_pinned_are_made_again(
+    tmp_path: Path,
+) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    # What a first change leaves when it fails after its tables and terms were
+    # made and before it pinned: tables of another vector size, no entries.
+    database = lancedb.connect(str(tmp_path))
+    database.create_table(tables.ENTRIES, schema=tables.entries_schema(4, "float32"))
+    database.create_table(tables.TERMS, schema=tables.terms_schema(4, "float32"))
+    store.apply(change(with_terms("e-1", "caching")))
+    assert [e.id for e in store.active_entries(SEES)] == ["e-1"]
     assert len(table_rows(tmp_path, tables.TERMS)) == 1
-    assert store.checkpoint("claude", "s-1") == checkpoint(2)
+    pin = {row["key"]: row["value"] for row in table_rows_by_key(tmp_path)}["pin"]
+    assert decode_pin(pin).dimension == 8
 
 
 def test_save_project_replaces_the_project_of_the_same_id(tmp_path: Path) -> None:

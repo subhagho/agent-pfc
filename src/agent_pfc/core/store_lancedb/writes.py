@@ -15,6 +15,7 @@ from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.embedding import EncoderFingerprint
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.store_lancedb import tables
+from agent_pfc.core.store_lancedb.library import table_names
 from agent_pfc.core.store_lancedb.records import (
     checkpoint_row,
     decode_entry,
@@ -31,7 +32,7 @@ def write_change(
     identity: EncoderFingerprint | None,
     stored_rows: dict[str, dict[str, Any]],
 ) -> None:
-    """Write a plan: the pin and the tables it fixes, terms, entries, checkpoint.
+    """Write a plan: the tables, the terms, the pin with the entries, the checkpoint.
 
     `identity` is the embedding identity the store holds or this change pins; it
     is absent only when the store holds no entry and the change adds none.
@@ -42,10 +43,10 @@ def write_change(
             FailureKind.BACKEND_FAILED, "store_meta.pin must hold the identity pinned"
         )
     if identity is not None:
+        _make_tables(database, identity, pinning=plan.pin is not None)
+        _merge(database, tables.TERMS, _term_rows(plan))
         if plan.pin is not None:
             _merge(database, tables.STORE_META, [pin_row(plan.pin)])
-        _make_tables(database, identity)
-        _merge(database, tables.TERMS, _term_rows(plan))
         _merge(database, tables.ENTRIES, _entry_rows(plan, stored_rows))
     _merge(database, tables.CHECKPOINTS, [checkpoint_row(checkpoint)])
 
@@ -55,14 +56,32 @@ def merge_rows(database: Any, table: str, rows: Sequence[dict[str, Any]]) -> Non
     _merge(database, table, rows)
 
 
-def _make_tables(database: Any, identity: EncoderFingerprint) -> None:
-    """The entries and terms tables, whose vectors are of the pinned size."""
-    dimension, dtype = identity.dimension, identity.dtype
-    database.create_table(
-        tables.ENTRIES, schema=tables.entries_schema(dimension, dtype), exist_ok=True
-    )
-    database.create_table(
-        tables.TERMS, schema=tables.terms_schema(dimension, dtype), exist_ok=True
+def _make_tables(
+    database: Any, identity: EncoderFingerprint, *, pinning: bool
+) -> None:
+    """The entries and terms tables, whose vectors are of the pinned size.
+
+    A store with no pin holds no entry, so tables a failed first change left
+    empty of entries, made for an identity this change does not pin, are made
+    again for this one.
+    """
+    wanted = {
+        tables.ENTRIES: tables.entries_schema(identity.dimension, identity.dtype),
+        tables.TERMS: tables.terms_schema(identity.dimension, identity.dtype),
+    }
+    if pinning and _holds_no_entry(database):
+        existing = table_names(database)
+        for name, schema in wanted.items():
+            if name in existing and database.open_table(name).schema != schema:
+                database.drop_table(name)
+    for name, schema in wanted.items():
+        database.create_table(name, schema=schema, exist_ok=True)
+
+
+def _holds_no_entry(database: Any) -> bool:
+    return (
+        tables.ENTRIES not in table_names(database)
+        or database.open_table(tables.ENTRIES).count_rows() == 0
     )
 
 

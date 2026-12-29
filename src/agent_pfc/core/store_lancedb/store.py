@@ -24,7 +24,7 @@ from agent_pfc.core.store_lancedb.keys import (
     id_filter,
     visibility_filter,
 )
-from agent_pfc.core.store_lancedb.library import guarded
+from agent_pfc.core.store_lancedb.library import guarded, table_names
 from agent_pfc.core.store_lancedb.records import (
     decode_checkpoint,
     decode_entry,
@@ -139,7 +139,7 @@ class LanceStore:
         """
 
         def read() -> list[dict[str, Any]]:
-            if table not in _table_names(self._database):
+            if table not in table_names(self._database):
                 return []
             query = self._database.open_table(table).search()
             if where is not None:
@@ -181,7 +181,7 @@ def open_store(directory: str, settings: StoreSettings) -> LanceStore:
 
 def _prepare(database: Any) -> None:
     """Check the format, then make the tables a store has from the start."""
-    names = _table_names(database)
+    names = table_names(database)
     if tables.STORE_META in names:
         _check_format(database.open_table(tables.STORE_META))
     # The entries and terms tables are made with the first entry, which fixes the
@@ -213,15 +213,3 @@ def _format_rows(meta: Any) -> list[dict[str, Any]]:
     where = f"key = '{tables.META_FORMAT}'"
     rows: list[dict[str, Any]] = meta.search().where(where).to_arrow().to_pylist()
     return rows
-
-
-def _table_names(database: Any) -> set[str]:
-    """Every table of the database: the library lists them a page at a time."""
-    names: set[str] = set()
-    token: str | None = None
-    while True:
-        page = database.list_tables(page_token=token)
-        names.update(page.tables)
-        token = page.page_token
-        if not token:
-            return names
