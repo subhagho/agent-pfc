@@ -252,14 +252,14 @@ def test_core_common_imports_nothing_outside_common_and_utils() -> None:
 
 
 def test_write_lock_module_imports_no_store_library_or_project_package() -> None:
-    """The lock knows no store and no library: the standard library, and failures.
+    """The lock knows no store, no library and no package of the project.
 
-    `failures` is the one module of its own package, core.utils, that it needs; no
-    other package of the project, and no package of a third party, is imported.
+    It imports the standard library only, and fails with an error of its own that
+    the store turns into the failure it reports.
     """
     module = f"{ROOT}.core.utils.write_lock"
     source, _ = _source_modules()[module]
-    assert _project_imports_of(module) == [f"{ROOT}.core.utils.failures"]
+    assert _project_imports_of(module) == []
     assert external_imports(source) <= set(sys.stdlib_module_names)
     for library in (*BACKEND_LIBRARIES, *NETWORK_LIBRARIES):
         assert not _imports(source, library), library
@@ -267,9 +267,7 @@ def test_write_lock_module_imports_no_store_library_or_project_package() -> None
     # The check finds what it is for.
     assert _imports("import lancedb", "lancedb")
     assert "numpy" in external_imports("import numpy")
-    assert violations(
-        f"{ROOT}.core.utils.write_lock", "from agent_pfc.core.store_lancedb import x"
-    ) != []
+    assert violations(module, "from agent_pfc.core.store_lancedb import x") != []
 
 
 def _project_imports_of(module: str) -> list[str]:
