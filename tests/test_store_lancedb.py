@@ -1,6 +1,7 @@
 """The LanceDB store, on disk."""
 
 import os
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -12,6 +13,7 @@ import pytest
 from failure_checks import assert_invalid
 from fake_embedder import FakeEmbedder
 from test_change_rules import OTHER_IDENTITY, addition, change, checkpoint
+from test_write_lock import Clock, wait_for_waiting
 from test_entries import PROJECT, SOURCE, make
 
 from agent_pfc.core.common.change_rules import change_key
@@ -38,7 +40,7 @@ from agent_pfc.core.store_lancedb.records import (
     entry_row,
     project_row,
 )
-from agent_pfc.core.store_lancedb.keys import exact_key
+from agent_pfc.core.store_lancedb.keys import exact_key, safe_key
 from agent_pfc.core.store_lancedb.store import LanceStore, open_store
 
 SETTINGS = StoreSettings(mode=StoreMode.LOCAL)
@@ -65,6 +67,8 @@ def seed(
     *,
     written_by: str = "w",
     retired_by: str = "r",
+    vector: list[float] | None = None,
+    null_vector: bool = False,
 ) -> None:
     """Put entries straight into the entries table, as a store with entries has them."""
     database = lancedb.connect(str(folder))
@@ -79,7 +83,7 @@ def seed(
                 written_by=written_by,
                 retired_by=retired_by if entry.status.value == "retired" else None,
             ),
-            "vector": [0.5] * DIMENSION,
+            "vector": None if null_vector else vector or [0.5] * DIMENSION,
         }
         for entry in entries
     ]
@@ -335,9 +339,13 @@ PROJECT_RECORD = Project(
 
 # The write methods of the store: every story that adds one adds a row, and the
 # test below holds each to the write lock.
-WRITE_METHODS: dict[str, Callable[[LanceStore], object]] = {
-    "apply": lambda store: store.apply(change(addition("e-w"))),
-    "save_project": lambda store: store.save_project(PROJECT_RECORD),
+WRITE_METHODS: dict[str, Callable[[LanceStore, int], object]] = {
+    "apply": lambda store, n: store.apply(
+        change(addition(f"e-w{n}"), start=n or None, end=n + 1)
+    ),
+    "save_project": lambda store, n: store.save_project(
+        replace(PROJECT_RECORD, active=n % 2 == 0)
+    ),
 }
 READ_METHODS = {"checkpoint", "entry", "active_entries", "projects"}
 
@@ -626,9 +634,466 @@ def test_write_methods_table_lists_apply_and_save_project(tmp_path: Path) -> Non
     for name, write in WRITE_METHODS.items():
         with store._lock.hold(60):
             with pytest.raises(Failure) as raised:
-                write(store)
+                write(store, 0)
         assert raised.value.kind is FailureKind.BACKEND_FAILED, name
         assert raised.value.message.startswith("store.writer"), name
         assert folder_state(tmp_path) == before, name
-        write(store)
+        write(store, 0)
         before = folder_state(tmp_path)
+
+
+# --- Threads, stops and failures injected into the table calls ---------------
+#
+# Threads are ordered with events and the lock's own condition, never with sleeps.
+# JOIN only bounds a wait that a wrong test would otherwise make last for ever.
+
+JOIN = 10.0
+
+
+class Stop:
+    """A stop before the next merge into a table (any table when `table` is None).
+
+    The write that reaches it says so (`entered`) and then waits to be let go
+    (`go`), or fails at once with `error` when it has one.
+    """
+
+    def __init__(self, table: str | None = None, error: Exception | None = None):
+        self.table, self.error = table, error
+        self.entered = threading.Event()
+        self.go = threading.Event()
+        self.used = False
+
+    def arrives(self, table: str) -> None:
+        self.used = True
+        self.entered.set()
+        if self.error is not None:
+            raise self.error
+        assert self.go.wait(JOIN)
+
+
+class FaultyMerge:
+    def __init__(self, real: Any, table: str, database: "FaultyDatabase") -> None:
+        self._real, self._table, self._database = real, table, database
+
+    def when_matched_update_all(self, *args: Any, **kwargs: Any) -> "FaultyMerge":
+        self._real = self._real.when_matched_update_all(*args, **kwargs)
+        return self
+
+    def when_not_matched_insert_all(self, *args: Any, **kwargs: Any) -> "FaultyMerge":
+        self._real = self._real.when_not_matched_insert_all(*args, **kwargs)
+        return self
+
+    def execute(self, data: Any) -> Any:
+        self._database.reaching(self._table)
+        return self._real.execute(data)
+
+
+class FaultyTable:
+    def __init__(self, real: Any, name: str, database: "FaultyDatabase") -> None:
+        self._real, self._name, self._database = real, name, database
+
+    def merge_insert(self, on: Any) -> FaultyMerge:
+        return FaultyMerge(self._real.merge_insert(on), self._name, self._database)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._real, name)
+
+
+class FaultyDatabase:
+    """The store's database, with stops and failures in front of its merges."""
+
+    def __init__(self, real: Any) -> None:
+        self._real = real
+        self.stops: list[Stop] = []
+
+    def stop(self, table: str | None = None, error: Exception | None = None) -> Stop:
+        stop = Stop(table, error)
+        self.stops.append(stop)
+        return stop
+
+    def reaching(self, table: str) -> None:
+        for stop in self.stops:
+            if not stop.used and stop.table in (None, table):
+                stop.arrives(table)
+                return
+
+    def open_table(self, name: str) -> FaultyTable:
+        return FaultyTable(self._real.open_table(name), name, self)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._real, name)
+
+
+def faulty(store: LanceStore) -> FaultyDatabase:
+    """Put the wrapper between the store and its database."""
+    database = FaultyDatabase(store._database)
+    store._database = database
+    return database
+
+
+class Call:
+    """A call made on a thread of its own, with what it returned or failed with."""
+
+    def __init__(self, action: Callable[[], Any]) -> None:
+        self.result: Any = None
+        self.error: BaseException | None = None
+        self._action = action
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self) -> None:
+        try:
+            self.result = self._action()
+        except BaseException as error:
+            self.error = error
+
+    def finish(self) -> Any:
+        self.thread.join(JOIN)
+        assert not self.thread.is_alive()
+        if self.error is not None:
+            raise self.error
+        return self.result
+
+    def failure(self) -> Failure:
+        self.thread.join(JOIN)
+        assert not self.thread.is_alive()
+        assert isinstance(self.error, Failure)
+        return self.error
+
+
+def snapshot(folder: Path) -> dict[str, list[dict[str, Any]]]:
+    """Every row of the tables a change writes, in the order of their keys."""
+    state: dict[str, list[dict[str, Any]]] = {}
+    for name in (tables.ENTRIES, tables.TERMS, tables.STORE_META, tables.CHECKPOINTS):
+        rows = lancedb.connect(str(folder)).open_table(name).to_arrow().to_pylist()
+        state[name] = sorted(rows, key=lambda row: [str(v) for v in row.values()])
+    return state
+
+
+def test_entry_found_after_reopen(tmp_path: Path) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    first = with_terms("e-1", "caching")
+    store.apply(change(first, addition("e-2")))
+    store.save_project(PROJECT_RECORD)
+    del store
+    # Another store on the same folder, as after a restart: all of it is there.
+    reopened = open_store(str(tmp_path), SETTINGS)
+    assert reopened.entry("e-1", SEES) == first.entry
+    assert [e.id for e in reopened.active_entries(SEES)] == ["e-1", "e-2"]
+    assert reopened.checkpoint("claude", "s-1") == checkpoint(2)
+    assert reopened.projects() == (PROJECT_RECORD,)
+    # The pin was kept: a change of another identity is still refused, one of the
+    # same identity still goes through.
+    other = replace(
+        addition("e-8"),
+        vector=StoredVector(
+            fingerprint=OTHER_IDENTITY, values=FakeEmbedder().encode(["e-8"])[0]
+        ),
+    )
+    assert_invalid(
+        "vector.fingerprint", lambda: reopened.apply(change(other, start=2, end=3))
+    )
+    reopened.apply(change(addition("e-3"), start=2, end=3))
+    assert [e.id for e in reopened.active_entries(SEES)] == ["e-1", "e-2", "e-3"]
+
+
+FIRST = lambda: change(with_terms("e-1", "caching"), addition("e-2"))  # noqa: E731
+SECOND = lambda: change(  # noqa: E731
+    with_terms("e-3", "memory"),
+    retirements=(Retirement(entry_id="e-1", retired_at=RETIRED_AT),),
+    start=2,
+    end=3,
+)
+POINTS = [
+    ("first", tables.TERMS),
+    ("first", tables.STORE_META),
+    ("first", tables.ENTRIES),
+    ("first", tables.CHECKPOINTS),
+    ("second", tables.TERMS),
+    ("second", tables.ENTRIES),
+    ("second", tables.CHECKPOINTS),
+]
+
+
+@pytest.mark.parametrize(("which", "point"), POINTS)
+def test_part_failure_then_repeat_stores_nothing_twice(
+    tmp_path: Path, which: str, point: str
+) -> None:
+    clean = open_store(str(tmp_path / "clean"), SETTINGS)
+    clean.apply(FIRST())
+    if which == "second":
+        clean.apply(SECOND())
+    wanted = snapshot(tmp_path / "clean")
+
+    store = open_store(str(tmp_path / "broken"), SETTINGS)
+    if which == "second":
+        store.apply(FIRST())
+    held = store.checkpoint("claude", "s-1")
+    cause = RuntimeError("the disk is full")
+    faulty(store).stop(point, error=cause)
+    given = SECOND() if which == "second" else FIRST()
+    with pytest.raises(Failure) as raised:
+        store.apply(given)
+    assert raised.value.kind is FailureKind.BACKEND_FAILED
+    assert raised.value.__cause__ is cause
+    # The checkpoint stays where it was, and the lock is free for the next write.
+    assert store.checkpoint("claude", "s-1") == held
+    assert store._lock.waiting == 0
+
+    # The same change again completes it, as if it had gone through the first time.
+    result = store.apply(given)
+    assert result.status is ChangeStatus.APPLIED
+    assert snapshot(tmp_path / "broken") == wanted
+    assert store.apply(given).status is ChangeStatus.UNCHANGED
+    assert snapshot(tmp_path / "broken") == wanted
+
+
+def test_reader_sees_whole_change_or_none(tmp_path: Path) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    store.apply(change(addition("e-1"), addition("e-2")))
+    database = faulty(store)
+    before_entries = database.stop(tables.ENTRIES)
+    before_checkpoint = database.stop(tables.CHECKPOINTS)
+    swap = change(
+        addition("e-4"),
+        addition("e-5"),
+        retirements=(Retirement(entry_id="e-1", retired_at=RETIRED_AT),),
+        start=2,
+        end=3,
+    )
+    writer = Call(lambda: store.apply(swap))
+
+    def read() -> tuple[list[str], Checkpoint | None]:
+        reader = Call(
+            lambda: (
+                [e.id for e in store.active_entries(SEES)],
+                store.checkpoint("claude", "s-1"),
+            )
+        )
+        return reader.finish()  # type: ignore[no-any-return]
+
+    # Before the entries are merged: none of the change.
+    assert before_entries.entered.wait(JOIN)
+    assert read() == (["e-1", "e-2"], checkpoint(2))
+    before_entries.go.set()
+    # After them, before the checkpoint: all of the change, the retirement too.
+    assert before_checkpoint.entered.wait(JOIN)
+    assert read() == (["e-2", "e-4", "e-5"], checkpoint(2))
+    before_checkpoint.go.set()
+    assert writer.finish().status is ChangeStatus.APPLIED
+    assert read() == (["e-2", "e-4", "e-5"], checkpoint(3))
+
+
+@pytest.mark.parametrize("name", list(WRITE_METHODS))
+def test_reader_not_blocked_by_write_lock(tmp_path: Path, name: str) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    WRITE_METHODS["apply"](store, 0)
+    WRITE_METHODS["save_project"](store, 0)
+    stop = faulty(store).stop()
+    writer = Call(lambda: WRITE_METHODS[name](store, 1))
+    assert stop.entered.wait(JOIN)
+    # The writer is inside the lock and has not finished: every read still returns.
+    assert store._lock._holder is not None
+    reads = [
+        Call(lambda: store.entry("e-w0", SEES)),
+        Call(lambda: store.active_entries(SEES)),
+        Call(lambda: store.checkpoint("claude", "s-1")),
+        Call(lambda: store.projects()),
+    ]
+    results = [read.finish() for read in reads]
+    assert results[0] is not None and results[0].id == "e-w0"
+    assert [e.id for e in results[1]] == ["e-w0"]
+    assert results[2] == checkpoint(1)
+    assert results[3] == (PROJECT_RECORD,)
+    assert writer.thread.is_alive() and store._lock.waiting == 0
+    stop.go.set()
+    writer.finish()
+
+
+@pytest.mark.parametrize("name", list(WRITE_METHODS))
+def test_write_methods_take_the_lock(tmp_path: Path, name: str) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    before = folder_state(tmp_path)
+    held = threading.Event()
+    release = threading.Event()
+
+    def hold() -> None:
+        with store._lock.hold(JOIN):
+            held.set()
+            assert release.wait(JOIN)
+
+    holder = Call(hold)
+    assert held.wait(JOIN)
+    # Another thread's write waits behind it, and writes nothing until its turn.
+    write = Call(lambda: WRITE_METHODS[name](store, 0))
+    wait_for_waiting(store._lock, 1)
+    assert write.thread.is_alive()
+    assert folder_state(tmp_path) == before
+    release.set()
+    holder.finish()
+    write.finish()
+    assert folder_state(tmp_path) != before
+
+
+@pytest.mark.parametrize("name", list(WRITE_METHODS))
+def test_second_write_waits_then_goes_ahead(tmp_path: Path, name: str) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    stop = faulty(store).stop()
+    first = Call(lambda: WRITE_METHODS[name](store, 0))
+    assert stop.entered.wait(JOIN)
+    second = Call(lambda: WRITE_METHODS[name](store, 1))
+    wait_for_waiting(store._lock, 1)
+    # The first is inside the lock, the second waits and has written nothing.
+    assert first.thread.is_alive() and second.thread.is_alive()
+    if name == "apply":
+        assert store.checkpoint("claude", "s-1") is None
+        assert store.active_entries(SEES) == ()
+    else:
+        assert store.projects() == ()
+    stop.go.set()
+    first.finish()
+    second.finish()
+    # Both went through, the first before the second.
+    if name == "apply":
+        assert store.checkpoint("claude", "s-1") == checkpoint(2)
+        assert [e.id for e in store.active_entries(SEES)] == ["e-w0", "e-w1"]
+    else:
+        assert store.projects() == (replace(PROJECT_RECORD, active=False),)
+
+
+@pytest.mark.parametrize("name", list(WRITE_METHODS))
+def test_a_wait_past_the_limit_fails_naming_store_writer_and_the_write_in_progress_completes(  # noqa: E501
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    settings = StoreSettings(mode=StoreMode.LOCAL, write_wait_seconds=5)
+    store = open_store(str(tmp_path), settings)
+    clock = Clock(monkeypatch, store._lock)
+    stop = faulty(store).stop()
+    inside = Call(lambda: WRITE_METHODS[name](store, 0))
+    assert stop.entered.wait(JOIN)
+    late = Call(lambda: WRITE_METHODS[name](store, 1))
+    wait_for_waiting(store._lock, 1)
+    # The limit passes, as the clock says, and the waiting write gives up.
+    clock.pass_time(100)
+    failure = late.failure()
+    assert failure.kind is FailureKind.BACKEND_FAILED
+    assert failure.message.startswith("store.writer ")
+    assert store._lock.waiting == 0
+    # The write in progress is not harmed: it completes, and the late one wrote nothing.
+    stop.go.set()
+    inside.finish()
+    if name == "apply":
+        assert [e.id for e in store.active_entries(SEES)] == ["e-w0"]
+        assert store.checkpoint("claude", "s-1") == checkpoint(1)
+    else:
+        assert store.projects() == (PROJECT_RECORD,)
+
+
+@pytest.mark.parametrize("name", list(WRITE_METHODS))
+def test_a_write_that_fails_inside_the_lock_releases_it(
+    tmp_path: Path, name: str
+) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    cause = RuntimeError("the library failed")
+    stop = faulty(store).stop(error=cause)
+    first = Call(lambda: WRITE_METHODS[name](store, 0))
+    assert stop.entered.wait(JOIN)
+    failure = first.failure()
+    assert failure.kind is FailureKind.BACKEND_FAILED
+    assert failure.__cause__ is cause
+    # The lock is free again, and the next write goes ahead.
+    assert store._lock._holder is None and store._lock.waiting == 0
+    WRITE_METHODS[name](store, 0)
+    if name == "apply":
+        assert [e.id for e in store.active_entries(SEES)] == ["e-w0"]
+
+
+def test_a_waiting_write_goes_ahead_when_the_write_ahead_of_it_fails(
+    tmp_path: Path,
+) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    cause = RuntimeError("the library failed")
+    stop = faulty(store).stop(error=cause)
+    # Both writes queue behind a holder, so the order is the lock's: the first
+    # fails inside the lock, and the second, already waiting, goes ahead.
+    gate = threading.Event()
+    release = threading.Event()
+
+    def hold() -> None:
+        with store._lock.hold(JOIN):
+            gate.set()
+            assert release.wait(JOIN)
+
+    holder = Call(hold)
+    assert gate.wait(JOIN)
+    first = Call(lambda: store.apply(change(addition("e-1"))))
+    wait_for_waiting(store._lock, 1)
+    second = Call(lambda: store.apply(change(addition("e-2"))))
+    wait_for_waiting(store._lock, 2)
+    release.set()
+    holder.finish()
+    assert first.failure().__cause__ is cause
+    assert stop.used
+    assert second.finish().status is ChangeStatus.APPLIED
+    assert [e.id for e in store.active_entries(SEES)] == ["e-2"]
+
+
+def test_no_table_or_path_holds_a_user_id(tmp_path: Path) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    users = ("ns:Alice", "Alice", "user\ud800x")
+    entries = []
+    for number, user in enumerate(users):
+        key = ScopeKey(reach=Reach.PROJECT, project=PROJECT, user=UserId(user))
+        entries.append(in_scope(f"e-{number}", key, speaker=user))
+    store.apply(
+        change(
+            *(
+                replace(addition(entry.id), entry=entry)
+                for entry in entries
+            )
+        )
+    )
+    assert store.active_entries(replace(SEES, user=UserId("alice")))
+    names = [
+        os.path.join(root, name)[len(str(tmp_path)) :].lower()
+        for root, folders, files in os.walk(tmp_path)
+        for name in [*folders, *files]
+    ]
+    listed = lancedb.connect(str(tmp_path)).list_tables().tables
+    names += [name.lower() for name in listed]
+    assert names
+    for user in users:
+        for form in {user, user.lower(), safe_key(user), exact_key(user)}:
+            assert not [name for name in names if form.lower() in name], user
+
+
+def test_history_terms_and_store_meta_have_the_stated_columns_and_a_null_vector(
+    tmp_path: Path,
+) -> None:
+    store = open_store(str(tmp_path), SETTINGS)
+    database = lancedb.connect(str(tmp_path))
+    # Made empty at once, with the shapes later stories rely on.
+    assert database.open_table(tables.HISTORY).schema == tables.history_schema()
+    assert database.open_table(tables.HISTORY).count_rows() == 0
+    assert database.open_table(tables.STORE_META).schema == tables.store_meta_schema()
+    store.apply(change(with_terms("e-1", "caching")))
+    fingerprint = addition("e-1").fingerprint
+    dimension, dtype = fingerprint.dimension, fingerprint.dtype
+    assert database.open_table(tables.TERMS).schema == tables.terms_schema(
+        dimension, dtype
+    )
+    assert database.open_table(tables.ENTRIES).schema == tables.entries_schema(
+        dimension, dtype
+    )
+    meta = {row["key"] for row in table_rows_by_key(tmp_path)}
+    assert meta == {tables.META_FORMAT, tables.META_PIN}
+    assert meta <= set(tables.META_KEYS)
+    # The key of each table is made of columns it has; terms are keyed by both.
+    for name, key_columns in tables.TABLE_KEYS.items():
+        assert set(key_columns) <= set(database.open_table(name).schema.names), name
+    # An entry stored without a vector is read like any other.
+    stub = in_scope("e-stub", PROJECT_KEY)
+    seed(tmp_path, [stub], null_vector=True)
+    assert store.entry("e-stub", SEES) == stub
+    rows = table_rows(tmp_path, tables.ENTRIES)
+    assert [row["vector"] for row in rows if row["id"] == "e-stub"] == [None]

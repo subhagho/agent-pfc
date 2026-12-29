@@ -2,7 +2,9 @@
 
 import itertools
 import sqlite3
+from pathlib import Path
 
+import lancedb  # type: ignore[import-untyped,unused-ignore]
 import pytest
 from failure_checks import assert_invalid
 
@@ -10,6 +12,7 @@ from agent_pfc.core.common.entries import ProjectId, Reach, ScopeKey
 from agent_pfc.core.common.failures import Failure, FailureKind
 from agent_pfc.core.common.projects import Eligibility
 from agent_pfc.core.common.users import UserId
+from agent_pfc.core.store_lancedb import tables
 from agent_pfc.core.store_lancedb.keys import (
     checkpoint_filter,
     exact_key,
@@ -18,6 +21,7 @@ from agent_pfc.core.store_lancedb.keys import (
     safe_key,
     visibility_filter,
 )
+from agent_pfc.core.store_lancedb.records import scope_columns
 
 LONE_SURROGATE = "user\ud800x"
 USER_IDS = ("alice", "DOMAIN\\Alice", "ns:Alice@example.org", LONE_SURROGATE, "ÄÖ")
@@ -101,6 +105,37 @@ def test_visibility_filter_equals_includes() -> None:
                 f"SELECT n FROM entries WHERE {visibility_filter(eligibility)}"
             )
         }
+        assert found == wanted, eligibility
+
+
+def test_visibility_filter_equals_includes_on_the_real_table(tmp_path: Path) -> None:
+    keys = _scope_keys()
+    database = lancedb.connect(str(tmp_path))
+    table = database.create_table(
+        tables.ENTRIES, schema=tables.entries_schema(2, "float32")
+    )
+    table.add(
+        [
+            {
+                "id": str(n),
+                "status": "active",
+                **scope_columns(key),
+                "entry_json": "{}",
+                "written_by": "w",
+                "retired_by": None,
+                "vector": None,
+            }
+            for n, key in enumerate(keys)
+        ]
+    )
+    projects = (ProjectId("p1"), ProjectId(QUOTED), ProjectId("absent"))
+    module_sets = ((), ("src/core",), ("src/Core",), ("src/core", "src/Core", "docs"))
+    users = (None, UserId("alice"), UserId("BOB"), UserId(LONE_SURROGATE))
+    for project, modules, user in itertools.product(projects, module_sets, users):
+        eligibility = Eligibility(project=project, modules=modules, user=user)
+        wanted = {n for n, key in enumerate(keys) if eligibility.includes(key)}
+        rows = table.search().where(visibility_filter(eligibility)).limit(10_000)
+        found = {int(row["id"]) for row in rows.to_arrow().to_pylist()}
         assert found == wanted, eligibility
 
 

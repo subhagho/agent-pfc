@@ -42,6 +42,9 @@ from agent_pfc.core.common.storage import (
 )
 from agent_pfc.core.common.store_mode import StoreMode, StoreSettings
 from agent_pfc.core.common.users import UserId
+from agent_pfc.core.store_lancedb import tables
+from agent_pfc.core.store_lancedb.keys import id_filter
+from agent_pfc.core.store_lancedb.store import LanceStore, open_store
 
 
 class ContractStore(EntryWriter, EntryLookup, Protocol):
@@ -67,11 +70,24 @@ def _memory_keys(store: ContractStore, entry_id: str) -> tuple[str, str | None]:
     return stored.written_by, stored.retired_by
 
 
+def _lance_keys(store: ContractStore, entry_id: str) -> tuple[str, str | None]:
+    assert isinstance(store, LanceStore)
+    rows = store._database.open_table(tables.ENTRIES).search().where(
+        id_filter([entry_id])
+    ).to_arrow().to_pylist()
+    return rows[0]["written_by"], rows[0]["retired_by"]
+
+
 FACTORIES: list[Backend] = [
     Backend(
         "memory",
         lambda folder, settings: MemoryStore(settings),
         _memory_keys,
+    ),
+    Backend(
+        "lancedb",
+        lambda folder, settings: open_store(str(folder), settings),
+        _lance_keys,
     ),
 ]
 
