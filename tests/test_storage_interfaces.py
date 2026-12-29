@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 import pytest
-from protocol_checks import assert_matches, members_of
+from protocol_checks import assert_implements, assert_matches, members_of
 
 from agent_pfc.core.common.checkpoints import Checkpoint
 from agent_pfc.core.common.entries import Entry, EntryKind, ProjectId, ScopeKey
@@ -26,6 +26,7 @@ from agent_pfc.core.common.storage import (
     ProjectRegistry,
     ProjectStore,
 )
+from agent_pfc.core.store_lancedb.store import LanceStore
 
 
 class FakeProjectStore:
@@ -211,3 +212,33 @@ def test_the_fakes_import_only_the_core_and_the_standard_library() -> None:
             imported.add(name.split(".")[0])
     allowed = {"agent_pfc", "protocol_checks", "pytest"}
     assert imported <= set(sys.stdlib_module_names) | allowed, imported
+
+
+def _as_writer(store: LanceStore) -> EntryWriter:
+    return store
+
+
+def _as_lookup(store: LanceStore) -> EntryLookup:
+    return store
+
+
+def _as_registry(store: LanceStore) -> ProjectRegistry:
+    return store
+
+
+def test_lance_store_implements_the_split_protocols() -> None:
+    # Every member, with the same signature, of each part; extra members allowed.
+    for protocol in (EntryWriter, EntryLookup, ProjectRegistry):
+        assert_implements(LanceStore, protocol)
+    # The three parts are all this story builds: the rest of EntryStore (names,
+    # search, similar, compact) and delete_project come with later stories, and
+    # the check says so until they do. The annotations above are checked by mypy.
+    for whole in (EntryStore, ProjectStore):
+        with pytest.raises(AssertionError):
+            assert_implements(LanceStore, whole)
+    # The fakes match the split protocols exactly, as the whole they make up.
+    assert_matches(FakeEntryStore, EntryStore)
+    assert_matches(FakeProjectStore, ProjectStore)
+    assert_implements(FakeEntryStore, EntryWriter)
+    assert_implements(FakeEntryStore, EntryLookup)
+    assert_implements(FakeProjectStore, ProjectRegistry)

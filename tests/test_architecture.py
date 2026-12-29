@@ -235,6 +235,51 @@ def test_common_imports_only_utils() -> None:
     assert outside == {}
 
 
+def test_core_common_imports_nothing_outside_common_and_utils() -> None:
+    """From the project, only core.common and core.utils; no backend library."""
+    assert ALLOWED["core.common"] == frozenset({"core.utils"})
+    allowed = (f"{ROOT}.core.common", f"{ROOT}.core.utils")
+    outside = {
+        module: [n for n in names if not any(_within(n, a) for a in allowed)]
+        for module, names in _project_imports(f"{ROOT}.core.common").items()
+    }
+    assert {module: names for module, names in outside.items() if names} == {}
+    # Nor does it reach for the store or a model runtime by a library of theirs.
+    for module, (source, _) in _source_modules().items():
+        if _within(module, f"{ROOT}.core.common"):
+            for library in BACKEND_LIBRARIES:
+                assert not _imports(source, library), (module, library)
+
+
+def test_write_lock_module_imports_no_store_library_or_project_package() -> None:
+    """The lock knows no store and no library: the standard library, and failures.
+
+    `failures` is the one module of its own package, core.utils, that it needs; no
+    other package of the project, and no package of a third party, is imported.
+    """
+    module = f"{ROOT}.core.utils.write_lock"
+    source, _ = _source_modules()[module]
+    assert _project_imports_of(module) == [f"{ROOT}.core.utils.failures"]
+    assert external_imports(source) <= set(sys.stdlib_module_names)
+    for library in (*BACKEND_LIBRARIES, *NETWORK_LIBRARIES):
+        assert not _imports(source, library), library
+    assert not _imports(source, f"{ROOT}.core.store_lancedb")
+    # The check finds what it is for.
+    assert _imports("import lancedb", "lancedb")
+    assert "numpy" in external_imports("import numpy")
+    assert violations(
+        f"{ROOT}.core.utils.write_lock", "from agent_pfc.core.store_lancedb import x"
+    ) != []
+
+
+def _project_imports_of(module: str) -> list[str]:
+    """The project modules that one module imports, in order, none repeated."""
+    modules = _source_modules()
+    known = {name for name, (_, is_package) in modules.items() if is_package}
+    source, is_package = modules[module]
+    return sorted(set(_imported_names(module, is_package, source, known)))
+
+
 def _imports(source: str, name: str) -> bool:
     """Whether `source` imports the top-level module `name`, or part of it."""
     found: list[str] = []
