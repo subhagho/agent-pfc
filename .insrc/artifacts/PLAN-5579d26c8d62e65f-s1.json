@@ -1,9 +1,9 @@
 {
   "meta": {
     "workflow": "plan",
-    "runId": "wf-1798465366330-45ydz5",
+    "runId": "wf-1798632612628-vfrt0c",
     "repoPath": "/Users/subhagho/work/projects/agent-pfc",
-    "createdAt": "2026-12-28T13:46:49.199Z",
+    "createdAt": "2026-12-30T12:14:43.441Z",
     "epicCreatedAt": "2026-12-21T11:40:46.537Z",
     "attribution": {
       "outputs": [
@@ -15,7 +15,7 @@
         }
       ]
     },
-    "elapsedMs": 242610,
+    "elapsedMs": 270554,
     "repoIndexedAt": null,
     "schemaVersion": 1,
     "epicHash": "5579d26c8d62e65f",
@@ -27,9 +27,9 @@
     "lifecycle": {
       "status": "approved",
       "revision": {
-        "number": 2,
-        "contentHash": "72a537f1028fe5b438a76735a933ebcb6f2d1ce11c18c0e9e8cf2842afe5808e",
-        "at": "2026-12-28T13:46:49.277Z",
+        "number": 3,
+        "contentHash": "a7e402d17a7de1f140ef487c29f8b349c4380fa54f9b620e0def75908a676233",
+        "at": "2026-12-30T12:14:43.533Z",
         "by": {
           "id": "insrc:system",
           "kind": "system",
@@ -38,13 +38,13 @@
       },
       "signoffs": [],
       "approval": {
-        "revision": 2,
+        "revision": 3,
         "by": {
           "id": "insrc:approval",
           "kind": "system",
           "properties": {}
         },
-        "at": "2026-12-28T13:49:00.094Z"
+        "at": "2026-12-30T15:06:22.812Z"
       }
     },
     "envelope": {
@@ -52,8 +52,8 @@
       "references": [],
       "attachments": []
     },
-    "revision": 2,
-    "rangeBase": "780da035b3597906878a072519c92db1c035e999"
+    "revision": 3,
+    "rangeBase": "309bca26e42bd7250d0bddc103abbc5b711b448d"
   },
   "body": {
     "summary": {
@@ -460,7 +460,7 @@
       {
         "id": "t10",
         "title": "Open the LanceDB store and implement its reads",
-        "summary": "core/store_lancedb: LanceStore and open_store(directory, settings: StoreSettings), which creates the folder when absent, writes format 1 into store_meta, refuses an unknown format number with Failure(backend_failed) naming store_meta.format and leaves the folder unchanged, opens no network connection, creates the one WriteLock from settings.write_wait_seconds, and wraps every library call so that library errors become backend_failed with the cause chained. Implement the reads checkpoint, entry(id, eligibility), active_entries(eligibility) ordered by id as text, and projects(). Reads never take the write lock and read the last committed table version. The mode check, the process lock and close are s5's and s9's and are not added here.",
+        "summary": "core/store_lancedb: LanceStore and open_store(directory, settings: StoreSettings), which opens a folder given as a local path, creates it when absent, writes format 1 into store_meta, refuses an unknown format number with Failure(backend_failed) naming store_meta.format and leaves the folder unchanged, creates the one WriteLock from settings.write_wait_seconds, and wraps every library call so that library errors become backend_failed with the cause chained. It passes the library a path, never text, so that text is never read as a URI. It refuses a Windows UNC share (a path of the form \\\\server\\share or //server/share, also the extended \\\\?\\UNC and \\\\.\\ forms), judged as given and as made absolute, with an invalid_input Failure naming directory, before the library is called or anything is made. It does not claim to detect a mapped drive letter or a cloud location: those are the caller's choice, and a store on remote storage for a central server is opened by its own call from settings, in story s9. Implement the reads checkpoint, entry(id, eligibility), active_entries(eligibility) ordered by id as text, and projects(). Reads never take the write lock and read the last committed table version. The mode check, the process lock and close are s5's and s9's and are not added here.",
         "size": "M",
         "order": 10,
         "dependsOn": [
@@ -472,6 +472,7 @@
         ],
         "acceptanceChecks": [
           "open_store creates an empty folder with format 1 and refuses a format it does not know, leaving the folder unchanged",
+          "open_store refuses a Windows UNC share, as given or once made absolute, with an invalid_input Failure before anything is made, and does not take a drive-letter path or a relative name for a share",
           "entry returns None alike for a missing id and for an entry the eligibility does not include",
           "active_entries returns only active entries the eligibility includes, in order of id text",
           "A read does not take the write lock"
@@ -486,6 +487,10 @@
           {
             "level": "integration",
             "name": "tests/test_store_lancedb.py::test_open_store_creates_format_1_in_an_empty_folder_and_refuses_an_unknown_format"
+          },
+          {
+            "level": "integration",
+            "name": "tests/test_store_lancedb.py::test_a_network_share_is_refused_before_anything_is_made"
           },
           {
             "level": "integration",
@@ -885,9 +890,9 @@
     ],
     "epicImpact": {
       "applies": false,
-      "reason": "S001 is the first Story of the Epic to be built; no other Story has an approved BUILD, so there is nothing already built to analyse.",
+      "reason": "S001 is the first Story of the Epic to be built, so no other Story has built state to read against.",
       "storiesCovered": [],
-      "findings": "none",
+      "findings": "",
       "sources": []
     }
   },
