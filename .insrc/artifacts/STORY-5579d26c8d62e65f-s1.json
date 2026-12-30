@@ -73,6 +73,17 @@
           "revision": 2,
           "at": "2026-12-28T13:49:32.488Z",
           "externalId": "8152381917"
+        },
+        {
+          "target": {
+            "entityId": "PLAN-5579d26c8d62e65f-s1",
+            "type": "PLAN",
+            "relation": "documents",
+            "fragment": "docs/epics/keep-memory-durable-searchable-store-E202612215579d26c/S001/PLAN.md"
+          },
+          "revision": 3,
+          "at": "2026-12-30T15:06:54.716Z",
+          "externalId": "8225115152"
         }
       ],
       "binding": {
